@@ -4,6 +4,8 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Kasir & Kitchen POS — DORE Coffee & Pastry</title>
+  <link rel="icon" type="image/png" href="/logo-dore.png?v=2"/>
+  <link rel="apple-touch-icon" href="/logo-dore.png?v=2"/>
   
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -83,7 +85,9 @@
       body:not(.printing-receipt) #view-pos,
       body:not(.printing-receipt) #view-menu,
       body:not(.printing-receipt) #view-reports,
+      body:not(.printing-receipt) #view-history,
       body:not(.printing-receipt) #payment-modal,
+      body:not(.printing-receipt) #table-history-modal,
       body:not(.printing-receipt) #printable-receipt,
       body:not(.printing-receipt) #admin-toast-container {
         display: none !important;
@@ -97,61 +101,73 @@
 </head>
 <body class="bg-bg-canvas text-on-surface antialiased min-h-screen flex">
 
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-20 hidden lg:hidden"></div>
+
   <!-- Left Sidebar Navigation -->
-  <aside class="w-64 bg-surface-card border-r border-border-subtle flex flex-col justify-between shrink-0 h-screen sticky top-0 shadow-sm z-20">
-    <div class="flex flex-col">
-      <!-- Brand Logo Header -->
-      <div class="h-16 px-5 border-b border-border-subtle flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-primary flex items-center justify-center text-white font-headline font-bold text-lg shadow-sm">
-          D
+  <aside id="admin-sidebar" class="w-64 bg-surface-card border-r border-border-subtle shrink-0 h-screen fixed lg:sticky top-0 left-0 shadow-sm z-30 transition-all duration-300 ease-in-out overflow-hidden">
+    <div class="w-64 h-full flex flex-col justify-between">
+      <div class="flex flex-col">
+        <!-- Brand Logo Header -->
+        <div class="h-16 px-5 border-b border-border-subtle flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="/logo-dore.png?v=2" alt="Logo DORE" class="w-10 h-10 object-contain shrink-0"/>
+            <div>
+              <span class="font-headline font-bold text-primary tracking-tight leading-none block text-base">DORE</span>
+              <span class="text-[10px] text-text-muted tracking-widest font-semibold uppercase block">Coffee & Pastry</span>
+            </div>
+          </div>
+          <button onclick="toggleSidebar(false)" title="Tutup Sidebar" class="w-8 h-8 rounded-lg text-slate-400 hover:text-primary hover:bg-slate-100 flex items-center justify-center transition-colors shrink-0 cursor-pointer">
+            <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+          </button>
         </div>
-        <div>
-          <span class="font-headline font-bold text-primary tracking-tight leading-none block text-base">DORE</span>
-          <span class="text-[10px] text-text-muted tracking-widest font-semibold uppercase block">Coffee & Pastry</span>
-        </div>
+
+        <!-- Navigation Links -->
+        <nav class="p-3 space-y-1">
+          <button onclick="switchTab('pos')" id="tab-btn-pos" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors bg-primary text-white shadow-sm">
+            <span class="material-symbols-outlined text-[20px]">point_of_sale</span>
+            <span>POS & Live Kitchen</span>
+          </button>
+          <button onclick="switchTab('tables')" id="tab-btn-tables" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
+            <span class="material-symbols-outlined text-[20px]">qr_code_2</span>
+            <span>Manajemen Meja & QR</span>
+          </button>
+          <button onclick="switchTab('menu')" id="tab-btn-menu" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
+            <span class="material-symbols-outlined text-[20px]">restaurant_menu</span>
+            <span>Manajemen Menu</span>
+          </button>
+          <button onclick="switchTab('reports')" id="tab-btn-reports" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
+            <span class="material-symbols-outlined text-[20px]">monitoring</span>
+            <span>Laporan Penjualan</span>
+          </button>
+          <button onclick="switchTab('history')" id="tab-btn-history" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
+            <span class="material-symbols-outlined text-[20px]">receipt_long</span>
+            <span>Riwayat Penjualan</span>
+          </button>
+        </nav>
       </div>
 
-      <!-- Navigation Links -->
-      <nav class="p-3 space-y-1">
-        <button onclick="switchTab('pos')" id="tab-btn-pos" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors bg-primary text-white shadow-sm">
-          <span class="material-symbols-outlined text-[20px]">point_of_sale</span>
-          <span>POS & Live Kitchen</span>
-        </button>
-        <button onclick="switchTab('tables')" id="tab-btn-tables" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
-          <span class="material-symbols-outlined text-[20px]">qr_code_2</span>
-          <span>Manajemen Meja & QR</span>
-        </button>
-        <button onclick="switchTab('menu')" id="tab-btn-menu" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
-          <span class="material-symbols-outlined text-[20px]">restaurant_menu</span>
-          <span>Manajemen Menu</span>
-        </button>
-        <button onclick="switchTab('reports')" id="tab-btn-reports" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
-          <span class="material-symbols-outlined text-[20px]">monitoring</span>
-          <span>Laporan Penjualan</span>
-        </button>
-      </nav>
-    </div>
-
-    <!-- User / Session Footer -->
-    <div class="p-4 border-t border-border-subtle bg-slate-50">
-      <div class="flex items-center justify-between mb-2">
-        <span class="text-[10px] uppercase tracking-wider font-bold text-text-muted">Terminal Kasir</span>
-        <span class="inline-flex items-center gap-1 text-[10px] text-status-ready font-semibold">
-          <span class="w-1.5 h-1.5 rounded-full bg-status-ready animate-pulse"></span>
-          Live Sync
-        </span>
-      </div>
-      <div class="flex items-center gap-2.5">
-        <div id="admin-avatar" class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs">
-          A
+      <!-- User / Session Footer -->
+      <div class="p-4 border-t border-border-subtle bg-slate-50">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[10px] uppercase tracking-wider font-bold text-text-muted">Terminal Kasir</span>
+          <span class="inline-flex items-center gap-1 text-[10px] text-status-ready font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-status-ready animate-pulse"></span>
+            Live Sync
+          </span>
         </div>
-        <div class="flex-1 min-w-0">
-          <span id="admin-name" class="font-headline font-bold text-xs text-on-surface truncate block">Admin DORE</span>
-          <span id="admin-shift" class="text-[11px] text-text-muted block">Kasir / Owner</span>
+        <div class="flex items-center gap-2.5">
+          <div id="admin-avatar" class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs">
+            A
+          </div>
+          <div class="flex-1 min-w-0">
+            <span id="admin-name" class="font-headline font-bold text-xs text-on-surface truncate block">Admin DORE</span>
+            <span id="admin-shift" class="text-[11px] text-text-muted block">Kasir / Owner</span>
+          </div>
+          <button onclick="handleLogout()" title="Logout" class="text-slate-400 hover:text-red-600 cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]">logout</span>
+          </button>
         </div>
-        <button onclick="handleLogout()" title="Logout" class="text-slate-400 hover:text-red-600 cursor-pointer">
-          <span class="material-symbols-outlined text-[18px]">logout</span>
-        </button>
       </div>
     </div>
   </aside>
@@ -160,12 +176,11 @@
   <div class="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
 
     <!-- Top Action Header Bar -->
-    <header class="h-16 bg-surface-card border-b border-border-subtle px-6 flex items-center justify-between sticky top-0 z-10 shadow-sm">
+    <header class="h-16 min-h-[4rem] shrink-0 bg-surface-card border-b border-border-subtle px-6 flex items-center justify-between sticky top-0 z-10 shadow-sm">
       <div class="flex items-center gap-3">
-        <div class="flex items-center gap-1.5 px-3 py-1 bg-accent-light text-primary rounded-full text-xs font-semibold">
-          <span class="material-symbols-outlined text-[16px]">table_restaurant</span>
-          <span>Meja Terisi: <strong id="top-occupied-count">0</strong></span>
-        </div>
+        <button onclick="toggleSidebar()" id="sidebar-toggle-btn" title="Buka / Tutup Sidebar" class="w-9 h-9 rounded-xl border border-border-subtle bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-primary flex items-center justify-center transition-colors shrink-0 cursor-pointer">
+          <span id="sidebar-toggle-icon" class="material-symbols-outlined text-[20px]">menu_open</span>
+        </button>
         <div class="flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-800 rounded-full text-xs font-semibold">
           <span class="material-symbols-outlined text-[16px]">notifications_active</span>
           <span>Pesanan Baru: <strong id="top-pending-count">0</strong></span>
@@ -265,13 +280,21 @@
           <div class="bg-surface-card rounded-2xl border border-border-subtle p-4 shadow-sm flex flex-col justify-between">
             <h4 class="font-headline font-bold text-xs uppercase tracking-wider text-text-muted mb-2">Keranjang Kasir</h4>
             
-            <div class="space-y-2 max-h-48 overflow-y-auto mb-3 divide-y divide-slate-100" id="pos-cart-items">
+            <div class="space-y-2 max-h-64 overflow-y-auto mb-3 divide-y divide-slate-100" id="pos-cart-items">
               <p class="text-xs text-center text-text-muted py-4">Belum ada item dipilih.</p>
             </div>
 
-            <div class="pt-3 border-t border-slate-200 space-y-2">
-              <div class="flex justify-between items-center text-xs">
-                <span class="text-text-muted">Total Tagihan</span>
+            <div class="pt-3 border-t border-slate-200 space-y-1.5">
+              <div class="flex justify-between items-center text-[11px] text-text-muted">
+                <span>Subtotal</span>
+                <span id="pos-cart-subtotal" class="font-semibold text-slate-700">Rp 0</span>
+              </div>
+              <div class="flex justify-between items-center text-[11px] text-text-muted">
+                <span>Pajak PB1 (10%)</span>
+                <span id="pos-cart-tax" class="font-semibold text-slate-700">Rp 0</span>
+              </div>
+              <div class="flex justify-between items-center text-xs pt-1 border-t border-dashed border-slate-200">
+                <span class="font-semibold text-slate-700">Total Tagihan (Inc. PB1)</span>
                 <span class="font-headline font-bold text-primary text-base" id="pos-cart-total">Rp 0</span>
               </div>
 
@@ -372,6 +395,60 @@
         <div class="space-y-2.5" id="rep-popular-list">
           <!-- Injected by JS -->
         </div>
+      </div>
+    </div>
+
+    <!-- TAB 5: RIWAYAT PENJUALAN -->
+    <div id="view-history" class="p-6 flex-1 hidden flex-col gap-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-headline font-bold text-xl text-on-surface">Riwayat Penjualan</h2>
+          <p class="text-xs text-text-muted mt-0.5">Rekap transaksi penjualan harian seluruh meja & take away (maks. 6 bulan terakhir).</p>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <span class="material-symbols-outlined absolute left-2.5 top-2 text-text-muted text-[17px]">search</span>
+            <input type="search" id="sales-history-search" oninput="renderSalesHistory()" placeholder="Cari order, meja, menu..." class="h-9 pl-8 pr-3 bg-white border border-border-subtle rounded-xl text-xs focus:outline-none focus:border-primary w-52"/>
+          </div>
+          <input type="date" id="sales-history-date-input" onchange="selectSalesHistoryDate(this.value || 'all')" class="h-9 px-2.5 bg-white border border-border-subtle rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"/>
+          <button type="button" onclick="selectSalesHistoryDate('all')" id="sales-history-reset-btn" class="hidden h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-primary font-headline font-bold text-xs cursor-pointer">
+            Reset Tanggal
+          </button>
+        </div>
+      </div>
+
+      <!-- Preset Range Strip (Hari Ini, 7 Hari, 1 Bulan, 3 Bulan, 6 Bulan) -->
+      <div id="sales-history-date-strip" class="flex gap-2 overflow-x-auto pb-1">
+        <!-- Injected by JS -->
+      </div>
+
+      <!-- Summary KPI Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <span class="text-xs text-text-muted block" id="sh-kpi-rev-label">Total Penjualan (7 Hari Terakhir)</span>
+          <span class="font-headline font-bold text-2xl text-primary mt-1 block" id="sh-kpi-revenue">Rp 0</span>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <span class="text-xs text-text-muted block">Jumlah Transaksi</span>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span class="font-headline font-bold text-2xl text-slate-800" id="sh-kpi-count">0</span>
+            <span class="text-[11px] text-text-muted" id="sh-kpi-avg">Rata-rata Rp 0 / trx</span>
+          </div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <span class="text-xs text-text-muted block">Ringkasan Metode Bayar</span>
+          <div class="flex items-center gap-3 mt-1.5 text-xs font-semibold">
+            <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-primary">QRIS: <strong id="sh-kpi-qris">Rp 0</strong></span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700">Cash: <strong id="sh-kpi-cash">Rp 0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grouped Daily Sales History Container -->
+      <div id="sales-history-list" class="space-y-4">
+        <!-- Injected by JS -->
       </div>
     </div>
 
@@ -482,9 +559,61 @@
     </div>
   </div>
 
+  <!-- TABLE ORDER HISTORY MODAL -->
+  <div id="table-history-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeTableHistoryModal()">
+    <div class="bg-surface-card w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <!-- Modal Header -->
+      <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-3">
+          <img src="/logo-dore.png?v=2" alt="Logo DORE" class="w-8 h-8 object-contain shrink-0"/>
+          <div>
+            <h3 class="font-headline font-bold text-base text-on-surface" id="history-modal-title">Riwayat Pemesanan — Meja 01</h3>
+            <span class="text-xs text-text-muted" id="history-modal-subtitle">0 pesanan • Total Rp 0</span>
+          </div>
+        </div>
+        <button onclick="closeTableHistoryModal()" class="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <!-- Date Filter Bar (Max 7 Hari Terakhir) -->
+      <div class="px-4 py-3 border-b border-border-subtle bg-white space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-[11px] font-headline font-bold text-slate-700 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px] text-primary">calendar_month</span>
+            <span>Filter Tanggal (Maks. 7 Hari Terakhir)</span>
+          </span>
+          <div class="flex items-center gap-1.5">
+            <input type="date" id="history-date-input" onchange="selectHistoryDate(this.value || 'all')" class="text-[11px] font-semibold text-slate-700 bg-slate-50 border border-border-subtle rounded-lg px-2.5 py-1 focus:outline-none focus:border-primary cursor-pointer"/>
+            <button type="button" onclick="selectHistoryDate('all')" id="history-reset-date-btn" class="hidden text-[11px] font-semibold text-primary hover:underline px-1.5 cursor-pointer">
+              Reset
+            </button>
+          </div>
+        </div>
+        <div id="history-date-strip" class="flex gap-1.5 overflow-x-auto pb-1">
+          <!-- 7-day summary pills injected by JS -->
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div id="history-modal-list" class="p-4 space-y-4 overflow-y-auto flex-1 bg-bg-canvas">
+        <!-- Injected by JS -->
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-3.5 border-t border-border-subtle bg-white flex items-center justify-between">
+        <span class="text-[11px] text-text-muted" id="history-modal-footer-info">Menampilkan riwayat 7 hari terakhir</span>
+        <button onclick="closeTableHistoryModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-headline font-bold text-xs transition-colors cursor-pointer">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- PRINTABLE THERMAL RECEIPT CONTAINER (Hidden until print) -->
   <div id="printable-receipt" class="hidden text-black font-mono text-[12px] p-4 max-w-[280px] bg-white" style="color: #000; background: #fff; width: 280px;">
     <div style="text-align: center; padding-bottom: 8px; border-bottom: 1px dashed #000;">
+      <img src="/logo-dore.png?v=2" alt="Logo DORE" style="width: 36px; height: 36px; object-fit: contain; margin: 0 auto 4px auto; display: block; filter: brightness(0);"/>
       <h2 style="font-weight: bold; font-size: 14px; margin: 0;">DORE COFFEE & PASTRY</h2>
       <p style="font-size: 10px; margin: 2px 0 0 0;">Jl. Kopi Harapan No. 42, Jakarta</p>
       <p style="font-size: 10px; margin: 2px 0 0 0;">Telp: 0812-3456-7890</p>
@@ -497,6 +626,9 @@
     </div>
     <div style="padding: 6px 0; border-bottom: 1px dashed #000;" id="rec-items">
       <!-- Items -->
+    </div>
+    <div id="rec-notes-wrap" style="display: none; padding: 5px 0; border-bottom: 1px dashed #000; font-size: 10px;">
+      <strong>Catatan:</strong> <span id="rec-notes"></span>
     </div>
     <div style="padding: 6px 0; border-bottom: 1px dashed #000; font-size: 11px; line-height: 1.4;">
       <div style="display: flex; justify-content: space-between;"><span>Subtotal :</span><span id="rec-subtotal">Rp 0</span></div>
@@ -527,8 +659,47 @@
     }
 
     // Tab Switching
+    // Sidebar Toggle (Buka / Tutup)
+    let isSidebarOpen = true;
+    function applySidebarState() {
+      const sidebar = document.getElementById('admin-sidebar');
+      const backdrop = document.getElementById('sidebar-backdrop');
+      const icon = document.getElementById('sidebar-toggle-icon');
+      const isMobile = window.innerWidth < 1024;
+
+      if (isSidebarOpen) {
+        sidebar.classList.remove('w-0', 'border-r-0');
+        sidebar.classList.add('w-64', 'border-r');
+        if (icon) icon.textContent = 'menu_open';
+        if (backdrop) backdrop.classList.toggle('hidden', !isMobile);
+      } else {
+        sidebar.classList.remove('w-64', 'border-r');
+        sidebar.classList.add('w-0', 'border-r-0');
+        if (icon) icon.textContent = 'menu';
+        if (backdrop) backdrop.classList.add('hidden');
+      }
+    }
+
+    function toggleSidebar(forceState) {
+      isSidebarOpen = typeof forceState === 'boolean' ? forceState : !isSidebarOpen;
+      if (window.innerWidth >= 1024) {
+        localStorage.setItem('dore_sidebar_collapsed', isSidebarOpen ? '0' : '1');
+      }
+      applySidebarState();
+    }
+
+    (function initSidebarState() {
+      if (window.innerWidth < 1024) {
+        isSidebarOpen = false;
+      } else {
+        isSidebarOpen = localStorage.getItem('dore_sidebar_collapsed') !== '1';
+      }
+      applySidebarState();
+      window.addEventListener('resize', applySidebarState);
+    })();
+
     function switchTab(tabId) {
-      ['pos', 'tables', 'menu', 'reports'].forEach(t => {
+      ['pos', 'tables', 'menu', 'reports', 'history'].forEach(t => {
         const view = document.getElementById('view-' + t);
         const btn = document.getElementById('tab-btn-' + t);
         if (t === tabId) {
@@ -542,9 +713,11 @@
         }
       });
 
+      if (window.innerWidth < 1024) toggleSidebar(false);
       if (tabId === 'tables') renderTableCards();
       if (tabId === 'menu') renderAdminMenu();
       if (tabId === 'reports') loadReports();
+      if (tabId === 'history') renderSalesHistory();
     }
 
     // Audio Alert
@@ -694,12 +867,6 @@
     function updateTopCounters() {
       const pending = orders.filter(o => o.status === 'pending').length;
       document.getElementById('top-pending-count').innerText = pending;
-
-      // Unique occupied tables
-      const activeTables = new Set(
-        orders.filter(o => o.status !== 'completed' && o.table !== '00' && o.table !== 'Take Away').map(o => o.table)
-      );
-      document.getElementById('top-occupied-count').innerText = activeTables.size;
     }
 
     // Render Live Orders Kanban
@@ -808,6 +975,9 @@
             <!-- Action Buttons -->
             <div class="flex items-center justify-between pt-1 flex-wrap gap-2">
               <div>
+                <div class="text-[10px] text-text-muted">
+                  Subtotal ${formatRupiah(order.subtotal ?? Math.round((order.total || 0) / 1.1))} + PB1 (10%) ${formatRupiah(order.tax ?? Math.round((order.subtotal ?? Math.round((order.total || 0) / 1.1)) * 0.10))}
+                </div>
                 <span class="text-[11px] text-text-muted">Total:</span>
                 <span class="font-headline font-bold text-sm text-primary ml-1">${formatRupiah(order.total)}</span>
                 ${isPaid ? `
@@ -946,38 +1116,63 @@
           quantity: 1,
           temperature: item.isDrink !== false ? 'Ice' : '-',
           sugar: item.isDrink !== false ? 'Normal Sugar (100%)' : '-',
-          addons: []
+          addons: [],
+          notes: ''
         });
       }
       renderPosCart();
     }
 
+    function escapeAttr(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
     function renderPosCart() {
       const container = document.getElementById('pos-cart-items');
+      const subtotalEl = document.getElementById('pos-cart-subtotal');
+      const taxEl = document.getElementById('pos-cart-tax');
       const totalEl = document.getElementById('pos-cart-total');
 
       if (!posCart.length) {
         container.innerHTML = '<p class="text-xs text-center text-text-muted py-4">Belum ada item dipilih.</p>';
+        if (subtotalEl) subtotalEl.innerText = 'Rp 0';
+        if (taxEl) taxEl.innerText = 'Rp 0';
         totalEl.innerText = 'Rp 0';
         return;
       }
 
       container.innerHTML = posCart.map((i, idx) => `
-        <div class="flex items-center justify-between text-xs py-1">
-          <div class="flex-1">
-            <span class="font-semibold text-slate-800">${i.name}</span>
-            <span class="text-text-muted block text-[10px]">${formatRupiah(i.price)} x ${i.quantity}</span>
+        <div class="py-2 space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex-1 min-w-0 pr-2">
+              <span class="font-semibold text-slate-800 block truncate">${i.name}</span>
+              <span class="text-text-muted block text-[10px]">${formatRupiah(i.price)} x ${i.quantity}</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button onclick="changePosQty(${idx}, -1)" class="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold flex items-center justify-center cursor-pointer">-</button>
+              <span class="font-bold w-4 text-center">${i.quantity}</span>
+              <button onclick="changePosQty(${idx}, 1)" class="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold flex items-center justify-center cursor-pointer">+</button>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <button onclick="changePosQty(${idx}, -1)" class="w-5 h-5 rounded bg-slate-100 font-bold flex items-center justify-center">-</button>
-            <span class="font-bold w-4 text-center">${i.quantity}</span>
-            <button onclick="changePosQty(${idx}, 1)" class="w-5 h-5 rounded bg-slate-100 font-bold flex items-center justify-center">+</button>
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined absolute left-2 text-slate-400 text-[14px] pointer-events-none">edit_note</span>
+            <input type="text" value="${escapeAttr(i.notes)}" oninput="updatePosItemNote(${idx}, this.value)" placeholder="Catatan menu ini (misal: less ice, less sugar)..." class="w-full text-[11px] pl-6 pr-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-primary text-slate-700 placeholder:text-slate-400"/>
           </div>
         </div>
       `).join('');
 
-      const total = posCart.reduce((sum, i) => sum + (i.price * i.quantity), 0);
+      const subtotal = posCart.reduce((sum, i) => sum + (i.price * i.quantity), 0);
+      const tax = Math.round(subtotal * 0.10);
+      const total = subtotal + tax;
+      if (subtotalEl) subtotalEl.innerText = formatRupiah(subtotal);
+      if (taxEl) taxEl.innerText = formatRupiah(tax);
       totalEl.innerText = formatRupiah(total);
+    }
+
+    function updatePosItemNote(idx, value) {
+      if (posCart[idx]) {
+        posCart[idx].notes = value;
+      }
     }
 
     function changePosQty(idx, delta) {
@@ -999,7 +1194,6 @@
         }
         // Create order first
         const table = document.getElementById('pos-table-select').value;
-        const total = posCart.reduce((sum, i) => sum + (i.price * i.quantity), 0);
         const res = await fetch('/api/orders', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1007,7 +1201,7 @@
             table: table === 'Take Away' ? '00' : table,
             customerName: 'Tamu Walk-in',
             orderType: table === 'Take Away' ? 'Take Away' : 'Dine In',
-            items: posCart
+            items: posCart.map(item => ({ ...item, notes: (item.notes || '').trim() }))
           })
         });
         targetOrder = await res.json();
@@ -1191,26 +1385,78 @@
             ${i.temperature !== '-' ? i.temperature : ''} ${i.sugar !== '-' ? '• ' + i.sugar : ''}
           </div>
         ` : ''}
+        ${i.notes ? `
+          <div style="font-size: 9px; color: #000; margin-left: 6px; margin-bottom: 3px; font-style: italic;">
+            * ${i.notes}
+          </div>
+        ` : ''}
       `).join('');
+
+      const notesWrap = document.getElementById('rec-notes-wrap');
+      const notesEl = document.getElementById('rec-notes');
+      if (notesWrap && notesEl) {
+        if (order.specialInstructions && order.specialInstructions.trim()) {
+          notesEl.innerText = order.specialInstructions.trim();
+          notesWrap.style.display = 'block';
+        } else {
+          notesWrap.style.display = 'none';
+        }
+      }
+    }
+
+    // Helper tanggal lokal (YYYY-MM-DD) untuk riwayat 7 hari terakhir
+    let activeHistoryTable = null;
+    let activeHistoryDate = 'all';
+
+    function getLocalDateKey(dateInput) {
+      const d = dateInput ? new Date(dateInput) : new Date();
+      if (isNaN(d.getTime())) return getLocalDateKey(new Date());
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function getLast7DaysWindow() {
+      const days = [];
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      for (let offset = 0; offset <= 7; offset++) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - offset);
+        const key = getLocalDateKey(d);
+        const shortDate = d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+        const fullDate = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+        let shortLabel = shortDate;
+        if (offset === 0) shortLabel = `Hari Ini (${shortDate})`;
+        else if (offset === 1) shortLabel = `Kemarin (${shortDate})`;
+        days.push({ key, shortDate, shortLabel, fullDate, offset });
+      }
+      return days;
     }
 
     // Table Cards & QR Generator
     function renderTableCards() {
       const grid = document.getElementById('table-cards-grid');
+      const daysWindow = getLast7DaysWindow();
+      const minDateKey = daysWindow[daysWindow.length - 1].key;
+      const maxDateKey = daysWindow[0].key;
       let html = '';
       for (let i = 1; i <= 12; i++) {
         const num = String(i).padStart(2, '0');
-        const orderActive = orders.find(o => o.table === num && o.status !== 'completed');
+        const tableOrders = orders.filter(o => {
+          if (String(o.table || '').padStart(2, '0') !== num) return false;
+          const k = getLocalDateKey(o.createdAt);
+          return k >= minDateKey && k <= maxDateKey;
+        });
         const qrUrl = window.location.origin + '/?table=' + num;
         const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(qrUrl)}`;
 
         html += `
           <div class="bg-white rounded-2xl border border-border-subtle p-4 shadow-sm flex flex-col items-center text-center">
-            <div class="flex items-center justify-between w-full mb-2">
+            <div class="flex items-center justify-center gap-2 w-full mb-2">
+              <img src="/logo-dore.png?v=2" alt="Logo DORE" class="w-6 h-6 object-contain shrink-0"/>
               <span class="font-headline font-bold text-sm text-primary">Meja ${num}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                orderActive ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
-              }">${orderActive ? 'Terisi' : 'Kosong'}</span>
             </div>
 
             <!-- QR Display -->
@@ -1221,10 +1467,11 @@
             <p class="text-[10px] text-text-muted mb-3 font-mono break-all">${qrUrl}</p>
 
             <div class="flex gap-2 w-full">
-              <a href="/?table=${num}" target="_blank" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] hover:bg-slate-200">
-                Buka Menu
-              </a>
-              <button onclick="window.open('${qrImg}', '_blank')" class="px-2.5 py-1.5 rounded-lg bg-primary text-white text-[11px] font-semibold">
+              <button onclick="openTableHistoryModal('${num}')" class="flex-1 py-1.5 px-2 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] hover:bg-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer">
+                <span class="material-symbols-outlined text-[14px]">history</span>
+                <span>Riwayat${tableOrders.length > 0 ? ` (${tableOrders.length})` : ''}</span>
+              </button>
+              <button onclick="window.open('${qrImg}', '_blank')" class="px-2.5 py-1.5 rounded-lg bg-primary text-white text-[11px] font-semibold cursor-pointer">
                 Unduh QR
               </button>
             </div>
@@ -1232,6 +1479,249 @@
         `;
       }
       grid.innerHTML = html;
+    }
+
+    function openTableHistoryModal(tableNum) {
+      activeHistoryTable = String(tableNum).padStart(2, '0');
+      activeHistoryDate = 'all';
+      renderTableHistoryModal();
+      const modal = document.getElementById('table-history-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function selectHistoryDate(dateKey) {
+      if (!activeHistoryTable) return;
+      const daysWindow = getLast7DaysWindow();
+      const minDateKey = daysWindow[daysWindow.length - 1].key;
+      const maxDateKey = daysWindow[0].key;
+      if (dateKey !== 'all' && (dateKey < minDateKey || dateKey > maxDateKey)) {
+        dateKey = 'all';
+      }
+      activeHistoryDate = dateKey || 'all';
+      renderTableHistoryModal();
+    }
+
+    function renderTableHistoryModal() {
+      const num = activeHistoryTable;
+      const daysWindow = getLast7DaysWindow();
+      const minDateKey = daysWindow[daysWindow.length - 1].key;
+      const maxDateKey = daysWindow[0].key;
+      const dayMetaMap = Object.fromEntries(daysWindow.map(d => [d.key, d]));
+
+      // Sync date input min/max (maksimal 7 hari yang lalu)
+      const dateInput = document.getElementById('history-date-input');
+      const resetBtn = document.getElementById('history-reset-date-btn');
+      if (dateInput) {
+        dateInput.min = minDateKey;
+        dateInput.max = maxDateKey;
+        dateInput.value = activeHistoryDate === 'all' ? '' : activeHistoryDate;
+      }
+      if (resetBtn) {
+        resetBtn.classList.toggle('hidden', activeHistoryDate === 'all');
+      }
+
+      // Semua pesanan meja ini dalam 7 hari terakhir
+      const orders7Days = orders
+        .filter(o => {
+          if (String(o.table || '').padStart(2, '0') !== num) return false;
+          const k = getLocalDateKey(o.createdAt);
+          return k >= minDateKey && k <= maxDateKey;
+        })
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+      // Hitung total per hari
+      const dailyBuckets = {};
+      daysWindow.forEach(d => {
+        dailyBuckets[d.key] = { orders: [], total: 0 };
+      });
+      orders7Days.forEach(o => {
+        const k = getLocalDateKey(o.createdAt);
+        if (dailyBuckets[k]) {
+          dailyBuckets[k].orders.push(o);
+          dailyBuckets[k].total += Number(o.total || 0);
+        }
+      });
+
+      const total7Days = orders7Days.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+      // Render strip 7 hari + total harian di masing-masing tombol tanggal
+      const stripEl = document.getElementById('history-date-strip');
+      let stripHtml = `
+        <button type="button" onclick="selectHistoryDate('all')" class="shrink-0 px-3 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
+          activeHistoryDate === 'all'
+            ? 'bg-primary text-white border-primary shadow-sm'
+            : 'bg-slate-50 text-slate-700 border-border-subtle hover:bg-slate-100'
+        }">
+          <span class="block text-[10px] font-semibold ${activeHistoryDate === 'all' ? 'text-blue-100' : 'text-text-muted'}">Semua (7 Hari)</span>
+          <span class="block text-[11px] font-headline font-bold">${formatRupiah(total7Days)}</span>
+        </button>
+      `;
+
+      daysWindow.forEach(d => {
+        const bucket = dailyBuckets[d.key];
+        const isActive = activeHistoryDate === d.key;
+        const hasSales = bucket.total > 0;
+        stripHtml += `
+          <button type="button" onclick="selectHistoryDate('${d.key}')" class="shrink-0 px-3 py-1.5 rounded-xl border text-left transition-all cursor-pointer ${
+            isActive
+              ? 'bg-primary text-white border-primary shadow-sm'
+              : hasSales
+                ? 'bg-blue-50/70 text-slate-800 border-blue-200 hover:bg-blue-50'
+                : 'bg-slate-50 text-slate-500 border-border-subtle hover:bg-slate-100'
+          }">
+            <span class="block text-[10px] font-semibold ${isActive ? 'text-blue-100' : 'text-text-muted'}">${d.shortLabel}</span>
+            <span class="block text-[11px] font-headline font-bold ${isActive ? 'text-white' : hasSales ? 'text-primary' : 'text-slate-400'}">${formatRupiah(bucket.total)}</span>
+          </button>
+        `;
+      });
+      stripEl.innerHTML = stripHtml;
+
+      // Filter berdasarkan tanggal yang dipilih
+      const filteredOrders = activeHistoryDate === 'all'
+        ? orders7Days
+        : (dailyBuckets[activeHistoryDate]?.orders || []);
+      const filteredTotal = filteredOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+      document.getElementById('history-modal-title').innerText = `Riwayat Pemesanan — Meja ${num}`;
+      const periodLabel = activeHistoryDate === 'all'
+        ? '7 hari terakhir'
+        : (dayMetaMap[activeHistoryDate]?.fullDate || activeHistoryDate);
+      document.getElementById('history-modal-subtitle').innerText = `${filteredOrders.length} pesanan (${periodLabel}) • Total ${formatRupiah(filteredTotal)}`;
+      const footerInfo = document.getElementById('history-modal-footer-info');
+      if (footerInfo) {
+        footerInfo.innerText = activeHistoryDate === 'all'
+          ? `Total kumulatif 7 hari: ${formatRupiah(total7Days)}`
+          : `Total ${dayMetaMap[activeHistoryDate]?.shortDate || activeHistoryDate}: ${formatRupiah(filteredTotal)}`;
+      }
+
+      const listEl = document.getElementById('history-modal-list');
+      if (filteredOrders.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-border-subtle p-8 text-center">
+            <span class="material-symbols-outlined text-[36px] text-slate-300 mb-2 block">receipt_long</span>
+            <p class="font-headline font-bold text-sm text-slate-700">Belum ada riwayat pemesanan</p>
+            <p class="text-xs text-text-muted mt-1">Tidak ada transaksi di Meja ${num} pada ${periodLabel}.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const statusMap = {
+        pending: { label: 'Baru', cls: 'bg-amber-100 text-amber-800' },
+        processing: { label: 'Diproses', cls: 'bg-blue-100 text-blue-800' },
+        ready: { label: 'Siap Antar', cls: 'bg-emerald-100 text-emerald-800' },
+        completed: { label: 'Selesai', cls: 'bg-slate-200 text-slate-700' }
+      };
+
+      // Kelompokkan per tanggal agar tiap hari ada header total hariannya
+      const keysToShow = activeHistoryDate === 'all'
+        ? daysWindow.map(d => d.key).filter(k => dailyBuckets[k].orders.length > 0)
+        : [activeHistoryDate];
+
+      listEl.innerHTML = keysToShow.map(dateKey => {
+        const meta = dayMetaMap[dateKey];
+        const bucket = dailyBuckets[dateKey];
+        const dayTag = meta && meta.offset === 0
+          ? '<span class="px-1.5 py-0.5 rounded bg-blue-100 text-primary text-[9px] font-bold uppercase">Hari Ini</span>'
+          : meta && meta.offset === 1
+            ? '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 text-[9px] font-bold uppercase">Kemarin</span>'
+            : '';
+
+        const cardsHtml = bucket.orders.map(order => {
+          const st = statusMap[order.status] || { label: order.status || '-', cls: 'bg-slate-100 text-slate-600' };
+          const isPaid = order.paymentStatus === 'paid';
+          const timeOnly = order.timeString || (order.createdAt ? new Date(order.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB' : '-');
+          const itemsHtml = (order.items || []).map(item => `
+            <div class="py-0.5">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-700">${item.name} <strong class="text-slate-900">x${item.quantity}</strong>${(item.temperature && item.temperature !== '-') ? ` <span class="text-[10px] text-text-muted">(${item.temperature})</span>` : ''}</span>
+                <span class="font-semibold text-slate-800">${formatRupiah(item.subtotal)}</span>
+              </div>
+              ${item.notes ? `<span class="block text-[10px] text-amber-700 italic mt-0.5">Catatan: "${item.notes}"</span>` : ''}
+            </div>
+          `).join('');
+
+          return `
+            <div class="bg-white rounded-xl border border-border-subtle p-3.5 shadow-sm space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-headline font-bold text-xs text-primary">#${order.id}</span>
+                    <span class="text-[11px] font-semibold text-slate-700">${order.customerName || 'Tamu'}</span>
+                  </div>
+                  <span class="text-[10px] text-text-muted block mt-0.5">${meta ? meta.shortDate : dateKey} • ${timeOnly}</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-end gap-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${st.cls}">${st.label}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPaid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}">
+                    ${isPaid ? `Lunas (${order.paymentMethod || 'QRIS'})` : 'Belum Bayar'}
+                  </span>
+                </div>
+              </div>
+
+              <div class="border-t border-b border-dashed border-slate-200 py-2 space-y-0.5">
+                ${itemsHtml || '<span class="text-xs text-text-muted">Tidak ada item</span>'}
+                ${order.specialInstructions ? `
+                  <div class="mt-1.5 px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900">
+                    <strong>Catatan:</strong> ${order.specialInstructions}
+                  </div>
+                ` : ''}
+              </div>
+
+              <div class="flex items-center justify-between pt-0.5">
+                <span class="font-headline font-bold text-sm text-on-surface">Total: <span class="text-primary">${formatRupiah(order.total)}</span></span>
+                <div class="flex items-center gap-1.5">
+                  ${!isPaid ? `
+                    <button onclick="closeTableHistoryModal(); openPaymentModal('${order.id}')" class="px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-semibold hover:opacity-95 cursor-pointer">
+                      Bayar
+                    </button>
+                  ` : `
+                    <button onclick="reprintOrderFromHistory('${order.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold flex items-center gap-1 cursor-pointer">
+                      <span class="material-symbols-outlined text-[14px]">print</span>
+                      <span>Cetak Struk</span>
+                    </button>
+                  `}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-200/70 border border-slate-300/60">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-headline font-bold text-xs text-slate-800">${meta ? meta.fullDate : dateKey}</span>
+                ${dayTag}
+                <span class="text-[11px] text-slate-500">• ${bucket.orders.length} pesanan</span>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider mr-1.5">Total Harian</span>
+                <span class="font-headline font-extrabold text-xs text-primary">${formatRupiah(bucket.total)}</span>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              ${cardsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function closeTableHistoryModal() {
+      const modal = document.getElementById('table-history-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function reprintOrderFromHistory(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) return;
+      populateReceipt(order, order.paymentMethod || 'QRIS', order.amountPaid || order.total);
+      document.body.classList.add('printing-receipt');
+      window.print();
+      setTimeout(() => document.body.classList.remove('printing-receipt'), 500);
     }
 
     // Admin Menu CRUD Table
@@ -1285,6 +1775,275 @@
       } catch (err) {
         console.error('Error load reports:', err);
       }
+    }
+
+    // Sales History Tab (Riwayat Penjualan — Maks. 6 Bulan Terakhir)
+    let activeSalesHistoryRange = '1m'; // 'today' | '7d' | '1m' | '3m' | '6m'
+    let activeSalesHistoryDate = 'all'; // 'all' atau 'YYYY-MM-DD'
+
+    function getRangeStartKey(rangeId) {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      if (rangeId === 'today') return getLocalDateKey(d);
+      if (rangeId === '7d') {
+        d.setDate(d.getDate() - 7);
+        return getLocalDateKey(d);
+      }
+      if (rangeId === '1m') {
+        d.setMonth(d.getMonth() - 1);
+        return getLocalDateKey(d);
+      }
+      if (rangeId === '3m') {
+        d.setMonth(d.getMonth() - 3);
+        return getLocalDateKey(d);
+      }
+      // Default / max: 6 bulan
+      d.setMonth(d.getMonth() - 6);
+      return getLocalDateKey(d);
+    }
+
+    function formatDateKeyFull(dateKey) {
+      const [y, m, day] = dateKey.split('-').map(Number);
+      const d = new Date(y, m - 1, day);
+      return d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function selectSalesHistoryRange(rangeId) {
+      activeSalesHistoryRange = rangeId;
+      activeSalesHistoryDate = 'all';
+      renderSalesHistory();
+    }
+
+    function selectSalesHistoryDate(dateKey) {
+      const maxDateKey = getLocalDateKey(new Date());
+      const minDateKey = getRangeStartKey('6m');
+      if (dateKey !== 'all' && (dateKey < minDateKey || dateKey > maxDateKey)) {
+        dateKey = 'all';
+      }
+      activeSalesHistoryDate = dateKey || 'all';
+      renderSalesHistory();
+    }
+
+    function renderSalesHistory() {
+      const todayKey = getLocalDateKey(new Date());
+      const yesterdayDate = new Date();
+      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+      const yesterdayKey = getLocalDateKey(yesterdayDate);
+      const max6MonthsStartKey = getRangeStartKey('6m');
+
+      const dateInput = document.getElementById('sales-history-date-input');
+      const resetBtn = document.getElementById('sales-history-reset-btn');
+      if (dateInput) {
+        dateInput.min = max6MonthsStartKey;
+        dateInput.max = todayKey;
+        dateInput.value = activeSalesHistoryDate === 'all' ? '' : activeSalesHistoryDate;
+      }
+      if (resetBtn) {
+        resetBtn.classList.toggle('hidden', activeSalesHistoryDate === 'all');
+      }
+
+      const searchQ = (document.getElementById('sales-history-search')?.value || '').trim().toLowerCase();
+
+      // Semua transaksi dalam batas maksimal 6 bulan terakhir (dengan filter search)
+      const baseOrders6Months = orders
+        .filter(o => {
+          const k = getLocalDateKey(o.createdAt);
+          if (k < max6MonthsStartKey || k > todayKey) return false;
+          if (searchQ) {
+            const haystack = [
+              o.id,
+              o.customerName,
+              o.table === '00' ? 'take away' : `meja ${o.table}`,
+              o.paymentMethod,
+              ...(o.items || []).map(i => i.name)
+            ].join(' ').toLowerCase();
+            if (!haystack.includes(searchQ)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+      // Preset pilihan rentang waktu
+      const presets = [
+        { id: 'today', label: 'Hari Ini', startKey: getRangeStartKey('today') },
+        { id: '7d', label: '7 Hari', startKey: getRangeStartKey('7d') },
+        { id: '1m', label: '1 Bulan', startKey: getRangeStartKey('1m') },
+        { id: '3m', label: '3 Bulan', startKey: getRangeStartKey('3m') },
+        { id: '6m', label: '6 Bulan', startKey: max6MonthsStartKey }
+      ];
+
+      // Render strip preset 6 bulan, 3 bulan, 1 bulan, 7 hari, hari ini
+      const stripEl = document.getElementById('sales-history-date-strip');
+      stripEl.innerHTML = presets.map(p => {
+        const subset = baseOrders6Months.filter(o => {
+          const k = getLocalDateKey(o.createdAt);
+          return k >= p.startKey && k <= todayKey;
+        });
+        const sumTotal = subset.reduce((s, o) => s + Number(o.total || 0), 0);
+        const isActive = activeSalesHistoryDate === 'all' && activeSalesHistoryRange === p.id;
+        return `
+          <button type="button" onclick="selectSalesHistoryRange('${p.id}')" class="shrink-0 px-4 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+            isActive
+              ? 'bg-primary text-white border-primary shadow-sm'
+              : 'bg-white text-slate-800 border-border-subtle hover:bg-slate-50 shadow-sm'
+          }">
+            <span class="block text-[10px] font-semibold ${isActive ? 'text-blue-100' : 'text-text-muted'}">${p.label} • ${subset.length} trx</span>
+            <span class="block text-xs font-headline font-bold mt-0.5 ${isActive ? 'text-white' : sumTotal > 0 ? 'text-primary' : 'text-slate-400'}">${formatRupiah(sumTotal)}</span>
+          </button>
+        `;
+      }).join('');
+
+      // Tentukan order yang tampil sesuai preset atau tanggal spesifik
+      const activePreset = presets.find(p => p.id === activeSalesHistoryRange) || presets[2];
+      const visibleOrders = activeSalesHistoryDate !== 'all'
+        ? baseOrders6Months.filter(o => getLocalDateKey(o.createdAt) === activeSalesHistoryDate)
+        : baseOrders6Months.filter(o => {
+            const k = getLocalDateKey(o.createdAt);
+            return k >= activePreset.startKey && k <= todayKey;
+          });
+
+      const visibleTotal = visibleOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+      const avgOrder = visibleOrders.length > 0 ? Math.round(visibleTotal / visibleOrders.length) : 0;
+      const qrisTotal = visibleOrders
+        .filter(o => String(o.paymentMethod || '').toLowerCase().includes('qris'))
+        .reduce((sum, o) => sum + Number(o.total || 0), 0);
+      const cashTotal = visibleOrders
+        .filter(o => !String(o.paymentMethod || '').toLowerCase().includes('qris'))
+        .reduce((sum, o) => sum + Number(o.total || 0), 0);
+
+      const periodLabel = activeSalesHistoryDate !== 'all'
+        ? formatDateKeyFull(activeSalesHistoryDate)
+        : `${activePreset.label} Terakhir`;
+
+      document.getElementById('sh-kpi-rev-label').innerText = `Total Penjualan (${periodLabel})`;
+      document.getElementById('sh-kpi-revenue').innerText = formatRupiah(visibleTotal);
+      document.getElementById('sh-kpi-count').innerText = visibleOrders.length;
+      document.getElementById('sh-kpi-avg').innerText = `Rata-rata ${formatRupiah(avgOrder)} / trx`;
+      document.getElementById('sh-kpi-qris').innerText = formatRupiah(qrisTotal);
+      document.getElementById('sh-kpi-cash').innerText = formatRupiah(cashTotal);
+
+      const listEl = document.getElementById('sales-history-list');
+      if (visibleOrders.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-border-subtle p-10 text-center">
+            <span class="material-symbols-outlined text-[40px] text-slate-300 mb-2 block">receipt_long</span>
+            <p class="font-headline font-bold text-sm text-slate-700">Tidak ada riwayat penjualan</p>
+            <p class="text-xs text-text-muted mt-1">Belum ada transaksi yang sesuai filter pada ${periodLabel}.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const statusMap = {
+        pending: { label: 'Baru', cls: 'bg-amber-100 text-amber-800' },
+        processing: { label: 'Diproses', cls: 'bg-blue-100 text-blue-800' },
+        ready: { label: 'Siap Antar', cls: 'bg-emerald-100 text-emerald-800' },
+        completed: { label: 'Selesai', cls: 'bg-slate-200 text-slate-700' }
+      };
+
+      // Kelompokkan per tanggal (terbaru di atas)
+      const grouped = {};
+      visibleOrders.forEach(o => {
+        const k = getLocalDateKey(o.createdAt);
+        if (!grouped[k]) grouped[k] = { orders: [], total: 0 };
+        grouped[k].orders.push(o);
+        grouped[k].total += Number(o.total || 0);
+      });
+      const sortedDateKeys = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
+      listEl.innerHTML = sortedDateKeys.map(dateKey => {
+        const bucket = grouped[dateKey];
+        const dayTag = dateKey === todayKey
+          ? '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-primary text-[10px] font-bold">Hari Ini</span>'
+          : dateKey === yesterdayKey
+            ? '<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">Kemarin</span>'
+            : '';
+
+        const rowsHtml = bucket.orders.map(order => {
+          const st = statusMap[order.status] || { label: order.status || '-', cls: 'bg-slate-100 text-slate-600' };
+          const isPaid = order.paymentStatus === 'paid';
+          const timeOnly = order.timeString || (order.createdAt ? new Date(order.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB' : '-');
+          const tableLabel = (!order.table || order.table === '00' || order.orderType === 'Take Away')
+            ? 'Take Away'
+            : `Meja ${String(order.table).padStart(2, '0')}`;
+          const itemsSummary = (order.items || []).map(i => `${i.name} x${i.quantity}${i.notes ? ` (${i.notes})` : ''}`).join(', ');
+
+          return `
+            <tr class="hover:bg-slate-50/80 transition-colors">
+              <td class="p-3.5 align-top whitespace-nowrap">
+                <span class="font-headline font-bold text-primary block">#${order.id}</span>
+                <span class="text-[11px] text-text-muted">${timeOnly}</span>
+              </td>
+              <td class="p-3.5 align-top whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-[11px]">${tableLabel}</span>
+              </td>
+              <td class="p-3.5 align-top">
+                <span class="font-semibold text-slate-800 block">${order.customerName || 'Tamu'}</span>
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${st.cls}">${st.label}</span>
+              </td>
+              <td class="p-3.5 align-top text-slate-600 max-w-xs">
+                <span class="line-clamp-2 leading-relaxed">${itemsSummary || '-'}</span>
+                ${order.specialInstructions ? `<span class="block mt-1 text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">Catatan: ${order.specialInstructions}</span>` : ''}
+              </td>
+              <td class="p-3.5 align-top whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPaid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}">
+                  ${isPaid ? `Lunas (${order.paymentMethod || 'QRIS'})` : 'Belum Bayar'}
+                </span>
+              </td>
+              <td class="p-3.5 align-top whitespace-nowrap font-headline font-bold text-on-surface">
+                ${formatRupiah(order.total)}
+              </td>
+              <td class="p-3.5 align-top whitespace-nowrap text-right">
+                ${!isPaid ? `
+                  <button onclick="openPaymentModal('${order.id}')" class="px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-semibold hover:opacity-95 cursor-pointer">
+                    Bayar
+                  </button>
+                ` : `
+                  <button onclick="reprintOrderFromHistory('${order.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer">
+                    <span class="material-symbols-outlined text-[14px]">print</span>
+                    <span>Struk</span>
+                  </button>
+                `}
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-surface-card rounded-2xl border border-border-subtle overflow-hidden shadow-sm">
+            <div class="px-4 py-3 bg-slate-50 border-b border-border-subtle flex items-center justify-between flex-wrap gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="material-symbols-outlined text-[18px] text-primary">calendar_today</span>
+                <span class="font-headline font-bold text-sm text-on-surface">${formatDateKeyFull(dateKey)}</span>
+                ${dayTag}
+                <span class="text-xs text-text-muted">• ${bucket.orders.length} transaksi</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] uppercase tracking-wider font-bold text-text-muted">Total Harian:</span>
+                <span class="font-headline font-extrabold text-sm text-primary">${formatRupiah(bucket.total)}</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-white border-b border-border-subtle text-slate-500 font-headline font-bold uppercase tracking-wider text-[10px]">
+                  <tr>
+                    <th class="p-3.5">Order & Waktu</th>
+                    <th class="p-3.5">Meja</th>
+                    <th class="p-3.5">Pelanggan</th>
+                    <th class="p-3.5">Rincian Menu</th>
+                    <th class="p-3.5">Pembayaran</th>
+                    <th class="p-3.5">Total</th>
+                    <th class="p-3.5 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border-subtle">
+                  ${rowsHtml}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
 
     // Startup
