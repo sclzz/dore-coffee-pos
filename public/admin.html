@@ -142,16 +142,16 @@
         </span>
       </div>
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs">
-          S
+        <div id="admin-avatar" class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs">
+          A
         </div>
         <div class="flex-1 min-w-0">
-          <span class="font-headline font-bold text-xs text-on-surface truncate block">Siti (Kasir DORE)</span>
-          <span class="text-[11px] text-text-muted block">Shift Pagi</span>
+          <span id="admin-name" class="font-headline font-bold text-xs text-on-surface truncate block">Admin DORE</span>
+          <span id="admin-shift" class="text-[11px] text-text-muted block">Kasir / Owner</span>
         </div>
-        <a href="/login.html" title="Logout" class="text-slate-400 hover:text-red-600">
+        <button onclick="handleLogout()" title="Logout" class="text-slate-400 hover:text-red-600 cursor-pointer">
           <span class="material-symbols-outlined text-[18px]">logout</span>
-        </a>
+        </button>
       </div>
     </div>
   </aside>
@@ -583,12 +583,50 @@
       }, 6000);
     }
 
-    // Fetch Initial Data
+    function getAuthToken() {
+      return localStorage.getItem('dore_token') || '';
+    }
+
+    function handleLogout() {
+      localStorage.removeItem('dore_token');
+      localStorage.removeItem('dore_user');
+      window.location.href = '/login.html';
+    }
+
+    async function authFetch(url, options = {}) {
+      const token = getAuthToken();
+      const headers = {
+        ...(options.headers || {}),
+        Authorization: 'Bearer ' + token
+      };
+      const res = await fetch(url, { ...options, headers });
+      if (res.status === 401) {
+        handleLogout();
+        throw new Error('Sesi berakhir, silakan login ulang');
+      }
+      return res;
+    }
+
+    // Fetch Initial Data (Protected by Supabase Auth)
     async function initData() {
+      const token = getAuthToken();
+      if (!token) {
+        window.location.href = '/login.html';
+        return;
+      }
+
       try {
+        const meRes = await authFetch('/api/auth/me');
+        const meData = await meRes.json();
+        if (meData && meData.user) {
+          const displayName = meData.user.name || meData.user.email || 'Admin';
+          document.getElementById('admin-name').innerText = displayName;
+          document.getElementById('admin-avatar').innerText = displayName.charAt(0).toUpperCase();
+        }
+
         const [menuRes, ordersRes] = await Promise.all([
           fetch('/api/menu'),
-          fetch('/api/orders')
+          authFetch('/api/orders')
         ]);
         menuData = await menuRes.json();
         orders = await ordersRes.json();
@@ -598,11 +636,27 @@
         renderLiveOrders();
         updateTopCounters();
 
-        // Connect SSE for Realtime Updates
+        // Connect SSE for local real-time + polling fallback for Vercel serverless
         setupSSE();
+        setInterval(refreshOrdersPolling, 8000);
       } catch (err) {
         console.error('Error init admin data:', err);
       }
+    }
+
+    async function refreshOrdersPolling() {
+      try {
+        const res = await authFetch('/api/orders');
+        const latest = await res.json();
+        if (Array.isArray(latest)) {
+          const prevIds = new Set(orders.map(o => o.id));
+          const hasNew = latest.some(o => !prevIds.has(o.id));
+          orders = latest;
+          renderLiveOrders();
+          updateTopCounters();
+          if (hasNew) playBeep();
+        }
+      } catch (_) {}
     }
 
     // Setup Server-Sent Events
@@ -821,11 +875,18 @@
 
     async function updateOrderStatus(orderId, nextStatus) {
       try {
-        await fetch(`/api/orders/${orderId}/status`, {
+        const res = await authFetch(`/api/orders/${orderId}/status`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: nextStatus })
         });
+        const updated = await res.json();
+        const idx = orders.findIndex(o => o.id === orderId);
+        if (idx !== -1 && updated && updated.id) {
+          orders[idx] = updated;
+          renderLiveOrders();
+          updateTopCounters();
+        }
       } catch (err) {
         alert('Gagal update status: ' + err.message);
       }
@@ -1061,7 +1122,7 @@
       const amountPaid = selectedPayMethod === 'cash' ? Number(document.getElementById('cash-input').value || activePayOrder.total) : activePayOrder.total;
 
       try {
-        await fetch(`/api/orders/${activePayOrder.id}/pay`, {
+        const payRes = await authFetch(`/api/orders/${activePayOrder.id}/pay`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1069,6 +1130,9 @@
             amountPaid: amountPaid
           })
         });
+        const paidOrder = await payRes.json();
+        const idx = orders.findIndex(o => o.id === activePayOrder.id);
+        if (idx !== -1 && paidOrder && paidOrder.id) orders[idx] = paidOrder;
 
         // Also mark as completed
         await updateOrderStatus(activePayOrder.id, 'completed');
@@ -1200,7 +1264,7 @@
     // Reports Tab
     async function loadReports() {
       try {
-        const res = await fetch('/api/reports/daily');
+        const res = await authFetch('/api/reports/daily');
         const rep = await res.json();
 
         document.getElementById('rep-revenue').innerText = formatRupiah(rep.totalRevenue);

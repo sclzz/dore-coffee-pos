@@ -3,3 +3,6 @@ stitch_extracted/
 *.zip
 .DS_Store
 Thumbs.db
+.env
+.env.local
+.env*.local
