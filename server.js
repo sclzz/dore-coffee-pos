@@ -2,6 +2,8 @@ require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
 const ws = require('ws');
 const { createClient } = require('@supabase/supabase-js');
 
@@ -172,52 +174,65 @@ app.get('/api/tables', async (req, res) => {
 // Public ONLY when ?table=XX is passed (for customer table order history);
 // Otherwise requires Admin auth.
 app.get('/api/orders', async (req, res, next) => {
-  const { status, table } = req.query;
+  const { status, table, ids } = req.query;
 
-  if (!table) {
-    return requireAdmin(req, res, async () => {
-      try {
-        let query = req.db.from('orders').select('*').order('created_at', { ascending: false });
-        if (status) query = query.eq('status', status);
-        const { data, error } = await query;
-        if (error) throw error;
-        res.json((data || []).map(mapOrder));
-      } catch (err) {
-        console.error('GET /api/orders error:', err);
-        res.status(500).json({ error: 'Gagal memuat pesanan' });
+  // Public customer lookup: strictly scoped to explicit order IDs owned by the device
+  if (ids !== undefined) {
+    try {
+      const idList = String(ids)
+        .split(',')
+        .map((id) => id.trim())
+        .filter(Boolean)
+        .slice(0, 20);
+
+      if (!idList.length) {
+        return res.json([]);
       }
-    });
+
+      const tableNum = table ? String(table).padStart(2, '0') : null;
+      const { data, error } = await supabase.rpc('get_orders_by_ids', {
+        order_ids: idList,
+        p_table_number: tableNum,
+      });
+      if (error) throw error;
+      let rows = data || [];
+      if (status) rows = rows.filter((row) => row.status === status);
+      return res.json(rows.map(mapOrder));
+    } catch (err) {
+      console.error('GET /api/orders?ids error:', err);
+      return res.status(500).json({ error: 'Gagal memuat riwayat pesanan' });
+    }
   }
 
-  // Public table lookup
-  try {
-    const tableNum = String(table).padStart(2, '0');
-    let query = supabase
-      .from('orders')
-      .select('*')
-      .eq('table_number', tableNum)
-      .order('created_at', { ascending: false })
-      .limit(20);
-    if (status) query = query.eq('status', status);
-    const { data, error } = await query;
-    if (error) throw error;
-    res.json((data || []).map(mapOrder));
-  } catch (err) {
-    console.error('GET /api/orders?table error:', err);
-    res.status(500).json({ error: 'Gagal memuat pesanan meja' });
-  }
+  // Full orders list (or unfiltered table lookup) is restricted to authenticated admins
+  return requireAdmin(req, res, async () => {
+    try {
+      let query = req.db.from('orders').select('*').order('created_at', { ascending: false });
+      if (table) {
+        const tableNum = String(table).padStart(2, '0');
+        query = query.eq('table_number', tableNum);
+      }
+      if (status) query = query.eq('status', status);
+      const { data, error } = await query;
+      if (error) throw error;
+      res.json((data || []).map(mapOrder));
+    } catch (err) {
+      console.error('GET /api/orders error:', err);
+      res.status(500).json({ error: 'Gagal memuat pesanan' });
+    }
+  });
 });
 
 app.get('/api/orders/:id', async (req, res) => {
   try {
-    const { data, error } = await supabase
-      .from('orders')
-      .select('*')
-      .eq('id', req.params.id)
-      .maybeSingle();
+    const { data, error } = await supabase.rpc('get_orders_by_ids', {
+      order_ids: [req.params.id],
+      p_table_number: null,
+    });
     if (error) throw error;
-    if (!data) return res.status(404).json({ error: 'Order not found' });
-    res.json(mapOrder(data));
+    const order = Array.isArray(data) ? data[0] : null;
+    if (!order) return res.status(404).json({ error: 'Order not found' });
+    res.json(mapOrder(order));
   } catch (err) {
     console.error('GET /api/orders/:id error:', err);
     res.status(500).json({ error: 'Gagal memuat detail pesanan' });
@@ -237,7 +252,7 @@ app.post('/api/orders', async (req, res) => {
       .from('orders')
       .select('id', { count: 'exact', head: true });
     const seq = (count || 0) + 101;
-    const randSuffix = Math.floor(10 + Math.random() * 89);
+    const randSuffix = crypto.randomBytes(2).toString('hex').toUpperCase();
     const orderId = `DOR-${seq}${randSuffix}`;
 
     const now = new Date();
@@ -289,11 +304,9 @@ app.post('/api/orders', async (req, res) => {
       created_at: now.toISOString(),
     };
 
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('orders')
-      .insert(insertRow)
-      .select()
-      .single();
+      .insert(insertRow);
 
     if (error) throw error;
 
@@ -304,7 +317,7 @@ app.post('/api/orders', async (req, res) => {
         .eq('number', tableNumber);
     }
 
-    const mapped = mapOrder(data);
+    const mapped = mapOrder(insertRow);
     broadcastEvent('new_order', mapped);
     res.status(201).json(mapped);
   } catch (err) {
@@ -505,23 +518,23 @@ app.post('/api/call-waiter', async (req, res) => {
         timeZone: 'Asia/Jakarta',
       }) + ' WIB';
 
-    const { data, error } = await supabase
+    const callRow = {
+      table_number: tableNumber,
+      service_type: serviceType || 'Panggil Pelayan',
+      time_string: timeString,
+    };
+
+    const { error } = await supabase
       .from('waiter_calls')
-      .insert({
-        table_number: tableNumber,
-        service_type: serviceType || 'Panggil Pelayan',
-        time_string: timeString,
-      })
-      .select()
-      .single();
+      .insert(callRow);
 
     if (error) throw error;
 
     const alertData = {
-      id: data.id,
-      table: data.table_number,
-      serviceType: data.service_type,
-      timeString: data.time_string,
+      id: Date.now(),
+      table: callRow.table_number,
+      serviceType: callRow.service_type,
+      timeString: callRow.time_string,
     };
     broadcastEvent('waiter_called', alertData);
     res.json({ success: true, alertData });
@@ -550,26 +563,27 @@ app.get('/api/waiter-calls', requireAdmin, async (req, res) => {
 app.post('/api/feedback', async (req, res) => {
   try {
     const { table, customerName, rating, message } = req.body;
-    const { data, error } = await supabase
+    const feedbackRow = {
+      table_number: table ? String(table).padStart(2, '0') : '00',
+      customer_name: customerName || 'Pelanggan',
+      rating: Number(rating) || 5,
+      message: message || '',
+      created_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase
       .from('feedback')
-      .insert({
-        table_number: table ? String(table).padStart(2, '0') : '00',
-        customer_name: customerName || 'Pelanggan',
-        rating: Number(rating) || 5,
-        message: message || '',
-      })
-      .select()
-      .single();
+      .insert(feedbackRow);
 
     if (error) throw error;
 
     const mapped = {
-      id: data.id,
-      table: data.table_number,
-      customerName: data.customer_name,
-      rating: data.rating,
-      message: data.message,
-      createdAt: data.created_at,
+      id: Date.now(),
+      table: feedbackRow.table_number,
+      customerName: feedbackRow.customer_name,
+      rating: feedbackRow.rating,
+      message: feedbackRow.message,
+      createdAt: feedbackRow.created_at,
     };
     broadcastEvent('new_feedback', mapped);
     res.status(201).json(mapped);
@@ -652,12 +666,30 @@ app.get('/api/auth/me', requireAdmin, (req, res) => {
   });
 });
 
+function getLocalIpAddress() {
+  const interfaces = os.networkInterfaces();
+  for (const iface of Object.values(interfaces)) {
+    for (const info of iface || []) {
+      if (info.family === 'IPv4' && !info.internal) {
+        return info.address;
+      }
+    }
+  }
+  return null;
+}
+
 if (require.main === module) {
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
+    const localIp = getLocalIpAddress();
     console.log(`\n======================================================`);
     console.log(`☕ DORE Coffee & Pastry POS Server running on port ${PORT}`);
-    console.log(`📱 Customer Portal : http://localhost:${PORT}/?table=04`);
-    console.log(`🖥️ Cashier Portal  : http://localhost:${PORT}/admin.html`);
+    console.log(`📱 Customer (Local) : http://localhost:${PORT}/?table=04`);
+    console.log(`🖥️ Cashier  (Local) : http://localhost:${PORT}/admin.html`);
+    if (localIp) {
+      console.log(`------------------------------------------------------`);
+      console.log(`📶 Customer (Wi-Fi) : http://${localIp}:${PORT}/?table=04`);
+      console.log(`📶 Cashier  (Wi-Fi) : http://${localIp}:${PORT}/admin.html`);
+    }
     console.log(`======================================================\n`);
   });
 }

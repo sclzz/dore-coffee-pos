@@ -4,6 +4,8 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"/>
   <title>Status Pesanan — DORE Coffee & Pastry</title>
+  <link rel="icon" type="image/png" href="/logo-dore.png?v=2"/>
+  <link rel="apple-touch-icon" href="/logo-dore.png?v=2"/>
   
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -57,6 +59,10 @@
       animation: bellSwing 1.2s ease-in-out infinite;
       transform-origin: top center;
     }
+    .animate-bell-swing-once {
+      animation: bellSwing 0.9s ease-in-out 1;
+      transform-origin: top center;
+    }
     @keyframes pulseRing {
       0% { transform: scale(0.8); opacity: 0.8; }
       100% { transform: scale(1.8); opacity: 0; }
@@ -83,6 +89,7 @@
         <a id="back-to-menu-link" href="/" class="w-9 h-9 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700 hover:bg-slate-200">
           <span class="material-symbols-outlined text-[20px]">arrow_back</span>
         </a>
+        <img src="/logo-dore.png?v=2" alt="Logo DORE" class="w-9 h-9 object-contain shrink-0"/>
         <div>
           <span class="font-headline font-bold text-primary tracking-tight leading-none block text-base">DORE</span>
           <span class="text-[10px] text-text-muted tracking-widest font-semibold uppercase block">Live Order Tracker</span>
@@ -116,13 +123,13 @@
     <!-- Live Status Hero Card -->
     <div id="status-hero-card" class="relative overflow-hidden rounded-2xl bg-white border border-border-subtle p-5 shadow-sm text-center">
       <div id="status-icon-container" class="w-16 h-16 rounded-2xl bg-blue-50 text-primary mx-auto flex items-center justify-center mb-3">
-        <span id="status-icon" class="material-symbols-outlined text-[32px] animate-bounce">soup_kitchen</span>
+        <span id="status-icon" class="material-symbols-outlined text-[32px]">coffee_maker</span>
       </div>
       <span id="status-badge" class="inline-block px-3 py-1 rounded-full text-xs font-headline font-bold mb-1.5 bg-blue-100 text-blue-800">
         Sedang Diracik Barista
       </span>
       <h2 id="status-title" class="font-headline font-bold text-lg text-on-surface">
-        Pesananmu sedang dibuat! ☕
+        Pesananmu sedang dibuat!
       </h2>
       <p id="status-desc" class="text-xs text-text-muted mt-1 max-w-xs mx-auto">
         Barista DORE sedang meracik pesanan sesuai kustomisasi pilihanmu. Harap bersantai di mejamu.
@@ -154,8 +161,8 @@
             <span class="material-symbols-outlined text-[13px]">autorenew</span>
           </div>
           <div>
-            <h4 id="step-2-title" class="font-headline font-bold text-sm text-primary">2. Sedang Diracik Barista / Dapur</h4>
-            <p class="text-xs text-text-muted mt-0.5">Minuman dan makanan sedang diproses segar.</p>
+            <h4 id="step-2-title" class="font-headline font-bold text-sm text-primary">2. Pesanan Sedang Diproses</h4>
+            <p class="text-xs text-text-muted mt-0.5">Minuman dan makanan sedang diproses.</p>
           </div>
         </div>
 
@@ -165,8 +172,8 @@
             <span class="material-symbols-outlined text-[13px]">done_all</span>
           </div>
           <div>
-            <h4 id="step-3-title" class="font-headline font-bold text-sm text-slate-400">3. Siap Disajikan</h4>
-            <p class="text-xs text-text-muted mt-0.5">Pesanan diantar langsung ke mejamu.</p>
+            <h4 id="step-3-title" class="font-headline font-bold text-sm text-slate-400">3. Pesanan Siap Disajikan</h4>
+            <p class="text-xs text-text-muted mt-0.5">Pesanan siap diantar langsung ke mejamu.</p>
           </div>
         </div>
 
@@ -180,11 +187,6 @@
           Rincian Pesanan
         </h3>
         <div class="flex items-center gap-2">
-          <!-- Struk Digital Pill Button matching user screenshot -->
-          <button type="button" id="btn-show-receipt" onclick="openDigitalReceiptModal()" class="hidden px-2.5 py-1 rounded-xl bg-blue-50/80 hover:bg-blue-100 text-primary font-headline font-bold text-xs border border-blue-200 shadow-xs items-center gap-1.5 transition-all active:scale-95" title="Lihat Struk Digital Pembayaran">
-            <span class="material-symbols-outlined text-[16px]">receipt_long</span>
-            <span>Struk</span>
-          </button>
           <span id="order-pay-status-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">
             -
           </span>
@@ -229,7 +231,7 @@
           <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
         </div>
         <p class="text-[11px] text-amber-800/90 mt-0.5 truncate">
-          Permintaan "<span id="waiter-active-type">Panggil Pelayan</span>" telah dikonfirmasi ke kasir.
+          Permintaan "<span id="waiter-active-type">Panggil Pelayan</span>" telah dikonfirmasi oleh staf DORE.
         </p>
       </div>
       <button onclick="dismissWaiterBanner()" class="text-amber-600 hover:text-amber-900 p-1">
@@ -246,7 +248,7 @@
       </button>
 
       <button onclick="callWaiter()" class="w-full py-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-headline font-bold text-xs shadow-sm hover:bg-amber-100 active:scale-98 transition-all flex items-center justify-center gap-2">
-        <span class="material-symbols-outlined text-[19px] text-amber-600 animate-bounce">notifications_active</span>
+        <span id="btn-call-waiter-bell" class="material-symbols-outlined text-[19px] text-amber-600">notifications_active</span>
         <span>Panggil Pelayan / Bantuan Meja</span>
       </button>
 
@@ -272,6 +274,7 @@
         
         <!-- Header Receipt -->
         <div class="text-center pt-2">
+          <img src="/logo-dore.png?v=2" alt="Logo DORE" class="w-12 h-12 object-contain mx-auto mb-2"/>
           <h2 class="font-headline font-extrabold text-xl text-primary tracking-tight">DORE COFFEE & PASTRY</h2>
           <p class="text-xs text-text-muted mt-0.5">Artisan Espresso Bar & Bakery • <span id="rec-dig-table" class="font-bold text-slate-700">Meja 04</span></p>
           <div class="font-mono text-[11px] text-slate-500 mt-2 flex items-center justify-center gap-2">
@@ -383,7 +386,8 @@
               Pelayan Segera Datang! 🛎️
             </h4>
             <p id="waiter-anim-desc" class="text-xs text-yellow-100/90 max-w-xs mx-auto">
-              Notifikasi telah diterima oleh kasir & barista DORE. Staf sedang berjalan menuju <span class="font-bold underline" id="waiter-anim-table-text">Meja 04</span>.
+              Notifikasi telah diterima oleh staf DORE.<br/>
+              Pelayan sedang menuju <span class="font-bold underline" id="waiter-anim-table-text">Meja 04</span>
             </p>
           </div>
 
@@ -397,55 +401,22 @@
           </div>
         </div>
 
-        <!-- Quick Service Options Grid -->
+        <!-- Quick Service Option -->
         <div class="space-y-2">
-          <span class="text-[11px] font-bold text-text-muted uppercase tracking-wider block">Pilih Bantuan Spesifik</span>
+          <span class="text-[11px] font-bold text-text-muted uppercase tracking-wider block">Layanan Meja</span>
           
-          <div class="grid grid-cols-2 gap-2.5">
-            <!-- Option 1: Panggil Pelayan -->
-            <button type="button" onclick="sendWaiterRequest('Panggil Pelayan')" class="service-opt-btn p-3.5 bg-white border-2 border-primary rounded-2xl flex flex-col justify-between text-left active:scale-[0.97] transition-all shadow-xs group">
-              <div class="w-10 h-10 rounded-xl bg-blue-50 text-primary flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform">
+          <button type="button" onclick="sendWaiterRequest('Panggil Pelayan')" class="service-opt-btn w-full p-3.5 bg-white border border-blue-200 hover:border-primary rounded-2xl flex items-center justify-between gap-3 text-left active:scale-[0.98] transition-all shadow-xs group">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
                 <span class="material-symbols-outlined text-[22px]">notifications_active</span>
               </div>
               <div>
-                <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Panggil Pelayan</span>
-                <span class="text-[10px] text-text-muted mt-0.5 block">Staf datang ke meja</span>
+                <span class="font-headline font-bold text-sm text-on-surface block leading-tight">Panggil Pelayan</span>
+                <span class="text-xs text-text-muted mt-0.5 block">Pelayan datang ke meja untuk segala kebutuhanmu</span>
               </div>
-            </button>
-
-            <!-- Option 2: Minta Tagihan / Bill -->
-            <button type="button" onclick="sendWaiterRequest('Minta Tagihan / Bill')" class="service-opt-btn p-3.5 bg-white border border-border-subtle hover:border-amber-400 rounded-2xl flex flex-col justify-between text-left active:scale-[0.97] transition-all shadow-xs group">
-              <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform">
-                <span class="material-symbols-outlined text-[22px]">receipt_long</span>
-              </div>
-              <div>
-                <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Minta Tagihan</span>
-                <span class="text-[10px] text-text-muted mt-0.5 block">Cetak bill ke meja</span>
-              </div>
-            </button>
-
-            <!-- Option 3: Alat Makan / Sedotan -->
-            <button type="button" onclick="sendWaiterRequest('Alat Makan / Sedotan')" class="service-opt-btn p-3.5 bg-white border border-border-subtle hover:border-purple-400 rounded-2xl flex flex-col justify-between text-left active:scale-[0.97] transition-all shadow-xs group">
-              <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform">
-                <span class="material-symbols-outlined text-[22px]">restaurant</span>
-              </div>
-              <div>
-                <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Sendok / Sedotan</span>
-                <span class="text-[10px] text-text-muted mt-0.5 block">Minta tissue / cutlery</span>
-              </div>
-            </button>
-
-            <!-- Option 4: Air Putih / Es -->
-            <button type="button" onclick="sendWaiterRequest('Air Putih / Es')" class="service-opt-btn p-3.5 bg-white border border-border-subtle hover:border-sky-400 rounded-2xl flex flex-col justify-between text-left active:scale-[0.97] transition-all shadow-xs group">
-              <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform">
-                <span class="material-symbols-outlined text-[22px]">water_drop</span>
-              </div>
-              <div>
-                <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Air Putih / Es</span>
-                <span class="text-[10px] text-text-muted mt-0.5 block">Refill air atau es batu</span>
-              </div>
-            </button>
-          </div>
+            </div>
+            <span class="material-symbols-outlined text-primary text-[20px] shrink-0">chevron_right</span>
+          </button>
         </div>
 
         <!-- WiFi Info Box -->
@@ -529,23 +500,18 @@
       document.getElementById('order-tax-amount').innerText = formatRupiah(tax);
       document.getElementById('order-total-amount').innerText = formatRupiah(total);
 
-      // Payment Badge & Digital Receipt Buttons
+      // Payment Badge & Digital Receipt Button
       const payBadge = document.getElementById('order-pay-status-badge');
-      const btnShowReceipt = document.getElementById('btn-show-receipt');
       const btnBottomReceipt = document.getElementById('btn-bottom-receipt');
 
       if (order.paymentStatus === 'paid') {
         payBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
         payBadge.innerText = `LUNAS (${order.paymentMethod || 'QRIS'})`;
-        btnShowReceipt.classList.remove('hidden');
-        btnShowReceipt.classList.add('flex');
         btnBottomReceipt.classList.remove('hidden');
         btnBottomReceipt.classList.add('flex');
       } else {
         payBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
         payBadge.innerText = `BAYAR DI KASIR (${order.paymentMethod || 'CASH'})`;
-        btnShowReceipt.classList.add('hidden');
-        btnShowReceipt.classList.remove('flex');
         btnBottomReceipt.classList.add('hidden');
         btnBottomReceipt.classList.remove('flex');
       }
@@ -591,9 +557,9 @@
 
       } else if (order.status === 'processing') {
         icon.innerText = 'coffee_maker';
-        icon.className = 'material-symbols-outlined text-[32px] text-blue-600 animate-bounce';
+        icon.className = 'material-symbols-outlined text-[32px] text-blue-600';
         badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-headline font-bold mb-1.5 bg-blue-100 text-blue-800';
-        badge.innerText = 'Sedang Diracik Barista ☕';
+        badge.innerText = 'Sedang Diracik Barista';
         title.innerText = 'Pesanan Sedang Diproses!';
         desc.innerText = 'Barista kami sedang meracik pesananmu dengan sepenuh hati.';
 
@@ -606,9 +572,9 @@
         icon.innerText = 'celebration';
         icon.className = 'material-symbols-outlined text-[32px] text-emerald-600';
         badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-headline font-bold mb-1.5 bg-emerald-100 text-emerald-800';
-        badge.innerText = 'Siap Disajikan! 🎉';
-        title.innerText = 'Pesanan Siap Di Mejamu!';
-        desc.innerText = 'Pesanan sudah selesai dibuat dan sedang diantar ke Meja ' + order.table + '. Selamat menikmati!';
+        badge.innerText = 'Siap Disajikan!';
+        title.innerText = 'Pesanan Siap Diantar ke Mejamu!';
+        desc.innerText = 'Pesanan sudah selesai dibuat dan siap diantar ke Meja. Selamat menikmati!';
 
         s2Icon.className = 'absolute -left-6 w-5 h-5 rounded-full bg-status-ready text-white flex items-center justify-center ring-4 ring-white';
         s2Title.className = 'font-headline font-bold text-sm text-status-ready';
@@ -671,6 +637,13 @@
     }
 
     function callWaiter() {
+      const btnBell = document.getElementById('btn-call-waiter-bell');
+      if (btnBell) {
+        btnBell.classList.remove('animate-bell-swing-once');
+        void btnBell.offsetWidth;
+        btnBell.classList.add('animate-bell-swing-once');
+      }
+
       const table = currentOrder ? currentOrder.table : '04';
       document.getElementById('waiter-modal-table-badge').innerText = 'Meja ' + table;
       document.getElementById('waiter-anim-table-text').innerText = 'Meja ' + table;
@@ -705,8 +678,8 @@
       document.getElementById('waiter-anim-status-pill').innerText = 'Panggilan Terkirim';
       document.getElementById('waiter-anim-title').innerText = `${serviceType} Terkirim! 🛎️`;
       document.getElementById('waiter-anim-desc').innerHTML = `
-        Notifikasi telah diterima oleh kasir & barista DORE.<br/>
-        Staf sedang menuju <strong class="underline">Meja ${table}</strong> untuk kebutuhan: <strong>${serviceType}</strong>.
+        Notifikasi telah diterima oleh staf DORE.<br/>
+        Pelayan sedang menuju <strong class="underline" id="waiter-anim-table-text">Meja ${table}</strong>
       `;
 
       // Update and show active banner on main page
@@ -757,7 +730,7 @@
         if (i.temperature && i.temperature !== '-') modifiers.push(i.temperature === 'Ice' ? 'Ice' : 'Hot');
         if (i.sugar && i.sugar !== '-') modifiers.push(i.sugar);
         if (i.addons && i.addons.length) modifiers.push(i.addons.join(', '));
-        const modText = modifiers.join(' ') || (i.notes ? `"${i.notes}"` : '');
+        const modText = modifiers.join(' • ');
 
         return `
           <div>
@@ -766,6 +739,7 @@
               <span>${formatRupiah(i.subtotal)}</span>
             </div>
             ${modText ? `<p class="text-[11px] text-slate-500 mt-0.5 leading-tight">${modText}</p>` : ''}
+            ${i.notes ? `<p class="text-[11px] text-slate-500 italic mt-0.5 leading-tight">Catatan: "${i.notes}"</p>` : ''}
           </div>
         `;
       }).join('');

@@ -73,6 +73,15 @@
     .animate-pulse-ring {
       animation: pulseRing 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
     }
+    @keyframes bellRing {
+      0%, 50%, 100% { transform: rotate(0deg); }
+      10%, 30% { transform: rotate(16deg); }
+      20%, 40% { transform: rotate(-16deg); }
+    }
+    .animate-bell-ring {
+      transform-origin: top center;
+      animation: bellRing 1.6s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="bg-bg-canvas text-on-surface antialiased min-h-screen flex flex-col pb-28">
@@ -107,15 +116,15 @@
     </div>
 
     <!-- Welcome Hero Card -->
-    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-blue-900 text-white p-4 mb-4 shadow-md">
-      <div class="relative z-10 flex items-start gap-3">
-        <img src="/logo-dore.png?v=2" alt="Logo DORE" class="w-11 h-11 object-contain shrink-0 brightness-0 invert"/>
-        <div class="flex-1">
-          <h1 class="font-headline font-bold text-base leading-tight flex items-center gap-1.5">
-            Selamat datang di DORE! ☕
+    <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-primary to-blue-900 text-white px-4 py-3.5 mb-4 shadow-md">
+      <div class="relative z-10 flex items-center gap-3.5">
+        <img src="/logo-dore.png?v=2" alt="Logo DORE" class="w-10 h-10 object-contain shrink-0 brightness-0 invert"/>
+        <div class="flex-1 min-w-0">
+          <h1 class="font-headline font-semibold text-base tracking-tight leading-snug">
+            Selamat Datang di DORE
           </h1>
-          <p class="text-xs text-blue-100 mt-1 leading-snug">
-            Pesan langsung dari <strong id="welcome-table-label" class="underline decoration-yellow-400">Meja 04</strong> tanpa perlu antre di kasir. Barista kami siap meracik pesananmu.
+          <p class="text-xs text-blue-100/90 mt-0.5 leading-relaxed">
+            Pesan langsung dari <span id="welcome-table-label" class="font-semibold text-white">Meja 04</span> tanpa perlu antre.
           </p>
         </div>
       </div>
@@ -234,63 +243,30 @@
 
         <!-- Live Alert Notification Banner (Animated when service requested) -->
         <div id="service-alert-banner" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs items-center gap-3 animate-[fadeIn_0.3s_ease-out] shadow-sm">
-          <div class="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
-            <span class="material-symbols-outlined text-[18px] text-emerald-600 animate-spin">progress_activity</span>
+          <div class="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px] text-emerald-600 animate-bell-ring">notifications_active</span>
           </div>
           <p class="leading-snug flex-1">
-            Permintaan <strong id="service-request-name" class="font-bold text-emerald-950">Panggil Pelayan</strong> telah diteruskan ke kasir & barista. Staf sedang menuju <span id="service-table-label" class="font-bold underline">Meja 04</span>!
+            Permintaan <strong id="service-request-name" class="font-bold text-emerald-950">Panggil Pelayan</strong> telah diteruskan ke staf. Pelayan sedang menuju <span id="service-table-label" class="font-bold underline">Meja 04</span>!
           </p>
         </div>
         
-        <!-- SECTION 1: LAYANAN CEPAT MEJA (4 Cards 2x2 Grid) -->
+        <!-- SECTION 1: LAYANAN CEPAT MEJA -->
         <div>
           <span class="text-[11px] font-bold text-text-muted uppercase tracking-wider block mb-2.5">Layanan Cepat Meja</span>
-          <div class="grid grid-cols-2 gap-2.5" id="service-cards-grid">
-            
-            <!-- Card 1: Panggil Pelayan -->
-            <button type="button" onclick="requestTableService('Panggil Pelayan', this)" class="service-card p-3.5 bg-white border-2 border-primary rounded-2xl flex flex-col justify-between text-left active:scale-[0.97] transition-all shadow-sm group">
-              <div class="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center mb-2.5 shadow-sm group-hover:scale-105 transition-transform">
-                <span class="material-symbols-outlined text-[20px] animate-pulse">notifications_active</span>
+          <div id="service-cards-grid">
+            <button type="button" onclick="requestTableService('Panggil Pelayan', this)" class="service-card w-full p-3.5 bg-white border border-blue-200 hover:border-primary rounded-2xl flex items-center justify-between gap-3 text-left active:scale-[0.98] transition-all shadow-sm group">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-sm group-hover:scale-105 transition-transform">
+                  <span class="material-symbols-outlined text-[22px]">notifications_active</span>
+                </div>
+                <div>
+                  <span class="font-headline font-bold text-sm text-on-surface block leading-tight">Panggil Pelayan</span>
+                  <span class="text-xs text-text-muted mt-0.5 block">Pelayan datang ke meja untuk segala kebutuhanmu</span>
+                </div>
               </div>
-              <div>
-                <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Panggil Pelayan</span>
-                <span class="text-[10px] text-text-muted mt-0.5 block">Staf datang ke meja</span>
-              </div>
+              <span class="material-symbols-outlined text-primary text-[20px] shrink-0">chevron_right</span>
             </button>
-
-            <!-- Card 2: Minta Tagihan / Bill -->
-            <button type="button" onclick="requestTableService('Minta Tagihan / Bill', this)" class="service-card p-3.5 bg-white border border-border-subtle hover:border-amber-300 rounded-2xl flex flex-col justify-between text-left active:scale-[0.97] transition-all shadow-sm group">
-              <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-800 flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform">
-                <span class="material-symbols-outlined text-[20px]">receipt_long</span>
-              </div>
-              <div>
-                <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Minta Tagihan / Bill</span>
-                <span class="text-[10px] text-text-muted mt-0.5 block">Bawakan struk ke meja</span>
-              </div>
-            </button>
-
-            <!-- Card 3: Sendok / Sedotan -->
-            <button type="button" onclick="requestTableService('Sendok / Sedotan', this)" class="service-card p-3.5 bg-white border border-border-subtle hover:border-purple-300 rounded-2xl flex flex-col justify-between text-left active:scale-[0.97] transition-all shadow-sm group">
-              <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform">
-                <span class="material-symbols-outlined text-[20px]">restaurant</span>
-              </div>
-              <div>
-                <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Sendok / Sedotan</span>
-                <span class="text-[10px] text-text-muted mt-0.5 block">Minta alat makan ekstra</span>
-              </div>
-            </button>
-
-            <!-- Card 4: Air Putih / Es -->
-            <button type="button" onclick="requestTableService('Air Putih / Es', this)" class="service-card p-3.5 bg-white border border-border-subtle hover:border-sky-300 rounded-2xl flex flex-col justify-between text-left active:scale-[0.97] transition-all shadow-sm group">
-              <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-700 flex items-center justify-center mb-2.5 group-hover:scale-105 transition-transform">
-                <span class="material-symbols-outlined text-[20px]">water_drop</span>
-              </div>
-              <div>
-                <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Air Putih / Es</span>
-                <span class="text-[10px] text-text-muted mt-0.5 block">Refill air atau es batu</span>
-              </div>
-            </button>
-
           </div>
         </div>
 
@@ -543,14 +519,14 @@
 
         <!-- 5. Catatan Pesanan -->
         <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <div class="flex items-center gap-1 text-on-surface">
-              <span class="material-symbols-outlined text-[16px]">edit_note</span>
-              <span class="font-headline font-bold text-xs">Catatan Pesanan</span>
-            </div>
-            <span class="text-[10px] text-text-muted" id="notes-char-count">0/100</span>
+          <div class="flex items-center justify-between mb-2">
+            <label for="modal-item-notes" class="flex items-center gap-1.5 text-on-surface">
+              <span class="material-symbols-outlined text-[16px] leading-none shrink-0">sticky_note_2</span>
+              <span class="font-headline font-bold text-xs leading-none">Catatan Pesanan</span>
+            </label>
+            <span class="text-[10px] text-text-muted leading-none" id="notes-char-count">0/100</span>
           </div>
-          <textarea id="modal-item-notes" maxlength="100" oninput="updateNotesCount(this.value)" rows="2" placeholder="Contoh: Sedotan kertas, es sedikit, sajikan duluan..." class="w-full text-xs p-3 rounded-xl border border-border-subtle focus:outline-none focus:border-primary resize-none placeholder:text-slate-400"></textarea>
+          <textarea id="modal-item-notes" maxlength="100" oninput="updateNotesCount(this.value)" rows="2" placeholder="Contoh: Sedotan kertas, es sedikit, sajikan duluan..." class="w-full text-xs leading-relaxed px-3.5 py-2.5 rounded-xl border border-border-subtle focus:outline-none focus:border-primary resize-none placeholder:text-slate-400"></textarea>
         </div>
 
         <!-- 6. Subtotal Breakdown Strip -->
@@ -587,28 +563,31 @@
   <div id="cart-drawer" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end transition-opacity">
     <div class="w-full max-w-md mx-auto bg-surface-card rounded-t-[28px] max-h-[92vh] flex flex-col shadow-2xl animate-[slideUp_0.25s_ease-out]">
       <!-- Header -->
-      <div class="px-5 py-4 border-b border-border-subtle flex items-center justify-between shrink-0 bg-white rounded-t-[28px]">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center shadow-xs">
+      <div class="px-5 py-4 border-b border-border-subtle flex items-center justify-between gap-3 shrink-0 bg-white rounded-t-[28px]">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-blue-50 text-primary flex items-center justify-center shadow-xs shrink-0">
             <span class="material-symbols-outlined text-[20px]">shopping_bag</span>
           </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h3 class="font-headline font-bold text-base text-on-surface leading-tight">Keranjang Pesanan</h3>
-              <span id="cart-table-sub" class="px-2 py-0.5 rounded-full bg-blue-100 text-primary font-bold text-[11px]">Meja 04</span>
-            </div>
-            <span class="text-[11px] text-text-muted">Cek & konfirmasi pesananmu</span>
+          <div class="min-w-0">
+            <h3 class="font-headline font-bold text-base text-on-surface leading-tight">Keranjang Pesanan</h3>
+            <span class="text-xs text-text-muted block mt-0.5">Cek & konfirmasi pesananmu</span>
           </div>
         </div>
+        <button type="button" onclick="closeCartDrawer()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors shrink-0">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <!-- Sub-header: Table Info & Clear Action -->
+      <div class="px-5 py-2.5 bg-slate-50/80 border-b border-border-subtle flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
-          <button type="button" onclick="clearCart()" class="text-xs font-semibold text-rose-500 hover:text-rose-700 px-2.5 py-1.5 rounded-lg hover:bg-rose-50 transition-colors flex items-center gap-1">
-            <span class="material-symbols-outlined text-[16px]">delete_sweep</span>
-            <span>Kosongkan</span>
-          </button>
-          <button type="button" onclick="closeCartDrawer()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors">
-            <span class="material-symbols-outlined text-[18px]">close</span>
-          </button>
+          <span class="text-xs text-text-muted">Pesanan untuk</span>
+          <span id="cart-table-sub" class="px-2.5 py-0.5 rounded-full bg-blue-100 text-primary font-bold text-[11px]">Meja 04</span>
         </div>
+        <button type="button" onclick="clearCart()" class="text-xs font-semibold text-rose-500 hover:text-rose-700 px-2.5 py-1 rounded-lg hover:bg-rose-50 transition-colors flex items-center gap-1">
+          <span class="material-symbols-outlined text-[15px]">delete_sweep</span>
+          <span>Kosongkan</span>
+        </button>
       </div>
 
       <!-- Scrollable Cart Content -->
@@ -617,15 +596,6 @@
         <!-- Cart Items List Container -->
         <div class="space-y-3" id="cart-items-container">
           <!-- Injected by JS -->
-        </div>
-
-        <!-- Instruksi Khusus Meja (Opsional) -->
-        <div class="bg-white p-3.5 rounded-2xl border border-border-subtle shadow-xs space-y-1.5">
-          <label class="font-headline font-bold text-xs text-on-surface flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-slate-500 text-[16px]">edit_note</span>
-            <span>Instruksi Khusus Meja (Opsional)</span>
-          </label>
-          <input type="text" id="special-instructions-input" placeholder="Contoh: Tolong antarkan minuman terlebih dahulu..." class="w-full text-xs px-3 py-2.5 rounded-xl border border-border-subtle focus:outline-none focus:border-primary placeholder:text-slate-400 bg-slate-50/50 focus:bg-white transition-all"/>
         </div>
 
         <!-- Nama Pemesan (Wajib Diisi) -->
@@ -1188,7 +1158,7 @@
                     ` : ''}
                     ${item.sugar !== '-' ? `
                       <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[9px] font-medium">
-                        Gula: ${item.sugar.includes('Less') ? 'Less (50%)' : (item.sugar.includes('No') ? 'Tanpa Gula' : 'Normal')}
+                        Gula: ${item.sugar.includes('Less') ? 'Less (50%)' : (item.sugar.includes('No Sugar') ? 'Tanpa Gula' : 'Normal (100%)')}
                       </span>
                     ` : ''}
                     ${(item.addons || []).map(a => `
@@ -1370,13 +1340,12 @@
       const subtotal = cart.reduce((sum, i) => sum + ((i.price + (i.addonsTotal || 0)) * i.quantity), 0);
       const tax = Math.round(subtotal * 0.10);
       const grandTotal = subtotal + tax;
-      const specialInstructions = (document.getElementById('special-instructions-input').value || '').trim();
 
       currentPendingOrderPayload = {
         table: currentTable,
         customerName: customerName,
         orderType: 'Dine In',
-        specialInstructions: specialInstructions,
+        specialInstructions: '',
         items: [...cart],
         paymentMethod: 'QRIS',
         paymentStatus: 'paid'
@@ -1466,14 +1435,12 @@
       btn.disabled = true;
       btn.innerText = 'Mengirim Pesanan...';
 
-      const specialInstructions = (document.getElementById('special-instructions-input').value || '').trim();
-
       try {
         const payload = {
           table: currentTable,
           customerName: customerName,
           orderType: 'Dine In',
-          specialInstructions: specialInstructions,
+          specialInstructions: '',
           paymentMethod: 'Cash',
           paymentStatus: 'unpaid',
           items: cart
@@ -1609,10 +1576,10 @@
           let badgeText = 'Menunggu Konfirmasi';
           if (order.status === 'processing') {
             badgeClass = 'bg-blue-100 text-blue-800 animate-pulse';
-            badgeText = 'Sedang Diracik ☕';
+            badgeText = 'Sedang Diproses';
           } else if (order.status === 'ready') {
             badgeClass = 'bg-emerald-100 text-emerald-800';
-            badgeText = 'Siap Saji 🎉';
+            badgeText = 'Siap Saji';
           } else if (order.status === 'completed') {
             badgeClass = 'bg-slate-100 text-slate-600';
             badgeText = 'Selesai';
@@ -1702,10 +1669,8 @@
     async function requestTableService(serviceType, btnEl = null) {
       // Highlight clicked card
       if (btnEl) {
-        document.querySelectorAll('.service-card').forEach(c => {
-          c.className = 'service-card p-3.5 bg-white border border-border-subtle rounded-2xl flex flex-col justify-between text-left active:scale-[0.97] transition-all shadow-sm group';
-        });
-        btnEl.className = 'service-card p-3.5 bg-blue-50/40 border-2 border-primary rounded-2xl flex flex-col justify-between text-left active:scale-[0.97] transition-all shadow-sm group';
+        btnEl.classList.add('bg-blue-50/50', 'border-primary');
+        btnEl.classList.remove('bg-white', 'border-blue-200');
       }
 
       // Show top animated confirmation banner

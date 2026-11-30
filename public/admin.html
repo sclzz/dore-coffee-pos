@@ -236,6 +236,27 @@
           <div class="space-y-3" id="live-orders-container">
             <!-- Order cards injected by JS -->
           </div>
+
+          <!-- Riwayat Hari Ini (Pesanan Selesai) -->
+          <div class="bg-surface-card rounded-2xl border border-border-subtle shadow-sm overflow-hidden mt-1">
+            <div class="p-4 border-b border-border-subtle flex items-center justify-between gap-2 bg-slate-50/70">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-status-ready text-[21px]">task_alt</span>
+                <div>
+                  <h3 class="font-headline font-bold text-sm text-on-surface">Riwayat Hari Ini (Selesai)</h3>
+                  <span class="text-[11px] text-text-muted">Daftar menu & pesanan yang sudah selesai disajikan hari ini</span>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <span id="today-completed-count" class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-headline font-bold text-[11px]">0 Selesai</span>
+                <span id="today-completed-total" class="block text-[11px] font-headline font-bold text-primary mt-0.5">Rp 0</span>
+              </div>
+            </div>
+
+            <div id="today-completed-orders-container" class="p-3 space-y-2.5 max-h-[420px] overflow-y-auto bg-bg-canvas/50">
+              <!-- Completed orders today injected by JS -->
+            </div>
+          </div>
         </div>
 
         <!-- RIGHT PANEL: Walk-in POS Register (Kasir Langsung) -->
@@ -885,6 +906,7 @@
             <p class="font-headline font-semibold text-xs text-slate-600">Semua pesanan sudah selesai disajikan!</p>
           </div>
         `;
+        renderTodayCompletedOrders();
         return;
       }
 
@@ -1022,6 +1044,87 @@
                   <span class="material-symbols-outlined text-[18px]">print</span>
                 </button>
               </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderTodayCompletedOrders();
+    }
+
+    // Render Riwayat Hari Ini (Pesanan yang sudah selesai hari ini)
+    function renderTodayCompletedOrders() {
+      const container = document.getElementById('today-completed-orders-container');
+      const countEl = document.getElementById('today-completed-count');
+      const totalEl = document.getElementById('today-completed-total');
+      if (!container) return;
+
+      const todayKey = getLocalDateKey(new Date());
+      const completedToday = orders
+        .filter(o => o.status === 'completed' && getLocalDateKey(o.createdAt) === todayKey)
+        .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+
+      const totalCompleted = completedToday.reduce((sum, o) => sum + Number(o.total || 0), 0);
+      if (countEl) countEl.innerText = `${completedToday.length} Selesai`;
+      if (totalEl) totalEl.innerText = formatRupiah(totalCompleted);
+
+      if (!completedToday.length) {
+        container.innerHTML = `
+          <div class="bg-white rounded-xl border border-dashed border-border-subtle p-6 text-center text-text-muted">
+            <span class="material-symbols-outlined text-[28px] opacity-35 block mb-1">history</span>
+            <p class="text-xs">Belum ada pesanan yang selesai hari ini.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = completedToday.map(order => {
+        const tableLabel = (!order.table || order.table === '00' || order.table === 'Take Away' || order.orderType === 'Take Away')
+          ? 'Take Away'
+          : `Meja ${String(order.table).padStart(2, '0')}`;
+        const timeOnly = order.timeString || (order.createdAt ? new Date(order.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB' : '-');
+        const itemsHtml = (order.items || []).map(i => `
+          <div class="flex justify-between items-start text-xs py-0.5">
+            <div class="pr-2">
+              <span class="font-bold text-slate-700">${i.quantity}x</span>
+              <span class="text-slate-800 font-medium">${i.name}</span>
+              ${(i.temperature && i.temperature !== '-') ? `<span class="text-[10px] text-text-muted ml-1">(${i.temperature})</span>` : ''}
+              ${i.notes ? `<span class="block text-[10px] text-amber-700 italic ml-4">"${i.notes}"</span>` : ''}
+            </div>
+            <span class="text-slate-600 font-semibold shrink-0">${formatRupiah(i.subtotal)}</span>
+          </div>
+        `).join('');
+
+        return `
+          <div class="bg-white rounded-xl border border-border-subtle p-3 shadow-xs space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-headline font-bold text-[11px]">${tableLabel}</span>
+                <span class="font-headline font-bold text-xs text-primary">#${order.id}</span>
+                <span class="text-[11px] text-text-muted">• ${order.customerName || 'Tamu'}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-[10px] text-text-muted">${timeOnly}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Selesai
+                </span>
+              </div>
+            </div>
+
+            <div class="border-t border-b border-dashed border-slate-200 py-1.5 space-y-0.5">
+              ${itemsHtml || '<span class="text-xs text-text-muted">-</span>'}
+              ${order.specialInstructions ? `<div class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-0.5 mt-1">Catatan: ${order.specialInstructions}</div>` : ''}
+            </div>
+
+            <div class="flex items-center justify-between pt-0.5">
+              <div class="flex items-center gap-2">
+                <span class="font-headline font-bold text-xs text-on-surface">${formatRupiah(order.total)}</span>
+                <span class="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">${order.paymentMethod || 'Lunas'}</span>
+              </div>
+              <button onclick="reprintOrderFromHistory('${order.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer">
+                <span class="material-symbols-outlined text-[14px]">print</span>
+                <span>Struk</span>
+              </button>
             </div>
           </div>
         `;
