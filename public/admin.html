@@ -339,7 +339,13 @@
 
           <!-- POS Cart & Checkout Box -->
           <div class="bg-surface-card rounded-2xl border border-border-subtle p-4 shadow-sm flex flex-col justify-between">
-            <h4 class="font-headline font-bold text-xs uppercase tracking-wider text-text-muted mb-2">Keranjang Kasir</h4>
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+              <h4 class="font-headline font-bold text-xs uppercase tracking-wider text-text-muted shrink-0">Keranjang Kasir</h4>
+              <div class="relative flex-1 max-w-[220px]">
+                <span class="material-symbols-outlined absolute left-2.5 top-1.5 text-slate-400 text-[16px] pointer-events-none">person</span>
+                <input type="text" id="pos-customer-name" required oninput="this.classList.remove('border-red-400','ring-1','ring-red-200')" placeholder="Nama pelanggan (wajib)..." class="w-full text-xs pl-8 pr-2.5 py-1 bg-slate-50 border border-border-subtle rounded-lg focus:outline-none focus:border-primary text-slate-800 placeholder:text-slate-400"/>
+              </div>
+            </div>
             
             <div class="space-y-2 max-h-64 overflow-y-auto mb-3 divide-y divide-slate-100" id="pos-cart-items">
               <p class="text-xs text-center text-text-muted py-4">Belum ada item dipilih.</p>
@@ -359,14 +365,10 @@
                 <span class="font-headline font-bold text-primary text-base" id="pos-cart-total">Rp 0</span>
               </div>
 
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <button onclick="openPaymentModal(null, 'cash')" class="py-2.5 rounded-xl bg-status-ready text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center justify-center gap-1.5">
+              <div class="pt-1">
+                <button onclick="openPaymentModal(null, 'cash')" class="w-full py-2.5 rounded-xl bg-primary text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center justify-center gap-1.5 cursor-pointer">
                   <span class="material-symbols-outlined text-[18px]">payments</span>
-                  <span>Bayar Tunai</span>
-                </button>
-                <button onclick="openPaymentModal(null, 'qris')" class="py-2.5 rounded-xl bg-primary text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center justify-center gap-1.5">
-                  <span class="material-symbols-outlined text-[18px]">qr_code_scanner</span>
-                  <span>Bayar QRIS</span>
+                  <span>Bayar</span>
                 </button>
               </div>
             </div>
@@ -559,13 +561,13 @@
 
         <!-- State 2: Unpaid section (Bayar di Kasir) -->
         <div id="pay-unpaid-section" class="space-y-4">
-          <div class="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900 flex items-center gap-2">
+          <div id="pay-table-notice" class="p-2.5 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900 flex items-center gap-2">
             <span class="material-symbols-outlined text-[18px] text-amber-600 shrink-0">info</span>
             <span>Pelanggan memilih <strong>Bayar di Kasir</strong>. Pilih cara bayar yang diterima:</span>
           </div>
 
           <!-- Payment Method Tabs: Tunai / QRIS Kasir -->
-          <div class="grid grid-cols-2 gap-2">
+          <div id="pay-method-tabs" class="grid grid-cols-2 gap-2">
             <button type="button" onclick="switchPayTab('cash')" id="btn-pay-tab-cash" class="py-2.5 rounded-xl border-2 font-headline font-bold text-xs flex items-center justify-center gap-1.5 border-primary bg-accent-light text-primary">
               <span class="material-symbols-outlined text-[18px]">payments</span>
               <span>Uang Tunai (Cash)</span>
@@ -580,7 +582,10 @@
           <div id="section-cash" class="space-y-3">
             <div>
               <label class="text-xs font-semibold text-slate-700 mb-1 block">Uang Tunai Diterima dari Pelanggan</label>
-              <input type="number" id="cash-input" oninput="calcChange()" placeholder="Contoh: 50000" class="w-full text-base font-bold font-headline h-11 px-3 rounded-xl border border-border-subtle focus:outline-none focus:border-primary text-slate-800"/>
+              <div class="relative flex items-center">
+                <span class="absolute left-3.5 text-sm font-bold font-headline text-slate-400 pointer-events-none">Rp</span>
+                <input type="text" inputmode="numeric" id="cash-input" oninput="handleCashInput(this)" placeholder="50.000" class="w-full text-base font-bold font-headline h-11 pl-10 pr-3 rounded-xl border border-border-subtle focus:outline-none focus:border-primary text-slate-800"/>
+              </div>
             </div>
 
             <!-- Quick Cash Buttons -->
@@ -681,6 +686,7 @@
     </div>
     <div style="padding: 6px 0; border-bottom: 1px dashed #000; font-size: 10px; line-height: 1.4;">
       <div style="display: flex; justify-content: space-between;"><span>No Nota :</span><span id="rec-id">DOR-104</span></div>
+      <div style="display: flex; justify-content: space-between;"><span>Nama    :</span><span id="rec-customer">Tamu</span></div>
       <div style="display: flex; justify-content: space-between;"><span>Meja    :</span><span id="rec-table">04</span></div>
       <div style="display: flex; justify-content: space-between;"><span>Kasir   :</span><span id="rec-cashier">Siti</span></div>
       <div style="display: flex; justify-content: space-between;"><span>Waktu   :</span><span id="rec-time">14:30 WIB</span></div>
@@ -1528,8 +1534,13 @@
     // Payment Modal Logic
     async function openPaymentModal(orderId = null, method = 'cash') {
       let targetOrder = null;
+      let isWalkIn = !orderId;
+
       if (orderId) {
         targetOrder = orders.find(o => o.id === orderId);
+        if (targetOrder && targetOrder.customerName === 'Tamu Walk-in') {
+          isWalkIn = true;
+        }
       } else {
         // From POS Walk-in cart!
         if (!posCart.length) {
@@ -1538,18 +1549,29 @@
         }
         // Create order first
         const table = document.getElementById('pos-table-select').value;
+        const custInput = document.getElementById('pos-customer-name');
+        const customerName = custInput ? custInput.value.trim() : '';
+        if (!customerName) {
+          if (custInput) {
+            custInput.classList.add('border-red-400', 'ring-1', 'ring-red-200');
+            custInput.focus();
+          }
+          showAdminToast('Nama pelanggan wajib diisi terlebih dahulu!', 'amber');
+          return;
+        }
         const res = await fetch('/api/orders', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             table: table === 'Take Away' ? '00' : table,
-            customerName: 'Tamu Walk-in',
+            customerName: customerName,
             orderType: table === 'Take Away' ? 'Take Away' : 'Dine In',
             items: posCart.map(item => ({ ...item, notes: (item.notes || '').trim() }))
           })
         });
         targetOrder = await res.json();
         posCart = [];
+        if (custInput) custInput.value = '';
         renderPosCart();
       }
 
@@ -1563,17 +1585,39 @@
       const isAlreadyPaid = targetOrder.paymentStatus === 'paid' || String(targetOrder.paymentMethod || '').toUpperCase().includes('QRIS');
       const paidNotice = document.getElementById('pay-already-paid-notice');
       const unpaidSec = document.getElementById('pay-unpaid-section');
+      const tableNotice = document.getElementById('pay-table-notice');
+      const methodTabs = document.getElementById('pay-method-tabs');
+      const modalSub = document.getElementById('pay-modal-sub');
       const btnConfirmLabel = document.getElementById('btn-confirm-pay-label');
 
       if (isAlreadyPaid) {
         paidNotice.classList.remove('hidden');
         paidNotice.classList.add('flex');
         unpaidSec.classList.add('hidden');
+        if (modalSub) modalSub.innerText = 'Pesanan sudah lunas — cetak struk pembayaran';
         btnConfirmLabel.innerText = 'Cetak Struk Pembayaran';
       } else {
         paidNotice.classList.add('hidden');
         paidNotice.classList.remove('flex');
         unpaidSec.classList.remove('hidden');
+
+        // Tampilkan pilihan Uang Tunai / QRIS Meja Kasir untuk semua pembayaran kasir
+        if (tableNotice) {
+          tableNotice.classList.remove('hidden');
+          const noticeText = tableNotice.querySelector('span:last-child');
+          if (noticeText) {
+            noticeText.innerHTML = isWalkIn
+              ? 'Pembayaran <strong>Kasir Langsung (Walk-In)</strong>. Pilih cara bayar yang diterima:'
+              : 'Pelanggan memilih <strong>Bayar di Kasir</strong>. Pilih cara bayar yang diterima:';
+          }
+        }
+        if (methodTabs) methodTabs.classList.remove('hidden');
+        if (modalSub) {
+          modalSub.innerText = isWalkIn
+            ? 'Pilih metode pembayaran Walk-In (Tunai / QRIS)'
+            : 'Konfirmasi pembayaran pelanggan di kasir';
+        }
+
         btnConfirmLabel.innerText = targetOrder.status === 'ready'
           ? 'Selesaikan Pembayaran & Cetak Struk'
           : 'Bayar, Cetak Struk & Masuk Proses';
@@ -1582,7 +1626,7 @@
         const qrisData = `DORE-KASIR-TAGIHAN-${targetOrder.id}-${targetOrder.total}`;
         document.getElementById('admin-qris-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrisData)}`;
 
-        document.getElementById('cash-input').value = targetOrder.total;
+        document.getElementById('cash-input').value = formatCashDisplay(targetOrder.total);
         calcChange();
         switchPayTab(method);
       }
@@ -1616,18 +1660,31 @@
       }
     }
 
+    function formatCashDisplay(num) {
+      const n = Number(num || 0);
+      return n > 0 ? n.toLocaleString('id-ID') : '';
+    }
+
+    function parseCashInputValue() {
+      const raw = String(document.getElementById('cash-input')?.value || '').replace(/\D/g, '');
+      return raw ? Number(raw) : 0;
+    }
+
+    function handleCashInput(el) {
+      const digits = String(el.value || '').replace(/\D/g, '');
+      el.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+      calcChange();
+    }
+
     function setCashFast(val) {
-      if (val === 'exact') {
-        document.getElementById('cash-input').value = activePayOrder ? activePayOrder.total : 0;
-      } else {
-        document.getElementById('cash-input').value = val;
-      }
+      const amount = val === 'exact' ? (activePayOrder ? activePayOrder.total : 0) : Number(val || 0);
+      document.getElementById('cash-input').value = formatCashDisplay(amount);
       calcChange();
     }
 
     function calcChange() {
       if (!activePayOrder) return;
-      const input = Number(document.getElementById('cash-input').value || 0);
+      const input = parseCashInputValue();
       const change = Math.max(0, input - activePayOrder.total);
       document.getElementById('pay-change').innerText = formatRupiah(change);
     }
@@ -1659,7 +1716,7 @@
       }
 
       // Case 2: Paying now at Cashier
-      const amountPaid = selectedPayMethod === 'cash' ? Number(document.getElementById('cash-input').value || activePayOrder.total) : activePayOrder.total;
+      const amountPaid = selectedPayMethod === 'cash' ? (parseCashInputValue() || activePayOrder.total) : activePayOrder.total;
 
       try {
         const payRes = await authFetch(`/api/orders/${activePayOrder.id}/pay`, {
@@ -1716,6 +1773,8 @@
 
     function prepareReceiptData(order, amountPaid) {
       document.getElementById('rec-id').innerText = order.id;
+      const recCust = document.getElementById('rec-customer');
+      if (recCust) recCust.innerText = order.customerName || 'Tamu';
       document.getElementById('rec-table').innerText = order.table === '00' || order.table === 'Take Away' ? 'Take Away' : order.table;
       document.getElementById('rec-cashier').innerText = 'Siti (Kasir)';
       document.getElementById('rec-time').innerText = order.timeString || (new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB');

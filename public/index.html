@@ -370,7 +370,7 @@
       <div class="px-4 pb-3 flex items-center justify-between border-b border-border-subtle shrink-0">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-primary text-[20px]">tune</span>
-          <h3 class="font-headline font-bold text-base text-on-surface">Kustomisasi Minuman</h3>
+          <h3 id="customize-modal-title" class="font-headline font-bold text-base text-on-surface">Kustomisasi Minuman</h3>
         </div>
         <button type="button" onclick="closeCustomizeModal()" class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-800">
           <span class="material-symbols-outlined text-[16px]">close</span>
@@ -427,7 +427,7 @@
               <span class="font-headline font-bold text-xs text-on-surface">Tingkat Gula</span>
               <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-[9px]">Pilih 1</span>
             </div>
-            <span class="text-[11px] text-text-muted">Resep Aren</span>
+            <span id="sugar-recipe-label" class="text-[11px] text-text-muted">Resep Barista</span>
           </div>
           <div class="space-y-2">
             <!-- Option 1: Normal 100% -->
@@ -448,7 +448,7 @@
                 <span id="sugar-radio-50" class="material-symbols-outlined text-slate-300 text-[20px]">radio_button_unchecked</span>
                 <div>
                   <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Less Sugar (50%)</span>
-                  <span class="text-[10px] text-text-muted">Rasa kopi lebih dominan</span>
+                  <span id="sugar-less-desc" class="text-[10px] text-text-muted">Manis lebih ringan</span>
                 </div>
               </div>
               <span class="text-[11px] text-text-muted font-medium">Gratis</span>
@@ -460,7 +460,7 @@
                 <span id="sugar-radio-0" class="material-symbols-outlined text-slate-300 text-[20px]">radio_button_unchecked</span>
                 <div>
                   <span class="font-headline font-bold text-xs text-on-surface block leading-tight">No Sugar (0%)</span>
-                  <span class="text-[10px] text-text-muted">Tanpa sirup gula aren</span>
+                  <span id="sugar-no-desc" class="text-[10px] text-text-muted">Tanpa tambahan gula</span>
                 </div>
               </div>
               <span class="text-[11px] text-text-muted font-medium">Gratis</span>
@@ -469,7 +469,7 @@
         </div>
 
         <!-- 4. Tambahan (Add-ons) -->
-        <div>
+        <div id="addons-section">
           <div class="flex items-center justify-between mb-2">
             <div class="flex items-center gap-1.5">
               <span class="font-headline font-bold text-xs text-on-surface">Tambahan (Add-ons)</span>
@@ -907,6 +907,48 @@
     }
 
     // Customization Modal Logic (Matching Stitch Screenshot)
+    function isDrinkProduct(item) {
+      if (!item) return false;
+      return item.isDrink !== false && !['snack', 'food', 'additional'].includes(item.category);
+    }
+
+    function getDrinkAddonConfig(item) {
+      if (!isDrinkProduct(item)) {
+        return { espresso: false, syrup: false, oatmilk: false };
+      }
+      const cat = (item.category || '').toLowerCase();
+      const nameLower = (item.name || '').toLowerCase();
+      const nameAndDesc = `${nameLower} ${(item.description || '').toLowerCase()}`;
+
+      if (cat === 'coffee') {
+        const isBlackCoffee = /americano|cranberrycano|espresso/.test(nameLower);
+        return {
+          espresso: true,
+          syrup: true,
+          oatmilk: !isBlackCoffee
+        };
+      }
+
+      if (cat === 'matcha' || cat === 'non-coffee') {
+        return {
+          espresso: false,
+          syrup: false,
+          oatmilk: true
+        };
+      }
+
+      if (cat === 'tea') {
+        const isMilkTea = /tarik|milk|latte|susu/.test(nameAndDesc);
+        return {
+          espresso: false,
+          syrup: false,
+          oatmilk: isMilkTea
+        };
+      }
+
+      return { espresso: false, syrup: false, oatmilk: false };
+    }
+
     function openCustomizeModal(productId) {
       const item = allProducts.find(p => p.id === productId);
       if (!item) return;
@@ -929,16 +971,36 @@
       document.getElementById('notes-char-count').innerText = '0/100';
       document.getElementById('modal-qty').innerText = '1';
 
-      // Set default add-ons: Espresso checked by default for coffee drinks (as in screenshot)
-      const isCoffee = item.category === 'coffee';
-      document.getElementById('addon-espresso').checked = isCoffee;
+      // Reset all add-ons unchecked by default (optional)
+      document.getElementById('addon-espresso').checked = false;
       document.getElementById('addon-syrup').checked = false;
       document.getElementById('addon-oatmilk').checked = false;
 
-      // Hide temp & sugar for non-drinks
-      const isDrink = item.isDrink !== false && item.category !== 'snack' && item.category !== 'food';
+      // Show/hide temp, sugar & category-appropriate add-ons
+      const isDrink = isDrinkProduct(item);
+      const isCoffee = item.category === 'coffee';
+      const addonCfg = getDrinkAddonConfig(item);
+      const hasAnyAddon = addonCfg.espresso || addonCfg.syrup || addonCfg.oatmilk;
+
+      const modalTitleEl = document.getElementById('customize-modal-title');
+      if (modalTitleEl) modalTitleEl.innerText = isDrink ? 'Kustomisasi Minuman' : 'Detail Pesanan';
+
       document.getElementById('temperature-section').style.display = isDrink ? 'block' : 'none';
       document.getElementById('sugar-section').style.display = isDrink ? 'block' : 'none';
+
+      // Adapt sugar copy for coffee vs non-coffee drinks
+      const sugarRecipeEl = document.getElementById('sugar-recipe-label');
+      const sugarLessEl = document.getElementById('sugar-less-desc');
+      const sugarNoEl = document.getElementById('sugar-no-desc');
+      if (sugarRecipeEl) sugarRecipeEl.innerText = isCoffee ? 'Resep Barista' : 'Standar DORE';
+      if (sugarLessEl) sugarLessEl.innerText = isCoffee ? 'Rasa kopi lebih dominan' : 'Manis lebih ringan';
+      if (sugarNoEl) sugarNoEl.innerText = 'Tanpa tambahan gula';
+
+      // Show only relevant add-on cards
+      document.getElementById('addons-section').style.display = hasAnyAddon ? 'block' : 'none';
+      document.getElementById('addon-card-espresso').style.display = addonCfg.espresso ? 'flex' : 'none';
+      document.getElementById('addon-card-syrup').style.display = addonCfg.syrup ? 'flex' : 'none';
+      document.getElementById('addon-card-oatmilk').style.display = addonCfg.oatmilk ? 'flex' : 'none';
 
       selectTemp('Ice');
       selectSugar('Normal (100%)');
@@ -1018,9 +1080,10 @@
       if (!currentCustomizingItem) return;
       let addonSum = 0;
       
-      const espChecked = document.getElementById('addon-espresso').checked;
-      const syrChecked = document.getElementById('addon-syrup').checked;
-      const oatChecked = document.getElementById('addon-oatmilk').checked;
+      const addonCfg = getDrinkAddonConfig(currentCustomizingItem);
+      const espChecked = addonCfg.espresso && document.getElementById('addon-espresso').checked;
+      const syrChecked = addonCfg.syrup && document.getElementById('addon-syrup').checked;
+      const oatChecked = addonCfg.oatmilk && document.getElementById('addon-oatmilk').checked;
 
       // Update card border styles according to checked state
       updateAddonCardStyle('addon-card-espresso', espChecked);
@@ -1057,23 +1120,24 @@
     function confirmAddToCart() {
       if (!currentCustomizingItem) return;
 
+      const notes = document.getElementById('modal-item-notes').value.trim();
+      const isDrink = isDrinkProduct(currentCustomizingItem);
+      const addonCfg = getDrinkAddonConfig(currentCustomizingItem);
+
       const addons = [];
       let addonsTotal = 0;
-      if (document.getElementById('addon-espresso').checked) {
+      if (addonCfg.espresso && document.getElementById('addon-espresso').checked) {
         addons.push('Extra Espresso Shot (+5k)');
         addonsTotal += 5000;
       }
-      if (document.getElementById('addon-syrup').checked) {
+      if (addonCfg.syrup && document.getElementById('addon-syrup').checked) {
         addons.push('Extra Gula Aren Syrup (+5k)');
         addonsTotal += 5000;
       }
-      if (document.getElementById('addon-oatmilk').checked) {
+      if (addonCfg.oatmilk && document.getElementById('addon-oatmilk').checked) {
         addons.push('Ganti Oat Milk (+8k)');
         addonsTotal += 8000;
       }
-
-      const notes = document.getElementById('modal-item-notes').value.trim();
-      const isDrink = currentCustomizingItem.isDrink !== false && currentCustomizingItem.category !== 'snack' && currentCustomizingItem.category !== 'food';
 
       const cartItem = {
         cartItemId: Date.now() + Math.random(),
