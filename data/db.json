@@ -64,7 +64,7 @@
       "description": "Espresso ganda murni dengan air murni, aroma bold & segar.",
       "badge": "Best Seller",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/americano.jpg"
     },
     {
       "id": 2,
@@ -74,7 +74,7 @@
       "description": "Americano dengan sentuhan madu bunga liar alami.",
       "badge": "Special",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/honey-americano.jpg"
     },
     {
       "id": 3,
@@ -84,7 +84,7 @@
       "description": "Kombinasi asam manis jus cranberry segar dan espresso.",
       "badge": "Fresh",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1556881286-fc6915169721?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/cranberrycano.jpg"
     },
     {
       "id": 4,
@@ -94,7 +94,7 @@
       "description": "Espresso dingin dipadu ekstrak sari jeruk segar aromatik.",
       "badge": "Populer",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/orange-americano.jpg"
     },
     {
       "id": 5,
@@ -104,7 +104,7 @@
       "description": "Racikan kopi susu khas DORE dengan kelembutan susu pilihan.",
       "badge": "Signature",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1572442388796-11668a67e53d?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/doremilk-coffee.jpg"
     },
     {
       "id": 6,
@@ -114,7 +114,7 @@
       "description": "Espresso ganda, susu segar creamy, dan lelehan gula aren murni.",
       "badge": "Favorit",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/kopi-susu-aren.jpg"
     },
     {
       "id": 7,
@@ -124,7 +124,7 @@
       "description": "Kopi susu nikmat beraroma ekstrak daun pandan wangi.",
       "badge": "",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1588195538326-c5b1e9f80a1b?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/kopi-susu-pandan.jpg"
     },
     {
       "id": 8,
@@ -134,7 +134,7 @@
       "description": "Kopi susu dengan syrup hazelnut panggang aromatik.",
       "badge": "",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1534778101976-62847782c213?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/hazelnut.jpg"
     },
     {
       "id": 9,
@@ -144,7 +144,7 @@
       "description": "Paduan karamel manis gurih dengan garam laut Prancis.",
       "badge": "Best Seller",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1582293041079-7814c2f12063?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/salted-caramel.jpg"
     },
     {
       "id": 10,
@@ -154,7 +154,7 @@
       "description": "Sensasi rasa mentega jagung bakar manis pada kopi susu.",
       "badge": "Baru",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1509785307050-d4066910ec1e?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/popcorn-coffee.jpg"
     },
     {
       "id": 11,
@@ -164,7 +164,7 @@
       "description": "Kopi susu dengan saus butterscotch mewah bercita rasa toffee.",
       "badge": "",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1497636577773-f1231844b336?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/butterscotch.jpg"
     },
     {
       "id": 12,
@@ -174,7 +174,7 @@
       "description": "Bubuk matcha murni Uji Jepang dipadukan dengan susu segar.",
       "badge": "Favorit",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1536256263959-770b48d82b0a?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/matcha-latte.jpg"
     },
     {
       "id": 13,
@@ -184,7 +184,7 @@
       "description": "Gradasi selai strawberry asli, susu segar, dan matcha pekat.",
       "badge": "Signature",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1579954115545-a95591f28bfc?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/strawberry-matcha.jpg"
     },
     {
       "id": 14,
@@ -194,7 +194,7 @@
       "description": "Minuman manis gurih beraroma red velvet cake dan cokelat putih.",
       "badge": "",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1541658016709-82535e94bc69?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/red-velvet.jpg"
     },
     {
       "id": 15,
@@ -204,7 +204,7 @@
       "description": "Cokelat susu kaya rasa, manis pas dan lembut di lidah.",
       "badge": "",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1542990253-0d0f5be5f0ed?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/chocolate-creamy.jpg"
     },
     {
       "id": 16,
@@ -214,7 +214,7 @@
       "description": "Cokelat hitam pekat 70% dengan rasa legit tidak berlebihan.",
       "badge": "Favorit",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1511920170033-f8396924c348?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/dark-chocolate.jpg"
     },
     {
       "id": 17,
@@ -224,7 +224,7 @@
       "description": "Susu segar dingin berpadu dengan compote strawberry buatan sendiri.",
       "badge": "Best Seller",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1553787499-6f9133860278?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/korean-strawberry-milk.jpg"
     },
     {
       "id": 18,
@@ -234,7 +234,7 @@
       "description": "Teh hitam segar diseduh dengan potongan sari buah strawberry.",
       "badge": "",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1556679343-c7306c1976bc?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/strawberry-tea.jpg"
     },
     {
       "id": 19,
@@ -244,7 +244,7 @@
       "description": "Teh leci aromatik dingin lengkap dengan buah leci segar.",
       "badge": "Favorit",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/lychee-tea.jpg"
     },
     {
       "id": 20,
@@ -254,7 +254,7 @@
       "description": "Teh manis rasa buah persik matang yang menyejukkan.",
       "badge": "",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1499638673689-79a0b5115d87?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/peach-tea.jpg"
     },
     {
       "id": 21,
@@ -264,7 +264,7 @@
       "description": "Teh perasan jeruk lemon asli kaya vitamin C dan menyegarkan.",
       "badge": "",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/lemon-tea.jpg"
     },
     {
       "id": 22,
@@ -274,7 +274,7 @@
       "description": "Teh tarik otentik dengan busa melimpah dan aroma khas rempah.",
       "badge": "Klasik",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1576092768241-dec231879fc3?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/teh-tarik-malaysia.jpg"
     },
     {
       "id": 23,
@@ -284,7 +284,7 @@
       "description": "Roti bakar renyah dengan isian selai srikaya harum pandan.",
       "badge": "Favorit",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/roti-bakar-kaya.jpg"
     },
     {
       "id": 24,
@@ -294,7 +294,7 @@
       "description": "Roti panggang mentega dengan limpahan saus keju gurih khas.",
       "badge": "",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/roti-bakar-richeese.jpg"
     },
     {
       "id": 25,
@@ -304,7 +304,7 @@
       "description": "Roti kukus / goreng lembut keemasan disajikan dengan susu kental.",
       "badge": "",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1563245372-f21724e3856d?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/mantou.jpg"
     },
     {
       "id": 26,
@@ -314,7 +314,7 @@
       "description": "Shoestring french fries gurih renyah dengan saus cocolan.",
       "badge": "Best Seller",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1576107232684-1279f3908594?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/kentang-goreng.jpg"
     },
     {
       "id": 27,
@@ -324,7 +324,7 @@
       "description": "Pilihan sosis sapi panggang atau chicken nugget krispi.",
       "badge": "",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1562967914-608f82629710?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/sosis-nugget.jpg"
     },
     {
       "id": 28,
@@ -334,7 +334,7 @@
       "description": "Porsi komplit: Kentang, Sosis, Nugget, Onion Ring, & Chicken Wing.",
       "badge": "Signature",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1541592106381-b31e9677c0e5?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/special-mix-platter.jpg"
     },
     {
       "id": 29,
@@ -344,7 +344,7 @@
       "description": "Ayam goreng bumbu ungkep empuk dengan sambal terasi ulek segar.",
       "badge": "Pedas",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/ayam-sambal-terasi.jpg"
     },
     {
       "id": 30,
@@ -354,7 +354,7 @@
       "description": "Potongan ayam berbumbu saus padang gurih, pedas, dan kental.",
       "badge": "Favorit",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/ayam-saos-padang.jpg"
     },
     {
       "id": 31,
@@ -364,7 +364,7 @@
       "description": "Nugget ayam disiram kuah kari jepang aromatik kaya rempah.",
       "badge": "",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1562967914-608f82629710?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/nugget-chicken-curry.jpg"
     },
     {
       "id": 32,
@@ -374,7 +374,7 @@
       "description": "Nasi goreng racikan kecap manis spesial dengan telur mata sapi.",
       "badge": "Klasik",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/nasi-goreng-telur.jpg"
     },
     {
       "id": 33,
@@ -384,7 +384,7 @@
       "description": "Nasi goreng spesial dengan suwiran ayam gurih dan kerupuk.",
       "badge": "Best Seller",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1603133872878-684f208fb84b?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/nasi-goreng-ayam.jpg"
     },
     {
       "id": 34,
@@ -394,7 +394,7 @@
       "description": "Indomie goreng favorit disajikan hangat dengan taburan bawang goreng.",
       "badge": "",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1612929633738-8fe44f7ec841?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/indomie-goreng.jpg"
     },
     {
       "id": 35,
@@ -404,7 +404,7 @@
       "description": "Indomie rebus kuah kari/ayam bawang gurih nikmat dengan sawi.",
       "badge": "",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/indomie-rebus.jpg"
     },
     {
       "id": 36,
@@ -414,7 +414,7 @@
       "description": "Segelas es batu bening dingin.",
       "badge": "",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1517256064527-09c73fc73e38?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/es-kosong.jpg"
     },
     {
       "id": 37,
@@ -424,7 +424,7 @@
       "description": "Ekstra 1 shot espresso crema tebal.",
       "badge": "",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1510591509098-f4fdc6d0ff04?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/espresso-shot.jpg"
     },
     {
       "id": 38,
@@ -434,7 +434,7 @@
       "description": "Pilihan syrup tambahan (Vanilla / Caramel / Hazelnut).",
       "badge": "",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1509785307050-d4066910ec1e?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/extra-syrup.jpg"
     },
     {
       "id": 39,
@@ -444,7 +444,7 @@
       "description": "Air mineral kemasan 600ml dingin / biasa.",
       "badge": "",
       "isDrink": true,
-      "image": "https://images.unsplash.com/photo-1548839140-29a749e1cf4d?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/air-mineral.jpg"
     },
     {
       "id": 40,
@@ -454,7 +454,7 @@
       "description": "Seporsi nasi putih pulen hangat.",
       "badge": "",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1516684732162-798a0062be99?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/nasi-putih.jpg"
     },
     {
       "id": 41,
@@ -464,7 +464,7 @@
       "description": "Tambahan telur ceplok atau dadar.",
       "badge": "",
       "isDrink": false,
-      "image": "https://images.unsplash.com/photo-1525351484163-7529414344d8?w=400&auto=format&fit=crop&q=80"
+      "image": "/images/menu/telur.jpg"
     }
   ],
   "addons": [

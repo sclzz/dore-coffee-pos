@@ -878,7 +878,7 @@
       grid.innerHTML = filtered.map(p => `
         <article onclick="openCustomizeModal(${p.id})" class="group flex flex-col justify-between bg-surface-card rounded-2xl overflow-hidden border border-border-subtle shadow-sm active:scale-[0.98] transition-transform cursor-pointer">
           <div class="relative w-full aspect-square overflow-hidden bg-slate-100">
-            <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"/>
+            <img src="${p.image}" alt="${p.name}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"/>
             ${p.badge ? `
               <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-primary text-white font-headline font-bold text-[10px] shadow-sm">
                 ${p.badge}
