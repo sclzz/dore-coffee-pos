@@ -35,10 +35,27 @@
       }
     };
   </script>
+  <style>
+    .dore-bg-pattern {
+      background-image: url('/logo-dore.png?v=2');
+      background-repeat: repeat;
+      background-size: 88px 88px;
+      background-position: center;
+    }
+  </style>
 </head>
-<body class="bg-bg-canvas min-h-screen flex items-center justify-center p-4">
+<body class="relative min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/50 overflow-hidden">
 
-  <div class="w-full max-w-sm bg-white rounded-3xl border border-border-subtle shadow-xl p-6 sm:p-8">
+  <!-- Subtle DORE Logo Watermark Background -->
+  <div class="fixed inset-0 pointer-events-none select-none overflow-hidden" aria-hidden="true">
+    <!-- Soft repeating diagonal logo pattern -->
+    <div class="absolute -inset-24 dore-bg-pattern opacity-[0.045] -rotate-12 scale-110"></div>
+    <!-- Soft large accent watermarks on corners -->
+    <img src="/logo-dore.png?v=2" alt="" class="absolute -top-24 -left-24 w-80 h-80 object-contain opacity-[0.06] -rotate-12"/>
+    <img src="/logo-dore.png?v=2" alt="" class="absolute -bottom-28 -right-24 w-96 h-96 object-contain opacity-[0.06] rotate-12"/>
+  </div>
+
+  <div class="relative z-10 w-full max-w-sm bg-white/95 backdrop-blur-sm rounded-3xl border border-border-subtle shadow-xl p-6 sm:p-8">
     
     <!-- Brand Header -->
     <div class="text-center mb-6">

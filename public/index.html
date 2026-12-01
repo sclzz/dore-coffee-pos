@@ -1573,7 +1573,7 @@
 
         container.innerHTML = tableOrders.map(order => {
           let badgeClass = 'bg-amber-100 text-amber-800';
-          let badgeText = 'Menunggu Konfirmasi';
+          let badgeText = order.paymentStatus !== 'paid' ? 'Menunggu Pembayaran' : 'Menunggu Konfirmasi';
           if (order.status === 'processing') {
             badgeClass = 'bg-blue-100 text-blue-800 animate-pulse';
             badgeText = 'Sedang Diproses';

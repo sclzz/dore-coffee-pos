@@ -78,6 +78,28 @@
     .animate-pop-in {
       animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
     }
+    @keyframes clockSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .clock-hand-minute {
+      transform-origin: 12px 12px;
+      animation: clockSpin 2.4s linear infinite;
+    }
+    .clock-hand-hour {
+      transform-origin: 12px 12px;
+      animation: clockSpin 14.4s linear infinite;
+    }
+    @keyframes softHalo {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(30, 58, 138, 0.28); }
+      50% { box-shadow: 0 0 0 6px rgba(30, 58, 138, 0); }
+    }
+    .step-active-glow {
+      animation: softHalo 2.2s ease-in-out infinite;
+    }
+    .step-active-glow .material-symbols-outlined {
+      animation: clockSpin 3.5s linear infinite;
+    }
   </style>
 </head>
 <body class="bg-bg-canvas text-on-surface antialiased min-h-screen flex flex-col pb-12">
@@ -123,7 +145,7 @@
     <!-- Live Status Hero Card -->
     <div id="status-hero-card" class="relative overflow-hidden rounded-2xl bg-white border border-border-subtle p-5 shadow-sm text-center">
       <div id="status-icon-container" class="w-16 h-16 rounded-2xl bg-blue-50 text-primary mx-auto flex items-center justify-center mb-3">
-        <span id="status-icon" class="material-symbols-outlined text-[32px]">coffee_maker</span>
+        <span id="status-icon" class="material-symbols-outlined text-[32px]">local_cafe</span>
       </div>
       <span id="status-badge" class="inline-block px-3 py-1 rounded-full text-xs font-headline font-bold mb-1.5 bg-blue-100 text-blue-800">
         Sedang Diracik Barista
@@ -157,7 +179,7 @@
 
         <!-- Step 2: Sedang Dibuat -->
         <div class="relative flex items-start gap-3" id="step-2">
-          <div id="step-2-icon" class="absolute -left-6 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center ring-4 ring-white animate-pulse">
+          <div id="step-2-icon" class="absolute -left-6 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center ring-4 ring-white step-active-glow">
             <span class="material-symbols-outlined text-[13px]">autorenew</span>
           </div>
           <div>
@@ -172,8 +194,8 @@
             <span class="material-symbols-outlined text-[13px]">done_all</span>
           </div>
           <div>
-            <h4 id="step-3-title" class="font-headline font-bold text-sm text-slate-400">3. Pesanan Siap Disajikan</h4>
-            <p class="text-xs text-text-muted mt-0.5">Pesanan siap diantar langsung ke mejamu.</p>
+            <h4 id="step-3-title" class="font-headline font-bold text-sm text-slate-400">3. Pesanan Selesai Diproses</h4>
+            <p class="text-xs text-text-muted mt-0.5">Pesanan sudah selesai diproses dan siap untuk diantar ke meja.</p>
           </div>
         </div>
 
@@ -245,11 +267,6 @@
       <button type="button" id="btn-bottom-receipt" onclick="openDigitalReceiptModal()" class="hidden w-full py-3.5 rounded-xl bg-blue-50/80 border border-blue-200 text-primary font-headline font-bold text-xs shadow-sm hover:bg-blue-100 active:scale-98 transition-all items-center justify-center gap-2">
         <span class="material-symbols-outlined text-[19px]">receipt_long</span>
         <span>Lihat Struk Digital Pembayaran</span>
-      </button>
-
-      <button onclick="callWaiter()" class="w-full py-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-headline font-bold text-xs shadow-sm hover:bg-amber-100 active:scale-98 transition-all flex items-center justify-center gap-2">
-        <span id="btn-call-waiter-bell" class="material-symbols-outlined text-[19px] text-amber-600">notifications_active</span>
-        <span>Panggil Pelayan / Bantuan Meja</span>
       </button>
 
       <a id="order-more-btn" href="/" class="w-full py-3.5 rounded-xl bg-primary text-white font-headline font-bold text-xs shadow-md active:scale-98 transition-all flex items-center justify-center gap-1.5">
@@ -506,12 +523,12 @@
 
       if (order.paymentStatus === 'paid') {
         payBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
-        payBadge.innerText = `LUNAS (${order.paymentMethod || 'QRIS'})`;
+        payBadge.innerText = `LUNAS (${(order.paymentMethod || 'QRIS').toUpperCase()})`;
         btnBottomReceipt.classList.remove('hidden');
         btnBottomReceipt.classList.add('flex');
       } else {
         payBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
-        payBadge.innerText = `BAYAR DI KASIR (${order.paymentMethod || 'CASH'})`;
+        payBadge.innerText = 'BAYAR DI KASIR';
         btnBottomReceipt.classList.add('hidden');
         btnBottomReceipt.classList.remove('flex');
       }
@@ -543,12 +560,27 @@
       const s3Title = document.getElementById('step-3-title');
 
       if (order.status === 'pending') {
-        icon.innerText = 'schedule';
-        icon.className = 'material-symbols-outlined text-[32px] text-amber-500 animate-pulse';
+        icon.className = 'inline-flex items-center justify-center text-amber-500';
+        if (!icon.querySelector('.clock-hand-minute')) {
+          icon.innerHTML = `
+            <svg viewBox="0 0 24 24" class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"></circle>
+              <line x1="12" y1="12" x2="12" y2="6.5" class="clock-hand-minute"></line>
+              <line x1="12" y1="12" x2="15.5" y2="12" class="clock-hand-hour"></line>
+              <circle cx="12" cy="12" r="0.9" fill="currentColor" stroke="none"></circle>
+            </svg>
+          `;
+        }
         badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-headline font-bold mb-1.5 bg-amber-100 text-amber-800';
-        badge.innerText = 'Menunggu Konfirmasi Kasir';
-        title.innerText = 'Pesanan Diterima di Sistem';
-        desc.innerText = 'Menunggu kasir / barista mengonfirmasi dan memulai peracikan.';
+        if (order.paymentStatus !== 'paid') {
+          badge.innerText = 'Menunggu Pembayaran';
+          title.innerText = 'Silakan Lakukan Pembayaran ke Kasir';
+          desc.innerText = 'Kasir sedang menunggu pembayaran dan mengonfirmasi pesanan.';
+        } else {
+          badge.innerText = 'Menunggu Konfirmasi Kasir';
+          title.innerText = 'Pesanan Diterima di Sistem';
+          desc.innerText = 'Menunggu kasir / barista mengonfirmasi dan memulai peracikan.';
+        }
 
         s2Icon.className = 'absolute -left-6 w-5 h-5 rounded-full bg-slate-300 text-white flex items-center justify-center ring-4 ring-white';
         s2Title.className = 'font-headline font-bold text-sm text-slate-400';
@@ -556,14 +588,14 @@
         s3Title.className = 'font-headline font-bold text-sm text-slate-400';
 
       } else if (order.status === 'processing') {
-        icon.innerText = 'coffee_maker';
+        icon.innerText = 'local_cafe';
         icon.className = 'material-symbols-outlined text-[32px] text-blue-600';
         badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-headline font-bold mb-1.5 bg-blue-100 text-blue-800';
         badge.innerText = 'Sedang Diracik Barista';
         title.innerText = 'Pesanan Sedang Diproses!';
         desc.innerText = 'Barista kami sedang meracik pesananmu dengan sepenuh hati.';
 
-        s2Icon.className = 'absolute -left-6 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center ring-4 ring-white animate-pulse';
+        s2Icon.className = 'absolute -left-6 w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center ring-4 ring-white step-active-glow';
         s2Title.className = 'font-headline font-bold text-sm text-primary';
         s3Icon.className = 'absolute -left-6 w-5 h-5 rounded-full bg-slate-300 text-white flex items-center justify-center ring-4 ring-white';
         s3Title.className = 'font-headline font-bold text-sm text-slate-400';
@@ -572,9 +604,9 @@
         icon.innerText = 'celebration';
         icon.className = 'material-symbols-outlined text-[32px] text-emerald-600';
         badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-headline font-bold mb-1.5 bg-emerald-100 text-emerald-800';
-        badge.innerText = 'Siap Disajikan!';
-        title.innerText = 'Pesanan Siap Diantar ke Mejamu!';
-        desc.innerText = 'Pesanan sudah selesai dibuat dan siap diantar ke Meja. Selamat menikmati!';
+        badge.innerText = 'Pesanan Selesai';
+        title.innerText = 'Pesanan Telah Selesai Diproses';
+        desc.innerText = 'Pesanan sudah selesai diproses dan siap untuk dinikmati.';
 
         s2Icon.className = 'absolute -left-6 w-5 h-5 rounded-full bg-status-ready text-white flex items-center justify-center ring-4 ring-white';
         s2Title.className = 'font-headline font-bold text-sm text-status-ready';

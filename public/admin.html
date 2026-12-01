@@ -185,6 +185,10 @@
           <span class="material-symbols-outlined text-[16px]">notifications_active</span>
           <span>Pesanan Baru: <strong id="top-pending-count">0</strong></span>
         </div>
+        <div class="flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-800 rounded-full text-xs font-semibold">
+          <span class="material-symbols-outlined text-[16px]">local_cafe</span>
+          <span>Pesanan Diproses: <strong id="top-processing-count">0</strong></span>
+        </div>
       </div>
 
       <div class="flex items-center gap-4">
@@ -214,21 +218,23 @@
         
         <!-- LEFT PANEL: Live Table Orders Feed (Kitchen & Barista) -->
         <div class="col-span-12 lg:col-span-6 flex flex-col gap-4">
-          <div class="bg-surface-card rounded-2xl border border-border-subtle p-4 shadow-sm flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="material-symbols-outlined text-primary text-[22px]">soup_kitchen</span>
-              <div>
-                <h3 class="font-headline font-bold text-base text-on-surface">Pesanan Meja Masuk</h3>
-                <span class="text-xs text-text-muted">Pantau antrean pesanan dari meja pelanggan secara real-time</span>
+          <div class="bg-surface-card rounded-2xl border border-border-subtle p-4 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]">soup_kitchen</span>
+              </div>
+              <div class="min-w-0">
+                <h3 class="font-headline font-bold text-sm text-on-surface leading-tight">Pesanan Meja Masuk</h3>
+                <p class="text-[11px] text-text-muted leading-snug mt-0.5">Pantau antrean pesanan pelanggan secara real-time</p>
               </div>
             </div>
 
             <!-- Filter Status Pills -->
-            <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-semibold text-slate-600">
-              <button onclick="filterOrders('all')" id="order-filter-all" class="px-2.5 py-1 rounded-lg bg-white text-primary shadow-sm font-bold">Semua</button>
-              <button onclick="filterOrders('pending')" id="order-filter-pending" class="px-2.5 py-1 rounded-lg hover:text-on-surface">Baru</button>
-              <button onclick="filterOrders('processing')" id="order-filter-processing" class="px-2.5 py-1 rounded-lg hover:text-on-surface">Proses</button>
-              <button onclick="filterOrders('unpaid')" id="order-filter-unpaid" class="px-2.5 py-1 rounded-lg hover:text-on-surface text-amber-700 font-bold">Belum Bayar</button>
+            <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold text-slate-500 shrink-0 self-start xl:self-auto">
+              <button onclick="filterOrders('all')" id="order-filter-all" class="px-2.5 py-1 rounded-lg bg-white text-slate-700 shadow-sm font-bold whitespace-nowrap cursor-pointer">Semua</button>
+              <button onclick="filterOrders('pending')" id="order-filter-pending" class="px-2.5 py-1 rounded-lg text-rose-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">Baru</button>
+              <button onclick="filterOrders('processing')" id="order-filter-processing" class="px-2.5 py-1 rounded-lg text-blue-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">Proses</button>
+              <button onclick="filterOrders('unpaid')" id="order-filter-unpaid" class="px-2.5 py-1 rounded-lg text-orange-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">Belum Bayar</button>
             </div>
           </div>
 
@@ -237,24 +243,58 @@
             <!-- Order cards injected by JS -->
           </div>
 
-          <!-- Riwayat Hari Ini (Pesanan Selesai) -->
-          <div class="bg-surface-card rounded-2xl border border-border-subtle shadow-sm overflow-hidden mt-1">
-            <div class="p-4 border-b border-border-subtle flex items-center justify-between gap-2 bg-slate-50/70">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-status-ready text-[21px]">task_alt</span>
-                <div>
-                  <h3 class="font-headline font-bold text-sm text-on-surface">Riwayat Hari Ini (Selesai)</h3>
-                  <span class="text-[11px] text-text-muted">Daftar menu & pesanan yang sudah selesai disajikan hari ini</span>
+          <!-- Pemisah Visual antara Antrean Aktif & Riwayat Penjualan -->
+          <div class="flex items-center gap-3 pt-4 pb-1">
+            <div class="h-px flex-1 border-t border-dashed border-slate-300"></div>
+            <span class="text-[10px] font-headline font-bold uppercase tracking-widest text-slate-400">Riwayat Selesai</span>
+            <div class="h-px flex-1 border-t border-dashed border-slate-300"></div>
+          </div>
+
+          <!-- Riwayat Penjualan Perhari (Maks. 7 Hari Sebelumnya) -->
+          <div class="bg-surface-card rounded-2xl border border-border-subtle shadow-sm overflow-hidden">
+            <div class="p-4 border-b border-border-subtle space-y-2.5 bg-slate-50/70">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="material-symbols-outlined text-status-ready text-[21px] shrink-0">task_alt</span>
+                  <div class="min-w-0">
+                    <h3 id="today-completed-title" class="font-headline font-bold text-sm text-on-surface truncate">Riwayat Penjualan Perhari</h3>
+                    <span id="today-completed-subtitle" class="text-[11px] text-text-muted block truncate">Daftar menu & pesanan selesai (maks. 7 hari sebelumnya)</span>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <span id="today-completed-count" class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-headline font-bold text-[11px]">0 Pesanan</span>
+                  <div class="mt-1">
+                    <span class="block text-[10px] text-text-muted font-semibold leading-none">Total Pemasukan</span>
+                    <span id="today-completed-total" class="block text-sm font-headline font-extrabold text-primary mt-0.5">Rp 0</span>
+                  </div>
                 </div>
               </div>
-              <div class="text-right shrink-0">
-                <span id="today-completed-count" class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-headline font-bold text-[11px]">0 Selesai</span>
-                <span id="today-completed-total" class="block text-[11px] font-headline font-bold text-primary mt-0.5">Rp 0</span>
+
+              <!-- Toggle Ganti Tanggal (Maks. 7 Hari Sebelumnya) -->
+              <div class="flex items-center justify-between gap-2 pt-1">
+                <div class="flex items-center gap-1">
+                  <button type="button" id="today-completed-prev-btn" onclick="shiftCompletedDate(-1)" title="Hari Sebelumnya" class="w-7 h-7 rounded-lg bg-white border border-border-subtle hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                    <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+                  </button>
+                  <input type="date" id="today-completed-date-input" onchange="setCompletedDate(this.value)" class="h-7 px-2 bg-white border border-border-subtle rounded-lg text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"/>
+                  <button type="button" id="today-completed-next-btn" onclick="shiftCompletedDate(1)" title="Hari Berikutnya" class="w-7 h-7 rounded-lg bg-white border border-border-subtle hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                    <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+                  </button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="today-completed-reset-btn" onclick="setCompletedDate('today')" class="hidden h-7 px-2.5 rounded-lg bg-accent-light text-primary hover:bg-blue-100 font-headline font-bold text-[11px] cursor-pointer transition-colors">
+                    Hari Ini
+                  </button>
+                  <button type="button" id="today-completed-download-btn" onclick="downloadDailyCompletedSales()" title="Download Riwayat Penjualan (CSV / Excel)" class="h-7 px-2.5 rounded-lg bg-white border border-border-subtle hover:border-primary hover:text-primary text-slate-700 font-headline font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                    <span class="material-symbols-outlined text-[15px]">download</span>
+                    <span>Download CSV</span>
+                  </button>
+                </div>
               </div>
             </div>
 
             <div id="today-completed-orders-container" class="p-3 space-y-2.5 max-h-[420px] overflow-y-auto bg-bg-canvas/50">
-              <!-- Completed orders today injected by JS -->
+              <!-- Completed orders injected by JS -->
             </div>
           </div>
         </div>
@@ -887,7 +927,9 @@
 
     function updateTopCounters() {
       const pending = orders.filter(o => o.status === 'pending').length;
+      const processing = orders.filter(o => o.status === 'processing').length;
       document.getElementById('top-pending-count').innerText = pending;
+      document.getElementById('top-processing-count').innerText = processing;
     }
 
     // Render Live Orders Kanban
@@ -930,7 +972,7 @@
             payBadgeHtml = `
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-300 flex items-center gap-1 shadow-xs" title="Pembayaran berhasil via QRIS HP pelanggan">
                 <span class="material-symbols-outlined text-[13px]">verified</span>
-                <span>QRIS LUNAS (di HP)</span>
+                <span>QRIS INSTAN</span>
               </span>
             `;
           } else {
@@ -1014,33 +1056,41 @@
               </div>
 
               <div class="flex items-center gap-2">
-                ${order.status === 'pending' ? `
-                  <button onclick="updateOrderStatus('${order.id}', 'processing')" class="px-3 py-1.5 rounded-xl bg-primary text-white font-headline font-bold text-xs shadow-sm hover:opacity-95">
-                    Terima & Buat
-                  </button>
-                ` : ''}
+                ${order.status === 'pending' ? (
+                  isPaid ? `
+                    <button onclick="updateOrderStatus('${order.id}', 'processing')" class="px-3 py-1.5 rounded-xl bg-primary text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 cursor-pointer">
+                      Terima & Buat
+                    </button>
+                  ` : `
+                    <button onclick="openPaymentModal('${order.id}')" class="px-3 py-1.5 rounded-xl bg-status-ready text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1 cursor-pointer" title="Terima pembayaran di kasir, cetak struk, lalu otomatis masuk Proses">
+                      <span class="material-symbols-outlined text-[16px]">payments</span>
+                      <span>Terima & Bayar</span>
+                    </button>
+                  `
+                ) : ''}
 
                 ${order.status === 'processing' ? `
-                  <button onclick="updateOrderStatus('${order.id}', 'ready')" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white font-headline font-bold text-xs shadow-sm hover:opacity-95">
-                    Tandai Siap Saji
+                  <button onclick="completeOrderDirectly('${order.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1 cursor-pointer">
+                    <span class="material-symbols-outlined text-[16px]">done_all</span>
+                    <span>Selesai</span>
                   </button>
                 ` : ''}
 
                 ${order.status === 'ready' ? (
                   isPaid ? `
-                    <button onclick="completeOrderDirectly('${order.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1" title="Pesanan sudah lunas via QRIS HP pelanggan, langsung selesaikan pesanan">
+                    <button onclick="completeOrderDirectly('${order.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1 cursor-pointer" title="Selesaikan pesanan">
                       <span class="material-symbols-outlined text-[16px]">done_all</span>
-                      <span>Selesaikan Pesanan</span>
+                      <span>Selesai</span>
                     </button>
                   ` : `
-                    <button onclick="openPaymentModal('${order.id}')" class="px-3 py-1.5 rounded-xl bg-status-ready text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1 animate-pulse" title="Pelanggan bayar langsung di kasir">
+                    <button onclick="openPaymentModal('${order.id}')" class="px-3 py-1.5 rounded-xl bg-status-ready text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1 animate-pulse cursor-pointer" title="Pelanggan bayar langsung di kasir">
                       <span class="material-symbols-outlined text-[16px]">payments</span>
-                      <span>Bayar di Kasir</span>
+                      <span>Terima & Bayar</span>
                     </button>
                   `
                 ) : ''}
 
-                <button onclick="printOrderReceipt('${order.id}')" title="Cetak Struk" class="p-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">
+                <button onclick="printOrderReceipt('${order.id}')" title="Cetak Struk" class="p-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer">
                   <span class="material-symbols-outlined text-[18px]">print</span>
                 </button>
               </div>
@@ -1052,33 +1102,212 @@
       renderTodayCompletedOrders();
     }
 
-    // Render Riwayat Hari Ini (Pesanan yang sudah selesai hari ini)
+    // State tanggal terpilih untuk section Riwayat Penjualan Perhari (maks. 7 hari sebelumnya)
+    let selectedCompletedDateKey = null;
+
+    function getCompletedMinDateKey() {
+      const d = new Date();
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - 7);
+      return getLocalDateKey(d);
+    }
+
+    function setCompletedDate(val) {
+      const todayKey = getLocalDateKey(new Date());
+      const minDateKey = getCompletedMinDateKey();
+      if (!val || val === 'today' || val > todayKey) {
+        selectedCompletedDateKey = todayKey;
+      } else if (val < minDateKey) {
+        selectedCompletedDateKey = minDateKey;
+      } else {
+        selectedCompletedDateKey = val;
+      }
+      renderTodayCompletedOrders();
+    }
+
+    function shiftCompletedDate(deltaDays) {
+      const todayKey = getLocalDateKey(new Date());
+      const minDateKey = getCompletedMinDateKey();
+      const curKey = selectedCompletedDateKey || todayKey;
+      const [y, m, d] = curKey.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + deltaDays);
+      const nextKey = getLocalDateKey(dt);
+      if (nextKey > todayKey || nextKey < minDateKey) return;
+      selectedCompletedDateKey = nextKey;
+      renderTodayCompletedOrders();
+    }
+
+    function escapeCsvCell(val) {
+      const str = String(val == null ? '' : val).replace(/\r?\n/g, ' ');
+      if (/[",;]/.test(str)) {
+        return '"' + str.replace(/"/g, '""') + '"';
+      }
+      return str;
+    }
+
+    function downloadDailyCompletedSales() {
+      const targetKey = selectedCompletedDateKey || getLocalDateKey(new Date());
+      const completedForDate = orders
+        .filter(o => o.status === 'completed' && getLocalDateKey(o.createdAt) === targetKey)
+        .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+
+      if (!completedForDate.length) {
+        showAdminToast('Belum ada data penjualan selesai pada tanggal tersebut.', 'amber');
+        return;
+      }
+
+      const headers = [
+        'Tanggal',
+        'Waktu',
+        'No. Order',
+        'Meja / Tipe',
+        'Pelanggan',
+        'Rincian Menu',
+        'Metode Pembayaran',
+        'Subtotal (Rp)',
+        'Pajak 10% (Rp)',
+        'Total (Rp)'
+      ];
+
+      let grandSubtotal = 0;
+      let grandTax = 0;
+      let grandTotal = 0;
+
+      const rows = completedForDate.map(order => {
+        const tableLabel = (!order.table || order.table === '00' || order.table === 'Take Away' || order.orderType === 'Take Away')
+          ? 'Take Away'
+          : `Meja ${String(order.table).padStart(2, '0')}`;
+        const timeOnly = order.timeString || (order.createdAt ? new Date(order.createdAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB' : '-');
+        const itemsSummary = (order.items || []).map(i => {
+          const mods = [];
+          if (i.temperature && i.temperature !== '-') mods.push(i.temperature);
+          if (i.sugar && i.sugar !== '-') mods.push(i.sugar);
+          if (i.addons && i.addons.length) mods.push(i.addons.join(', '));
+          const modPart = mods.length ? ` (${mods.join(', ')})` : '';
+          const notePart = i.notes ? ` [${i.notes}]` : '';
+          return `${i.quantity}x ${i.name}${modPart}${notePart}`;
+        }).join('; ');
+
+        const total = Number(order.total || 0);
+        const subtotal = order.subtotal != null ? Number(order.subtotal) : Math.round(total / 1.1);
+        const tax = order.tax != null ? Number(order.tax) : (total - subtotal);
+
+        grandSubtotal += subtotal;
+        grandTax += tax;
+        grandTotal += total;
+
+        return [
+          targetKey,
+          timeOnly,
+          '#' + order.id,
+          tableLabel,
+          order.customerName || 'Tamu',
+          itemsSummary || '-',
+          order.paymentMethod || 'QRIS',
+          subtotal,
+          tax,
+          total
+        ];
+      });
+
+      rows.push([
+        '',
+        '',
+        '',
+        '',
+        '',
+        `TOTAL (${completedForDate.length} Pesanan)`,
+        '',
+        grandSubtotal,
+        grandTax,
+        grandTotal
+      ]);
+
+      const csvContent = '\uFEFF' + [headers, ...rows]
+        .map(row => row.map(escapeCsvCell).join(','))
+        .join('\r\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `riwayat-penjualan-dore-${targetKey}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showAdminToast(`Riwayat penjualan ${formatDateKeyFull(targetKey)} berhasil diunduh.`, 'emerald');
+    }
+
+    // Render Riwayat Penjualan Perhari (maks. 7 hari sebelumnya)
     function renderTodayCompletedOrders() {
       const container = document.getElementById('today-completed-orders-container');
       const countEl = document.getElementById('today-completed-count');
       const totalEl = document.getElementById('today-completed-total');
+      const titleEl = document.getElementById('today-completed-title');
+      const subtitleEl = document.getElementById('today-completed-subtitle');
+      const dateInput = document.getElementById('today-completed-date-input');
+      const prevBtn = document.getElementById('today-completed-prev-btn');
+      const nextBtn = document.getElementById('today-completed-next-btn');
+      const resetBtn = document.getElementById('today-completed-reset-btn');
       if (!container) return;
 
       const todayKey = getLocalDateKey(new Date());
-      const completedToday = orders
-        .filter(o => o.status === 'completed' && getLocalDateKey(o.createdAt) === todayKey)
+      const minDateKey = getCompletedMinDateKey();
+      const yest = new Date();
+      yest.setDate(yest.getDate() - 1);
+      const yesterdayKey = getLocalDateKey(yest);
+
+      if (!selectedCompletedDateKey || selectedCompletedDateKey > todayKey) {
+        selectedCompletedDateKey = todayKey;
+      } else if (selectedCompletedDateKey < minDateKey) {
+        selectedCompletedDateKey = minDateKey;
+      }
+      const targetKey = selectedCompletedDateKey;
+      const isToday = targetKey === todayKey;
+      const isMinDate = targetKey <= minDateKey;
+
+      if (dateInput) {
+        dateInput.min = minDateKey;
+        dateInput.max = todayKey;
+        dateInput.value = targetKey;
+      }
+      if (prevBtn) prevBtn.disabled = isMinDate;
+      if (nextBtn) nextBtn.disabled = isToday;
+      if (resetBtn) resetBtn.classList.toggle('hidden', isToday);
+
+      if (titleEl) titleEl.innerText = 'Riwayat Penjualan Perhari';
+      if (subtitleEl) {
+        if (isToday) subtitleEl.innerText = `Hari Ini • ${formatDateKeyFull(targetKey)} (maks. 7 hari sebelumnya)`;
+        else if (targetKey === yesterdayKey) subtitleEl.innerText = `Kemarin • ${formatDateKeyFull(targetKey)} (maks. 7 hari sebelumnya)`;
+        else subtitleEl.innerText = `${formatDateKeyFull(targetKey)} (maks. 7 hari sebelumnya)`;
+      }
+
+      const completedForDate = orders
+        .filter(o => o.status === 'completed' && getLocalDateKey(o.createdAt) === targetKey)
         .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
-      const totalCompleted = completedToday.reduce((sum, o) => sum + Number(o.total || 0), 0);
-      if (countEl) countEl.innerText = `${completedToday.length} Selesai`;
+      const totalCompleted = completedForDate.reduce((sum, o) => sum + Number(o.total || 0), 0);
+      if (countEl) countEl.innerText = `${completedForDate.length} Pesanan`;
       if (totalEl) totalEl.innerText = formatRupiah(totalCompleted);
 
-      if (!completedToday.length) {
+      const downloadBtn = document.getElementById('today-completed-download-btn');
+      if (downloadBtn) downloadBtn.disabled = completedForDate.length === 0;
+
+      if (!completedForDate.length) {
+        const emptyLabel = isToday ? 'hari ini' : (targetKey === yesterdayKey ? 'kemarin' : `tanggal ${formatDateKeyFull(targetKey)}`);
         container.innerHTML = `
           <div class="bg-white rounded-xl border border-dashed border-border-subtle p-6 text-center text-text-muted">
             <span class="material-symbols-outlined text-[28px] opacity-35 block mb-1">history</span>
-            <p class="text-xs">Belum ada pesanan yang selesai hari ini.</p>
+            <p class="text-xs">Belum ada pesanan yang selesai pada ${emptyLabel}.</p>
           </div>
         `;
         return;
       }
 
-      container.innerHTML = completedToday.map(order => {
+      container.innerHTML = completedForDate.map(order => {
         const tableLabel = (!order.table || order.table === '00' || order.table === 'Take Away' || order.orderType === 'Take Away')
           ? 'Take Away'
           : `Meja ${String(order.table).padStart(2, '0')}`;
@@ -1133,13 +1362,25 @@
 
     function filterOrders(status) {
       currentFilter = status;
+      const colorMap = {
+        all: 'text-slate-500',
+        pending: 'text-rose-400',
+        processing: 'text-blue-400',
+        unpaid: 'text-orange-400'
+      };
+      const activeColorMap = {
+        all: 'text-slate-700',
+        pending: 'text-rose-500',
+        processing: 'text-blue-500',
+        unpaid: 'text-orange-500'
+      };
       ['all', 'pending', 'processing', 'unpaid'].forEach(s => {
         const btn = document.getElementById('order-filter-' + s);
         if (btn) {
           if (s === status) {
-            btn.className = 'px-2.5 py-1 rounded-lg bg-white text-primary shadow-sm font-bold';
+            btn.className = `px-2.5 py-1 rounded-lg bg-white ${activeColorMap[s]} shadow-sm font-bold whitespace-nowrap cursor-pointer`;
           } else {
-            btn.className = 'px-2.5 py-1 rounded-lg hover:text-on-surface text-slate-600';
+            btn.className = `px-2.5 py-1 rounded-lg ${colorMap[s]} hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer`;
           }
         }
       });
@@ -1333,7 +1574,9 @@
         paidNotice.classList.add('hidden');
         paidNotice.classList.remove('flex');
         unpaidSec.classList.remove('hidden');
-        btnConfirmLabel.innerText = 'Selesaikan Pembayaran & Cetak Struk';
+        btnConfirmLabel.innerText = targetOrder.status === 'ready'
+          ? 'Selesaikan Pembayaran & Cetak Struk'
+          : 'Bayar, Cetak Struk & Masuk Proses';
 
         // Set dynamic QRIS stand code
         const qrisData = `DORE-KASIR-TAGIHAN-${targetOrder.id}-${targetOrder.total}`;
@@ -1429,16 +1672,27 @@
         });
         const paidOrder = await payRes.json();
         const idx = orders.findIndex(o => o.id === activePayOrder.id);
-        if (idx !== -1 && paidOrder && paidOrder.id) orders[idx] = paidOrder;
+        if (idx !== -1 && paidOrder && paidOrder.id) {
+          orders[idx] = paidOrder;
+        } else if (paidOrder && paidOrder.id) {
+          orders.unshift(paidOrder);
+        }
 
-        // Also mark as completed
-        await updateOrderStatus(activePayOrder.id, 'completed');
+        // Otomatis masuk ke bagian Proses (kecuali sudah ready, langsung selesai)
+        const nextStatus = activePayOrder.status === 'ready' ? 'completed' : 'processing';
+        await updateOrderStatus(activePayOrder.id, nextStatus);
 
-        // Trigger Receipt Print
-        prepareReceiptData(activePayOrder, amountPaid);
+        // Otomatis langsung print struk
+        const receiptOrder = (paidOrder && paidOrder.id) ? paidOrder : activePayOrder;
+        prepareReceiptData(receiptOrder, amountPaid);
         closePaymentModal();
         executePrintReceipt();
-        showAdminToast(`Pembayaran #${activePayOrder.id} berhasil diselesaikan!`, 'emerald');
+        showAdminToast(
+          nextStatus === 'processing'
+            ? `Pembayaran #${activePayOrder.id} diterima! Struk dicetak & pesanan masuk Proses.`
+            : `Pembayaran #${activePayOrder.id} berhasil diselesaikan!`,
+          'emerald'
+        );
       } catch (err) {
         alert('Gagal memproses pembayaran: ' + err.message);
       }
@@ -1821,10 +2075,8 @@
     function reprintOrderFromHistory(orderId) {
       const order = orders.find(o => o.id === orderId);
       if (!order) return;
-      populateReceipt(order, order.paymentMethod || 'QRIS', order.amountPaid || order.total);
-      document.body.classList.add('printing-receipt');
-      window.print();
-      setTimeout(() => document.body.classList.remove('printing-receipt'), 500);
+      prepareReceiptData(order, order.amountPaid || order.total);
+      executePrintReceipt();
     }
 
     // Admin Menu CRUD Table
