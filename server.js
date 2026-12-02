@@ -53,6 +53,29 @@ function mapProduct(p) {
   };
 }
 
+function mapCategory(c, productCount = 0) {
+  return {
+    id: c.id,
+    name: c.name,
+    description: c.description || '',
+    icon: c.icon || 'restaurant_menu',
+    image: c.image || '',
+    isActive: c.is_active !== false,
+    sortOrder: Number(c.sort_order || 0),
+    productCount: Number(productCount || 0),
+  };
+}
+
+function slugifyCategoryId(name) {
+  const base = String(name || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return base || `cat-${Date.now()}`;
+}
+
 function mapOrder(o) {
   return {
     id: o.id,
@@ -75,6 +98,51 @@ function mapOrder(o) {
   };
 }
 
+// Trusted staff roles (strictly read from read-only Supabase Auth app_metadata, NEVER user_metadata)
+const ALLOWED_STAFF_ROLES = new Set(['admin', 'kasir']);
+
+function getTrustedStaffRole(user) {
+  const role = String(user?.app_metadata?.role || '').trim().toLowerCase();
+  return ALLOWED_STAFF_ROLES.has(role) ? role : null;
+}
+
+function formatStaffUser(user) {
+  const meta = user?.user_metadata || {};
+  const role = getTrustedStaffRole(user);
+  const email = user?.email || '';
+  const fallbackName = email ? email.split('@')[0] : 'Admin';
+  return {
+    id: user.id,
+    email,
+    name: String(meta.name || '').trim() || fallbackName,
+    role: role || 'user',
+    shift: String(meta.shift || '').trim() || (role === 'kasir' ? 'Kasir' : 'Kasir / Owner'),
+    avatarUrl: String(meta.avatar_url || '').trim(),
+    avatarPath: String(meta.avatar_path || '').trim(),
+  };
+}
+
+// Helper: Update authenticated user via Supabase Auth GoTrue REST API using their verified JWT
+async function updateSupabaseAuthUser(accessToken, payload) {
+  const resp = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_PUBLIC_KEY,
+      Authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify(payload),
+  });
+  const body = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    const msg = body.msg || body.error_description || body.error || 'Gagal memperbarui akun Supabase Auth';
+    const err = new Error(msg);
+    err.status = resp.status;
+    throw err;
+  }
+  return body;
+}
+
 // Auth middleware for Admin/Staff routes
 async function requireAdmin(req, res, next) {
   const authHeader = req.headers.authorization || '';
@@ -87,13 +155,24 @@ async function requireAdmin(req, res, next) {
   try {
     const authClient = createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
       global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
       realtime: { transport: ws },
     });
     const { data, error } = await authClient.auth.getUser(token);
     if (error || !data?.user) {
       return res.status(401).json({ error: 'Sesi tidak valid atau sudah berakhir' });
     }
+
+    const trustedRole = getTrustedStaffRole(data.user);
+    if (!trustedRole) {
+      return res.status(403).json({
+        error: 'Akses ditolak: akun ini tidak memiliki role admin atau kasir.',
+      });
+    }
+
     req.adminUser = data.user;
+    req.adminRole = trustedRole;
+    req.adminToken = token;
     req.db = process.env.SUPABASE_SERVICE_ROLE_KEY ? supabase : authClient;
     next();
   } catch (err) {
@@ -131,18 +210,32 @@ app.get('/api/events', (req, res) => {
   });
 });
 
-// 1. Menu API (Public)
+// 1. Menu API (Public — hanya menampilkan kategori aktif & produk dalam kategori aktif)
 app.get('/api/menu', async (req, res) => {
   try {
     const [settingsRes, catRes, prodRes, addonRes] = await Promise.all([
       supabase.from('store_settings').select('*').eq('id', 'default').maybeSingle(),
-      supabase.from('categories').select('*').order('sort_order', { ascending: true }),
+      supabase.from('categories').select('*').order('sort_order', { ascending: true }).order('name', { ascending: true }),
       supabase.from('products').select('*').order('id', { ascending: true }),
       supabase.from('addons').select('*'),
     ]);
 
     if (catRes.error) throw catRes.error;
     if (prodRes.error) throw prodRes.error;
+
+    const allCats = catRes.data || [];
+    const allProds = prodRes.data || [];
+
+    // Hitung jumlah produk per kategori
+    const countByCat = {};
+    allProds.forEach((p) => {
+      if (p.category) countByCat[p.category] = (countByCat[p.category] || 0) + 1;
+    });
+
+    // Kategori aktif untuk customer (selalu sertakan 'all' di awal)
+    const activeCats = allCats.filter((c) => c.id === 'all' || c.is_active !== false);
+    const activeCatIdSet = new Set(activeCats.filter((c) => c.id !== 'all').map((c) => c.id));
+    const visibleProducts = allProds.filter((p) => activeCatIdSet.has(p.category)).map(mapProduct);
 
     const s = settingsRes.data || {};
     res.json({
@@ -154,13 +247,53 @@ app.get('/api/menu', async (req, res) => {
         taxPercent: Number(s.tax_percent || 0),
         servicePercent: Number(s.service_percent || 0),
       },
-      categories: catRes.data || [],
-      products: (prodRes.data || []).map(mapProduct),
+      categories: activeCats.map((c) => mapCategory(c, c.id === 'all' ? visibleProducts.length : (countByCat[c.id] || 0))),
+      products: visibleProducts,
       addons: addonRes.data || [],
     });
   } catch (err) {
     console.error('GET /api/menu error:', err);
     res.status(500).json({ error: 'Gagal memuat menu dari database' });
+  }
+});
+
+// 1b. Admin Menu API (Admin only — seluruh kategori aktif & nonaktif + jumlah produk + seluruh produk)
+app.get('/api/admin/menu', requireAdmin, async (req, res) => {
+  try {
+    const [settingsRes, catRes, prodRes, addonRes] = await Promise.all([
+      req.db.from('store_settings').select('*').eq('id', 'default').maybeSingle(),
+      req.db.from('categories').select('*').order('sort_order', { ascending: true }).order('name', { ascending: true }),
+      req.db.from('products').select('*').order('id', { ascending: true }),
+      req.db.from('addons').select('*'),
+    ]);
+
+    if (catRes.error) throw catRes.error;
+    if (prodRes.error) throw prodRes.error;
+
+    const allCats = catRes.data || [];
+    const allProds = prodRes.data || [];
+    const countByCat = {};
+    allProds.forEach((p) => {
+      if (p.category) countByCat[p.category] = (countByCat[p.category] || 0) + 1;
+    });
+
+    const s = settingsRes.data || {};
+    res.json({
+      settings: {
+        storeName: s.store_name || 'DORE Coffee & Pastry',
+        tagline: s.tagline || '',
+        address: s.address || '',
+        phone: s.phone || '',
+        taxPercent: Number(s.tax_percent || 0),
+        servicePercent: Number(s.service_percent || 0),
+      },
+      categories: allCats.map((c) => mapCategory(c, c.id === 'all' ? allProds.length : (countByCat[c.id] || 0))),
+      products: allProds.map(mapProduct),
+      addons: addonRes.data || [],
+    });
+  } catch (err) {
+    console.error('GET /api/admin/menu error:', err);
+    res.status(500).json({ error: 'Gagal memuat menu admin dari database' });
   }
 });
 
@@ -295,20 +428,32 @@ app.post('/api/orders', async (req, res) => {
       };
     });
 
-    // Validasi ketersediaan & kecukupan stok produk sebelum membuat pesanan
+    // Validasi ketersediaan, status kategori aktif, & kecukupan stok produk sebelum membuat pesanan
     const productIdsToCheck = Object.keys(requestedQtyById).map((id) => Number(id));
     if (productIdsToCheck.length > 0) {
-      const { data: dbProducts, error: stockCheckErr } = await supabase
-        .from('products')
-        .select('id, name, stock, is_available')
-        .in('id', productIdsToCheck);
+      const [prodCheckRes, catCheckRes] = await Promise.all([
+        supabase
+          .from('products')
+          .select('id, name, category, stock, is_available')
+          .in('id', productIdsToCheck),
+        supabase.from('categories').select('id, name, is_active'),
+      ]);
 
-      if (stockCheckErr) throw stockCheckErr;
-      const prodById = Object.fromEntries((dbProducts || []).map((p) => [String(p.id), p]));
+      if (prodCheckRes.error) throw prodCheckRes.error;
+      if (catCheckRes.error) throw catCheckRes.error;
+
+      const prodById = Object.fromEntries((prodCheckRes.data || []).map((p) => [String(p.id), p]));
+      const catById = Object.fromEntries((catCheckRes.data || []).map((c) => [c.id, c]));
 
       for (const [pid, reqQty] of Object.entries(requestedQtyById)) {
         const prod = prodById[pid];
         if (!prod) continue;
+        const cat = catById[prod.category];
+        if (cat && cat.is_active === false) {
+          return res.status(400).json({
+            error: `Kategori "${cat.name}" untuk menu "${prod.name}" sedang dinonaktifkan.`,
+          });
+        }
         const currentStock = Number(prod.stock ?? 0);
         if (prod.is_available === false || currentStock <= 0) {
           return res.status(400).json({
@@ -570,6 +715,23 @@ app.put('/api/products/:id', requireAdmin, async (req, res) => {
     const validated = validateProductPayload(req.body || {}, true);
     if (validated.error) return res.status(400).json({ error: validated.error });
 
+    // Validasi kategori ada di database & tidak pindah ke kategori nonaktif
+    const [existingProdRes, targetCatRes] = await Promise.all([
+      req.db.from('products').select('id, category').eq('id', productId).maybeSingle(),
+      req.db.from('categories').select('id, name, is_active').eq('id', validated.data.category).maybeSingle(),
+    ]);
+    if (existingProdRes.error) throw existingProdRes.error;
+    if (!existingProdRes.data) return res.status(404).json({ error: 'Produk tidak ditemukan' });
+    if (targetCatRes.error) throw targetCatRes.error;
+    if (!targetCatRes.data || targetCatRes.data.id === 'all') {
+      return res.status(400).json({ error: 'Kategori yang dipilih tidak ditemukan' });
+    }
+    if (targetCatRes.data.is_active === false && existingProdRes.data.category !== targetCatRes.data.id) {
+      return res.status(400).json({
+        error: `Kategori "${targetCatRes.data.name}" sedang nonaktif. Aktifkan kategori atau pilih kategori aktif lainnya.`,
+      });
+    }
+
     const { data, error } = await req.db
       .from('products')
       .update(validated.data)
@@ -673,6 +835,22 @@ app.post('/api/products', requireAdmin, async (req, res) => {
       return res.json(mapped);
     }
 
+    // Validasi kategori untuk menu baru harus ada & berstatus aktif
+    const { data: catCheck, error: catCheckErr } = await req.db
+      .from('categories')
+      .select('id, name, is_active')
+      .eq('id', validated.data.category)
+      .maybeSingle();
+    if (catCheckErr) throw catCheckErr;
+    if (!catCheck || catCheck.id === 'all') {
+      return res.status(400).json({ error: 'Kategori menu tidak valid' });
+    }
+    if (catCheck.is_active === false) {
+      return res.status(400).json({
+        error: `Kategori "${catCheck.name}" sedang nonaktif dan tidak bisa dipilih untuk menu baru.`,
+      });
+    }
+
     const insertObj = {
       ...validated.data,
       is_drink: req.body.isDrink !== undefined ? Boolean(req.body.isDrink) : !['snack', 'food', 'additional'].includes(validated.data.category),
@@ -709,6 +887,233 @@ app.delete('/api/products/:id', requireAdmin, async (req, res) => {
   } catch (err) {
     console.error('DELETE /api/products/:id error:', err);
     res.status(500).json({ error: 'Gagal menghapus produk' });
+  }
+});
+
+// =========================================================================
+// Category Management API (Admin only — dynamic categories in Supabase)
+// =========================================================================
+app.get('/api/categories', requireAdmin, async (req, res) => {
+  try {
+    const [catRes, prodRes] = await Promise.all([
+      req.db.from('categories').select('*').neq('id', 'all').order('sort_order', { ascending: true }).order('name', { ascending: true }),
+      req.db.from('products').select('id, category'),
+    ]);
+    if (catRes.error) throw catRes.error;
+    if (prodRes.error) throw prodRes.error;
+
+    const countByCat = {};
+    (prodRes.data || []).forEach((p) => {
+      if (p.category) countByCat[p.category] = (countByCat[p.category] || 0) + 1;
+    });
+
+    res.json((catRes.data || []).map((c) => mapCategory(c, countByCat[c.id] || 0)));
+  } catch (err) {
+    console.error('GET /api/categories error:', err);
+    res.status(500).json({ error: 'Gagal memuat daftar kategori' });
+  }
+});
+
+app.post('/api/categories', requireAdmin, async (req, res) => {
+  try {
+    const name = String(req.body?.name || '').trim();
+    const description = String(req.body?.description || '').trim();
+    const icon = String(req.body?.icon || 'restaurant_menu').trim() || 'restaurant_menu';
+    const image = String(req.body?.image || '').trim();
+    const isActive = req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true;
+
+    if (!name) return res.status(400).json({ error: 'Nama kategori wajib diisi' });
+    if (name.length > 60) return res.status(400).json({ error: 'Nama kategori maksimal 60 karakter' });
+
+    const { data: allCats, error: fetchErr } = await req.db.from('categories').select('id, name, sort_order');
+    if (fetchErr) throw fetchErr;
+
+    const existingList = allCats || [];
+    const isDuplicate = existingList.some((c) => String(c.name || '').trim().toLowerCase() === name.toLowerCase());
+    if (isDuplicate) {
+      return res.status(409).json({ error: `Kategori "${name}" sudah ada. Gunakan nama lain.` });
+    }
+
+    const existingIds = new Set(existingList.map((c) => c.id));
+    let newId = slugifyCategoryId(name);
+    if (newId === 'all' || existingIds.has(newId)) {
+      let suffix = 2;
+      while (existingIds.has(`${newId}-${suffix}`)) suffix += 1;
+      newId = `${newId}-${suffix}`;
+    }
+
+    const maxSort = existingList.reduce((max, c) => Math.max(max, Number(c.sort_order || 0)), 0);
+
+    const { data, error } = await req.db
+      .from('categories')
+      .insert({
+        id: newId,
+        name,
+        description,
+        icon,
+        image,
+        is_active: isActive,
+        sort_order: maxSort + 1,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      if (error.code === '23505') {
+        return res.status(409).json({ error: `Kategori "${name}" sudah digunakan.` });
+      }
+      throw error;
+    }
+
+    const mapped = mapCategory(data, 0);
+    broadcastEvent('menu_updated', { reason: 'category_created', categoryId: mapped.id });
+    res.status(201).json(mapped);
+  } catch (err) {
+    console.error('POST /api/categories error:', err);
+    res.status(500).json({ error: 'Gagal menambahkan kategori' });
+  }
+});
+
+app.put('/api/categories/:id', requireAdmin, async (req, res) => {
+  try {
+    const catId = String(req.params.id || '').trim();
+    if (!catId || catId === 'all') {
+      return res.status(400).json({ error: 'Kategori sistem tidak dapat diubah' });
+    }
+
+    const name = String(req.body?.name || '').trim();
+    const description = String(req.body?.description || '').trim();
+    const icon = String(req.body?.icon || 'restaurant_menu').trim() || 'restaurant_menu';
+    const image = String(req.body?.image || '').trim();
+    const isActive = req.body?.isActive !== undefined ? Boolean(req.body.isActive) : true;
+
+    if (!name) return res.status(400).json({ error: 'Nama kategori wajib diisi' });
+    if (name.length > 60) return res.status(400).json({ error: 'Nama kategori maksimal 60 karakter' });
+
+    const { data: allCats, error: fetchErr } = await req.db.from('categories').select('id, name');
+    if (fetchErr) throw fetchErr;
+
+    const existingList = allCats || [];
+    if (!existingList.some((c) => c.id === catId)) {
+      return res.status(404).json({ error: 'Kategori tidak ditemukan' });
+    }
+
+    const isDuplicate = existingList.some(
+      (c) => c.id !== catId && String(c.name || '').trim().toLowerCase() === name.toLowerCase()
+    );
+    if (isDuplicate) {
+      return res.status(409).json({ error: `Nama kategori "${name}" sudah digunakan kategori lain.` });
+    }
+
+    const { data, error } = await req.db
+      .from('categories')
+      .update({
+        name,
+        description,
+        icon,
+        image,
+        is_active: isActive,
+      })
+      .eq('id', catId)
+      .select()
+      .single();
+
+    if (error) {
+      if (error.code === '23505') {
+        return res.status(409).json({ error: `Nama kategori "${name}" sudah digunakan.` });
+      }
+      throw error;
+    }
+
+    const { count } = await req.db
+      .from('products')
+      .select('id', { count: 'exact', head: true })
+      .eq('category', catId);
+
+    const mapped = mapCategory(data, count || 0);
+    broadcastEvent('menu_updated', { reason: 'category_updated', categoryId: mapped.id });
+    res.json(mapped);
+  } catch (err) {
+    console.error('PUT /api/categories/:id error:', err);
+    res.status(500).json({ error: 'Gagal memperbarui kategori' });
+  }
+});
+
+app.patch('/api/categories/:id/status', requireAdmin, async (req, res) => {
+  try {
+    const catId = String(req.params.id || '').trim();
+    if (!catId || catId === 'all') {
+      return res.status(400).json({ error: 'Kategori sistem tidak dapat dinonaktifkan' });
+    }
+    if (req.body?.isActive === undefined) {
+      return res.status(400).json({ error: 'Status isActive wajib diisi' });
+    }
+
+    const { data, error } = await req.db
+      .from('categories')
+      .update({ is_active: Boolean(req.body.isActive) })
+      .eq('id', catId)
+      .select()
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Kategori tidak ditemukan' });
+
+    const { count } = await req.db
+      .from('products')
+      .select('id', { count: 'exact', head: true })
+      .eq('category', catId);
+
+    const mapped = mapCategory(data, count || 0);
+    broadcastEvent('menu_updated', { reason: 'category_status_changed', categoryId: mapped.id, isActive: mapped.isActive });
+    res.json(mapped);
+  } catch (err) {
+    console.error('PATCH /api/categories/:id/status error:', err);
+    res.status(500).json({ error: 'Gagal mengubah status kategori' });
+  }
+});
+
+app.delete('/api/categories/:id', requireAdmin, async (req, res) => {
+  try {
+    const catId = String(req.params.id || '').trim();
+    if (!catId || catId === 'all') {
+      return res.status(400).json({ error: 'Kategori sistem tidak dapat dihapus' });
+    }
+
+    const { data: existing, error: fetchErr } = await req.db
+      .from('categories')
+      .select('id, name')
+      .eq('id', catId)
+      .maybeSingle();
+    if (fetchErr) throw fetchErr;
+    if (!existing) return res.status(404).json({ error: 'Kategori tidak ditemukan' });
+
+    // Validasi aman: cegah hapus jika masih ada produk yang menggunakan kategori ini
+    const { count, error: countErr } = await req.db
+      .from('products')
+      .select('id', { count: 'exact', head: true })
+      .eq('category', catId);
+    if (countErr) throw countErr;
+
+    const productCount = Number(count || 0);
+    if (productCount > 0) {
+      return res.status(409).json({
+        error: `Kategori "${existing.name}" masih digunakan oleh ${productCount} produk. Pindahkan produk tersebut ke kategori lain terlebih dahulu sebelum menghapus.`,
+        productCount,
+      });
+    }
+
+    const { error: delErr } = await req.db
+      .from('categories')
+      .delete()
+      .eq('id', catId);
+    if (delErr) throw delErr;
+
+    broadcastEvent('menu_updated', { reason: 'category_deleted', categoryId: catId });
+    res.json({ success: true, id: catId, name: existing.name });
+  } catch (err) {
+    console.error('DELETE /api/categories/:id error:', err);
+    res.status(500).json({ error: 'Gagal menghapus kategori' });
   }
 });
 
@@ -888,6 +1293,12 @@ app.get('/api/reports/analytics', requireAdmin, async (req, res) => {
     const paidCount = paidOrders.length;
     const unpaidCount = totalOrders - paidCount;
     const totalRevenue = paidOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+    const qrisOrders = paidOrders.filter((o) => String(o.payment_method || '').toLowerCase().includes('qris'));
+    const cashOrders = paidOrders.filter((o) => !String(o.payment_method || '').toLowerCase().includes('qris'));
+    const qrisCount = qrisOrders.length;
+    const qrisRevenue = qrisOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+    const cashCount = cashOrders.length;
+    const cashRevenue = cashOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
     const pendingCount = ordersList.filter((o) => o.status === 'pending').length;
     const processingCount = ordersList.filter((o) => o.status === 'processing').length;
     const avgOrderValue = paidCount > 0 ? Math.round(totalRevenue / paidCount) : 0;
@@ -1038,6 +1449,10 @@ app.get('/api/reports/analytics', requireAdmin, async (req, res) => {
         totalOrders,
         paidCount,
         unpaidCount,
+        qrisCount,
+        qrisRevenue,
+        cashCount,
+        cashRevenue,
         pendingCount,
         processingCount,
         avgOrderValue,
@@ -1165,7 +1580,7 @@ app.get('/api/feedback', requireAdmin, async (req, res) => {
   }
 });
 
-// Auth API (Supabase Auth)
+// Auth API (Supabase Auth — strictly requires app_metadata.role IN ('admin', 'kasir'))
 app.post('/api/auth/login', async (req, res) => {
   const email = (req.body.email || req.body.username || '').trim();
   const password = (req.body.password || '').trim();
@@ -1175,28 +1590,34 @@ app.post('/api/auth/login', async (req, res) => {
   }
 
   try {
-    const { data, error } = await supabase.auth.signInWithPassword({
+    const loginClient = createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      realtime: { transport: ws },
+    });
+    const { data, error } = await loginClient.auth.signInWithPassword({
       email,
       password,
     });
 
-    if (error || !data?.session) {
+    if (error || !data?.session || !data?.user) {
       return res.status(401).json({
         success: false,
         error: 'Email atau password salah',
       });
     }
 
+    const trustedRole = getTrustedStaffRole(data.user);
+    if (!trustedRole) {
+      return res.status(403).json({
+        success: false,
+        error: 'Akses ditolak: akun ini tidak memiliki role admin atau kasir.',
+      });
+    }
+
     res.json({
       success: true,
       token: data.session.access_token,
-      user: {
-        id: data.user.id,
-        email: data.user.email,
-        name: data.user.user_metadata?.name || data.user.email.split('@')[0],
-        role: 'admin',
-        shift: data.user.user_metadata?.shift || 'Kasir / Owner',
-      },
+      user: formatStaffUser(data.user),
     });
   } catch (err) {
     console.error('POST /api/auth/login error:', err);
@@ -1207,13 +1628,166 @@ app.post('/api/auth/login', async (req, res) => {
 app.get('/api/auth/me', requireAdmin, (req, res) => {
   res.json({
     authenticated: true,
-    user: {
-      id: req.adminUser.id,
-      email: req.adminUser.email,
-      name: req.adminUser.user_metadata?.name || req.adminUser.email.split('@')[0],
-      role: 'admin',
-    },
+    user: formatStaffUser(req.adminUser),
   });
+});
+
+// Upload Admin/Staff Avatar to Supabase Storage 'avatars/<user_id>/' (owner-only RLS)
+app.post('/api/auth/avatar', requireAdmin, async (req, res) => {
+  try {
+    const { dataUrl, fileName } = req.body || {};
+    if (!dataUrl || typeof dataUrl !== 'string') {
+      return res.status(400).json({ error: 'File foto profil tidak ditemukan' });
+    }
+
+    const match = dataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,(.+)$/i);
+    if (!match) {
+      return res.status(400).json({ error: 'Format foto profil harus JPG, PNG, atau WEBP' });
+    }
+
+    const mimeType = match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1].toLowerCase();
+    const buffer = Buffer.from(match[2], 'base64');
+    if (buffer.length > 3 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Ukuran foto profil maksimal 3 MB' });
+    }
+
+    const extMap = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+    const ext = extMap[mimeType] || 'jpg';
+    const userId = req.adminUser.id;
+    const storagePath = `${userId}/avatar-${Date.now()}.${ext}`;
+
+    const { error: uploadErr } = await req.db.storage
+      .from('avatars')
+      .upload(storagePath, buffer, {
+        contentType: mimeType,
+        upsert: true,
+      });
+
+    if (uploadErr) throw uploadErr;
+
+    const { data: pubData } = req.db.storage.from('avatars').getPublicUrl(storagePath);
+    const publicUrl = pubData.publicUrl;
+
+    // Bersihkan avatar lama milik user sendiri (best-effort)
+    const oldPath = String(req.adminUser.user_metadata?.avatar_path || '').trim();
+    if (oldPath && oldPath.startsWith(`${userId}/`) && oldPath !== storagePath) {
+      await req.db.storage.from('avatars').remove([oldPath]).catch(() => {});
+    }
+
+    // Simpan avatar_url & avatar_path ke Supabase Auth user_metadata (role di app_metadata tidak tersentuh)
+    const updatedUser = await updateSupabaseAuthUser(req.adminToken, {
+      data: {
+        avatar_url: publicUrl,
+        avatar_path: storagePath,
+      },
+    });
+
+    res.json({
+      success: true,
+      url: publicUrl,
+      path: storagePath,
+      user: formatStaffUser(updatedUser),
+    });
+  } catch (err) {
+    console.error('POST /api/auth/avatar error:', err);
+    res.status(500).json({ error: 'Gagal mengunggah foto profil: ' + (err.message || 'error') });
+  }
+});
+
+// Update Admin/Staff Profile (display name & optional avatar removal — role is NEVER editable here)
+app.put('/api/auth/profile', requireAdmin, async (req, res) => {
+  try {
+    const name = String(req.body?.name || '').trim();
+    const removeAvatar = Boolean(req.body?.removeAvatar);
+
+    if (!name || name.length < 2) {
+      return res.status(400).json({ error: 'Nama tampilan minimal 2 karakter' });
+    }
+    if (name.length > 60) {
+      return res.status(400).json({ error: 'Nama tampilan maksimal 60 karakter' });
+    }
+
+    // Explicitly whitelist ONLY safe display fields (ignore any role/app_metadata attempts)
+    const safeMetadata = { name };
+
+    if (removeAvatar) {
+      const userId = req.adminUser.id;
+      const oldPath = String(req.adminUser.user_metadata?.avatar_path || '').trim();
+      if (oldPath && oldPath.startsWith(`${userId}/`)) {
+        await req.db.storage.from('avatars').remove([oldPath]).catch(() => {});
+      }
+      safeMetadata.avatar_url = '';
+      safeMetadata.avatar_path = '';
+    }
+
+    const updatedUser = await updateSupabaseAuthUser(req.adminToken, {
+      data: safeMetadata,
+    });
+
+    res.json({
+      success: true,
+      user: formatStaffUser(updatedUser),
+    });
+  } catch (err) {
+    console.error('PUT /api/auth/profile error:', err);
+    res.status(err.status || 500).json({ error: err.message || 'Gagal memperbarui profil' });
+  }
+});
+
+// Change Admin/Staff Password via Supabase Auth (verifies old password first, never stores plaintext)
+app.post('/api/auth/change-password', requireAdmin, async (req, res) => {
+  try {
+    const currentPassword = String(req.body?.currentPassword || '');
+    const newPassword = String(req.body?.newPassword || '');
+    const confirmPassword = String(req.body?.confirmPassword || '');
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      return res.status(400).json({ error: 'Password lama, password baru, dan konfirmasi wajib diisi' });
+    }
+    if (newPassword.length < 6) {
+      return res.status(400).json({ error: 'Password baru minimal 6 karakter' });
+    }
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({ error: 'Konfirmasi password baru tidak cocok' });
+    }
+    if (newPassword === currentPassword) {
+      return res.status(400).json({ error: 'Password baru tidak boleh sama dengan password lama' });
+    }
+
+    // 1. Verifikasi password lama menggunakan Supabase Auth
+    const verifyClient = createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      realtime: { transport: ws },
+    });
+    const { data: signInData, error: signInErr } = await verifyClient.auth.signInWithPassword({
+      email: req.adminUser.email,
+      password: currentPassword,
+    });
+
+    if (signInErr || !signInData?.session?.access_token) {
+      return res.status(401).json({ error: 'Password lama salah. Silakan coba lagi.' });
+    }
+
+    // 2. Perbarui password menggunakan Supabase Auth (GoTrue REST API)
+    await updateSupabaseAuthUser(signInData.session.access_token, {
+      password: newPassword,
+    });
+
+    // 3. Terbitkan sesi token baru dengan password baru agar admin tidak ter-logout mendadak
+    const { data: newSessionData } = await verifyClient.auth.signInWithPassword({
+      email: req.adminUser.email,
+      password: newPassword,
+    });
+
+    res.json({
+      success: true,
+      message: 'Password berhasil diubah.',
+      token: newSessionData?.session?.access_token || req.adminToken,
+    });
+  } catch (err) {
+    console.error('POST /api/auth/change-password error:', err);
+    res.status(err.status || 500).json({ error: err.message || 'Gagal mengubah password' });
+  }
 });
 
 function getLocalIpAddress() {

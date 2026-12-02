@@ -91,6 +91,8 @@
       body:not(.printing-receipt) #table-history-modal,
       body:not(.printing-receipt) #edit-menu-modal,
       body:not(.printing-receipt) #quick-stock-modal,
+      body:not(.printing-receipt) #manage-categories-modal,
+      body:not(.printing-receipt) #profile-settings-modal,
       body:not(.printing-receipt) #printable-receipt,
       body:not(.printing-receipt) #admin-toast-container {
         display: none !important;
@@ -159,15 +161,20 @@
             Live Sync
           </span>
         </div>
-        <div class="flex items-center gap-2.5">
-          <div id="admin-avatar" class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs">
-            A
-          </div>
-          <div class="flex-1 min-w-0">
-            <span id="admin-name" class="font-headline font-bold text-xs text-on-surface truncate block">Admin DORE</span>
-            <span id="admin-shift" class="text-[11px] text-text-muted block">Kasir / Owner</span>
-          </div>
-          <button onclick="handleLogout()" title="Logout" class="text-slate-400 hover:text-red-600 cursor-pointer">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openProfileSettingsModal('profile')" title="Pengaturan Profil & Password" class="flex items-center gap-2.5 flex-1 min-w-0 text-left rounded-xl p-1 -m-1 hover:bg-slate-200/60 transition-colors cursor-pointer group">
+            <div id="admin-avatar" class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs overflow-hidden shrink-0 ring-2 ring-white shadow-xs">
+              A
+            </div>
+            <div class="flex-1 min-w-0">
+              <span id="admin-name" class="font-headline font-bold text-xs text-on-surface truncate block group-hover:text-primary transition-colors">Admin DORE</span>
+              <span id="admin-shift" class="text-[11px] text-text-muted truncate block">Admin</span>
+            </div>
+          </button>
+          <button type="button" onclick="openProfileSettingsModal('profile')" title="Pengaturan Profil & Password" class="w-7 h-7 rounded-lg text-slate-400 hover:text-primary hover:bg-slate-200/70 flex items-center justify-center cursor-pointer transition-colors shrink-0">
+            <span class="material-symbols-outlined text-[18px]">settings</span>
+          </button>
+          <button type="button" onclick="handleLogout()" title="Logout" class="w-7 h-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer transition-colors shrink-0">
             <span class="material-symbols-outlined text-[18px]">logout</span>
           </button>
         </div>
@@ -422,6 +429,10 @@
             <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
             <span>0 Habis</span>
           </button>
+          <button type="button" onclick="openManageCategoriesModal()" class="px-3.5 py-1.5 rounded-xl bg-white border border-border-subtle hover:bg-slate-50 text-slate-700 hover:text-primary font-headline font-bold text-xs shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[17px]">category</span>
+            <span>Kelola Kategori</span>
+          </button>
           <button type="button" onclick="openAddMenuModal()" class="px-3.5 py-1.5 rounded-xl bg-primary hover:opacity-95 text-white font-headline font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer transition-opacity">
             <span class="material-symbols-outlined text-[17px]">add</span>
             <span>Tambah Menu</span>
@@ -549,24 +560,24 @@
 
         <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
           <div class="flex items-center justify-between">
-            <span class="text-xs text-text-muted font-medium">Pesanan Terbayar</span>
-            <span class="w-8 h-8 rounded-xl bg-emerald-50 text-status-ready flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">check_circle</span>
+            <span class="text-xs text-text-muted font-medium">Total Transaksi QRIS</span>
+            <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">qr_code_2</span>
             </span>
           </div>
-          <span class="font-headline font-bold text-2xl text-status-ready mt-1.5 block" id="rep-paid">0</span>
-          <span class="text-[11px] text-text-muted mt-1 block" id="rep-paid-sub">Status lunas (QRIS & Tunai)</span>
+          <span class="font-headline font-bold text-2xl text-blue-600 mt-1.5 block" id="rep-qris-revenue">Rp 0</span>
+          <span class="text-[11px] text-text-muted mt-1 block" id="rep-qris-sub">0 transaksi • 0%</span>
         </div>
 
         <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
           <div class="flex items-center justify-between">
-            <span class="text-xs text-text-muted font-medium">Menunggu Proses</span>
-            <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]">schedule</span>
+            <span class="text-xs text-text-muted font-medium">Total Transaksi Cash</span>
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 text-status-ready flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">payments</span>
             </span>
           </div>
-          <span class="font-headline font-bold text-2xl text-amber-500 mt-1.5 block" id="rep-pending">0</span>
-          <span class="text-[11px] text-text-muted mt-1 block" id="rep-pending-sub">Antrean status baru</span>
+          <span class="font-headline font-bold text-2xl text-status-ready mt-1.5 block" id="rep-cash-revenue">Rp 0</span>
+          <span class="text-[11px] text-text-muted mt-1 block" id="rep-cash-sub">0 transaksi • 0%</span>
         </div>
       </div>
 
@@ -1101,6 +1112,273 @@
     </div>
   </div>
 
+  <!-- MANAGE CATEGORIES MODAL (KELOLA KATEGORI) -->
+  <div id="manage-categories-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeManageCategoriesModal()">
+    <div class="bg-surface-card w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Modal Header -->
+      <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-accent-light text-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]">category</span>
+          </div>
+          <div>
+            <h3 class="font-headline font-bold text-base text-on-surface">Kelola Kategori Menu</h3>
+            <span class="text-[11px] text-text-muted" id="cat-modal-summary">Tambah, edit, nonaktifkan, atau hapus kategori secara dinamis</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeManageCategoriesModal()" class="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <!-- Modal Body (2-Column Responsive Layout) -->
+      <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-border-subtle">
+        <!-- Left Panel: Daftar Kategori -->
+        <div class="lg:col-span-7 p-4 space-y-3 bg-bg-canvas/50 flex flex-col">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-headline font-bold text-xs uppercase tracking-wider text-slate-600">Daftar Kategori</span>
+            <button type="button" onclick="resetCategoryForm()" class="px-2.5 py-1 rounded-lg bg-accent-light text-primary hover:bg-blue-100 font-headline font-bold text-[11px] flex items-center gap-1 cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-[14px]">add</span>
+              <span>Kategori Baru</span>
+            </button>
+          </div>
+
+          <div id="cat-delete-guard-alert" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-1">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2">
+                <span class="material-symbols-outlined text-[18px] text-amber-600 shrink-0 mt-0.5">warning</span>
+                <span id="cat-delete-guard-text" class="leading-snug font-medium"></span>
+              </div>
+              <button type="button" onclick="document.getElementById('cat-delete-guard-alert').classList.add('hidden')" class="text-amber-700 hover:text-amber-950 cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="categories-manager-list" class="space-y-2.5 overflow-y-auto max-h-[55vh] pr-1">
+            <!-- Category cards injected by JS -->
+          </div>
+        </div>
+
+        <!-- Right Panel: Form Tambah / Edit Kategori -->
+        <div class="lg:col-span-5 p-4 bg-white">
+          <form id="category-form" onsubmit="saveCategoryForm(event)" class="space-y-3.5">
+            <input type="hidden" id="cat-form-id"/>
+
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+              <h4 id="cat-form-title" class="font-headline font-bold text-sm text-on-surface">Tambah Kategori Baru</h4>
+              <button type="button" id="cat-form-cancel-edit" onclick="resetCategoryForm()" class="hidden text-[11px] font-semibold text-primary hover:underline cursor-pointer">
+                Batal Edit
+              </button>
+            </div>
+
+            <div>
+              <label for="cat-form-name" class="text-xs font-headline font-bold text-slate-700 mb-1 block">Nama Kategori <span class="text-red-500">*</span></label>
+              <input type="text" id="cat-form-name" required maxlength="60" placeholder="Contoh: Pastry, Signature, Mocktail" class="w-full text-xs h-9 px-3 bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary text-slate-800 font-semibold"/>
+            </div>
+
+            <div>
+              <label for="cat-form-desc" class="text-xs font-headline font-bold text-slate-700 mb-1 block">Deskripsi <span class="text-text-muted font-normal">(Opsional)</span></label>
+              <textarea id="cat-form-desc" rows="2" placeholder="Deskripsi singkat kategori..." class="w-full text-xs p-2.5 bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary text-slate-800 resize-none"></textarea>
+            </div>
+
+            <!-- Ikon Kategori Picker -->
+            <div class="space-y-1.5">
+              <label class="text-xs font-headline font-bold text-slate-700 block">Ikon Kategori <span class="text-text-muted font-normal">(Opsional)</span></label>
+              <input type="hidden" id="cat-form-icon" value="local_cafe"/>
+              <div class="grid grid-cols-6 gap-1.5" id="cat-icon-picker">
+                <!-- Icon buttons injected by JS -->
+              </div>
+            </div>
+
+            <!-- Gambar Kategori (Opsional) -->
+            <div class="space-y-1.5">
+              <label class="text-xs font-headline font-bold text-slate-700 block">Gambar Kategori <span class="text-text-muted font-normal">(Opsional)</span></label>
+              <div class="flex items-center gap-2.5">
+                <div id="cat-form-img-preview-box" class="w-11 h-11 rounded-xl bg-slate-100 border border-border-subtle flex items-center justify-center overflow-hidden shrink-0">
+                  <span id="cat-form-preview-icon" class="material-symbols-outlined text-primary text-[22px]">local_cafe</span>
+                  <img id="cat-form-preview-img" src="" alt="" class="hidden w-full h-full object-cover"/>
+                </div>
+                <div class="flex-1 space-y-1 min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <label for="cat-form-image-file" class="px-2.5 py-1 rounded-lg border border-dashed border-primary/50 bg-blue-50/40 hover:bg-blue-50 text-primary font-headline font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer">
+                      <span class="material-symbols-outlined text-[14px]">upload</span>
+                      <span>Upload Gambar</span>
+                    </label>
+                    <input type="file" id="cat-form-image-file" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleCategoryImageSelect(this)" class="hidden"/>
+                    <button type="button" id="cat-form-clear-img" onclick="clearCategoryImage()" class="hidden text-[11px] font-semibold text-red-600 hover:underline cursor-pointer">Hapus Gambar</button>
+                  </div>
+                  <input type="text" id="cat-form-image-url" oninput="updateCategoryMediaPreview()" placeholder="Atau tempel URL gambar..." class="w-full text-[11px] h-7 px-2 bg-slate-50 border border-border-subtle rounded-lg focus:outline-none focus:border-primary text-slate-700"/>
+                </div>
+              </div>
+            </div>
+
+            <!-- Status Aktif / Nonaktif -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-border-subtle flex items-center justify-between gap-2">
+              <div>
+                <span class="font-headline font-bold text-xs text-slate-800 block">Status Kategori Aktif</span>
+                <span class="text-[10px] text-text-muted block mt-0.5">Kategori nonaktif disembunyikan dari menu customer & form produk baru.</span>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                <input type="checkbox" id="cat-form-active" checked class="sr-only peer"/>
+                <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-status-ready"></div>
+              </label>
+            </div>
+
+            <div id="cat-form-error" class="hidden p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
+
+            <button type="submit" id="btn-save-category" class="w-full py-2.5 rounded-xl bg-primary hover:opacity-95 text-white font-headline font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer">
+              <span class="material-symbols-outlined text-[17px]">add_circle</span>
+              <span>Tambah Kategori</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="p-3.5 border-t border-border-subtle bg-slate-50 flex items-center justify-between">
+        <span class="text-[11px] text-text-muted">Perubahan kategori otomatis tersinkron ke form menu, filter, POS, dan menu customer.</span>
+        <button type="button" onclick="closeManageCategoriesModal()" class="px-4 py-1.5 rounded-xl bg-white border border-border-subtle hover:bg-slate-100 text-slate-700 font-headline font-bold text-xs cursor-pointer">
+          Selesai
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFILE SETTINGS & CHANGE PASSWORD MODAL -->
+  <div id="profile-settings-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeProfileSettingsModal()">
+    <div class="bg-surface-card w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Modal Header -->
+      <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-accent-light text-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]">manage_accounts</span>
+          </div>
+          <div>
+            <h3 class="font-headline font-bold text-base text-on-surface">Pengaturan Akun</h3>
+            <span class="text-[11px] text-text-muted">Kelola profil tampilan dan keamanan password</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeProfileSettingsModal()" class="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <!-- Tab Switcher -->
+      <div class="px-5 pt-4 bg-white">
+        <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+          <button type="button" id="prof-tab-btn-profile" onclick="switchProfileModalTab('profile')" class="py-1.5 rounded-lg bg-white text-primary shadow-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+            <span class="material-symbols-outlined text-[16px]">person</span>
+            <span>Edit Profil</span>
+          </button>
+          <button type="button" id="prof-tab-btn-password" onclick="switchProfileModalTab('password')" class="py-1.5 rounded-lg text-slate-600 hover:text-on-surface flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+            <span class="material-symbols-outlined text-[16px]">lock</span>
+            <span>Ubah Password</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 overflow-y-auto flex-1 bg-white">
+        <!-- TAB 1: EDIT PROFIL -->
+        <form id="profile-edit-form" onsubmit="saveAdminProfile(event)" class="space-y-4">
+          <!-- Avatar Upload Preview -->
+          <div class="flex items-center gap-4 p-3.5 rounded-2xl bg-slate-50 border border-border-subtle">
+            <div id="prof-avatar-preview" class="w-16 h-16 rounded-full bg-primary text-white font-headline font-bold text-xl flex items-center justify-center overflow-hidden shrink-0 ring-2 ring-white shadow-sm">
+              A
+            </div>
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <span class="font-headline font-bold text-xs text-slate-800 block">Foto Profil</span>
+              <p class="text-[10px] text-text-muted leading-snug">Format JPG, PNG, atau WEBP (maks. 3 MB).</p>
+              <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                <label for="prof-avatar-file" class="px-2.5 py-1 rounded-lg bg-primary text-white hover:opacity-95 font-headline font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer shadow-xs">
+                  <span class="material-symbols-outlined text-[14px]">photo_camera</span>
+                  <span>Pilih Foto</span>
+                </label>
+                <input type="file" id="prof-avatar-file" accept="image/jpeg,image/png,image/webp" onchange="handleProfileAvatarSelect(this)" class="hidden"/>
+                <button type="button" id="prof-avatar-remove-btn" onclick="markRemoveProfileAvatar()" class="hidden px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-semibold text-[11px] cursor-pointer">
+                  Hapus Foto
+                </button>
+              </div>
+              <span id="prof-avatar-filename" class="hidden text-[10px] text-emerald-700 font-semibold block truncate"></span>
+            </div>
+          </div>
+
+          <div>
+            <label for="prof-name-input" class="text-xs font-headline font-bold text-slate-700 mb-1 block">Nama Tampilan <span class="text-red-500">*</span></label>
+            <input type="text" id="prof-name-input" required minlength="2" maxlength="60" placeholder="Contoh: Admin DORE" class="w-full text-xs h-10 px-3 bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary text-slate-800 font-semibold"/>
+          </div>
+
+          <!-- Read-only Account Info (Email & Role cannot be changed by user) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="text-[11px] font-semibold text-text-muted mb-1 block">Email Akun</label>
+              <input type="text" id="prof-email-readonly" readonly class="w-full text-xs h-9 px-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed"/>
+            </div>
+            <div>
+              <label class="text-[11px] font-semibold text-text-muted mb-1 block">Role Akses</label>
+              <input type="text" id="prof-role-readonly" readonly class="w-full text-xs h-9 px-3 bg-slate-100 border border-slate-200 rounded-xl text-slate-600 font-bold uppercase cursor-not-allowed"/>
+            </div>
+          </div>
+
+          <div id="prof-form-error" class="hidden p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
+          <div id="prof-form-success" class="hidden p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium"></div>
+
+          <button type="submit" id="btn-save-profile" class="w-full py-2.5 rounded-xl bg-primary hover:opacity-95 text-white font-headline font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer">
+            <span class="material-symbols-outlined text-[17px]">save</span>
+            <span>Simpan Perubahan Profil</span>
+          </button>
+        </form>
+
+        <!-- TAB 2: UBAH PASSWORD -->
+        <form id="profile-password-form" onsubmit="submitChangePassword(event)" class="hidden space-y-3.5">
+          <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200/80 text-[11px] text-blue-900 flex items-start gap-2">
+            <span class="material-symbols-outlined text-[17px] text-primary shrink-0 mt-0.5">verified_user</span>
+            <span>Password diverifikasi & diperbarui secara aman langsung melalui <strong>Supabase Auth</strong>.</span>
+          </div>
+
+          <div>
+            <label for="pw-current-input" class="text-xs font-headline font-bold text-slate-700 mb-1 block">Password Lama <span class="text-red-500">*</span></label>
+            <div class="relative flex items-center">
+              <input type="password" id="pw-current-input" required autocomplete="current-password" placeholder="Masukkan password lama" class="w-full text-xs h-10 pl-3 pr-9 bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary text-slate-800 font-semibold"/>
+              <button type="button" onclick="togglePasswordField('pw-current-input', this)" class="absolute right-2.5 text-slate-400 hover:text-slate-700 cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="pw-new-input" class="text-xs font-headline font-bold text-slate-700 mb-1 block">Password Baru <span class="text-red-500">*</span></label>
+            <div class="relative flex items-center">
+              <input type="password" id="pw-new-input" required minlength="6" autocomplete="new-password" placeholder="Minimal 6 karakter" class="w-full text-xs h-10 pl-3 pr-9 bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary text-slate-800 font-semibold"/>
+              <button type="button" onclick="togglePasswordField('pw-new-input', this)" class="absolute right-2.5 text-slate-400 hover:text-slate-700 cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="pw-confirm-input" class="text-xs font-headline font-bold text-slate-700 mb-1 block">Konfirmasi Password Baru <span class="text-red-500">*</span></label>
+            <div class="relative flex items-center">
+              <input type="password" id="pw-confirm-input" required minlength="6" autocomplete="new-password" placeholder="Ulangi password baru" class="w-full text-xs h-10 pl-3 pr-9 bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary text-slate-800 font-semibold"/>
+              <button type="button" onclick="togglePasswordField('pw-confirm-input', this)" class="absolute right-2.5 text-slate-400 hover:text-slate-700 cursor-pointer">
+                <span class="material-symbols-outlined text-[18px]">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="pw-form-error" class="hidden p-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-medium"></div>
+          <div id="pw-form-success" class="hidden p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium"></div>
+
+          <button type="submit" id="btn-change-password" class="w-full py-2.5 rounded-xl bg-primary hover:opacity-95 text-white font-headline font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer">
+            <span class="material-symbols-outlined text-[17px]">key</span>
+            <span>Ubah Password</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- PRINTABLE THERMAL RECEIPT CONTAINER (Hidden until print) -->
   <div id="printable-receipt" class="hidden text-black font-mono text-[12px] p-4 max-w-[280px] bg-white" style="color: #000; background: #fff; width: 280px;">
     <div style="text-align: center; padding-bottom: 8px; border-bottom: 1px dashed #000;">
@@ -1258,21 +1536,51 @@
       window.location.href = '/login.html';
     }
 
+    let currentAdminUser = null;
+
+    function applyAdminUserUI(user) {
+      if (!user) return;
+      currentAdminUser = user;
+      localStorage.setItem('dore_user', JSON.stringify(user));
+
+      const displayName = user.name || user.email || 'Admin';
+      const roleLabel = user.role === 'kasir' ? 'Kasir' : 'Admin';
+      const nameEl = document.getElementById('admin-name');
+      const shiftEl = document.getElementById('admin-shift');
+      const avatarEl = document.getElementById('admin-avatar');
+
+      if (nameEl) nameEl.innerText = displayName;
+      if (shiftEl) shiftEl.innerText = roleLabel;
+      if (avatarEl) {
+        if (user.avatarUrl) {
+          avatarEl.innerHTML = `<img src="${escapeAttr(user.avatarUrl)}" alt="${escapeAttr(displayName)}" onerror="this.parentElement.innerText='${escapeAttr(displayName.charAt(0).toUpperCase())}'" class="w-full h-full object-cover"/>`;
+        } else {
+          avatarEl.innerText = displayName.charAt(0).toUpperCase();
+        }
+      }
+    }
+
     async function authFetch(url, options = {}) {
+      const { skipAuthRedirect, ...fetchOpts } = options;
       const token = getAuthToken();
       const headers = {
-        ...(options.headers || {}),
+        ...(fetchOpts.headers || {}),
         Authorization: 'Bearer ' + token
       };
-      const res = await fetch(url, { ...options, headers });
-      if (res.status === 401) {
+      const res = await fetch(url, { ...fetchOpts, headers });
+      if (res.status === 401 && !skipAuthRedirect) {
         handleLogout();
         throw new Error('Sesi berakhir, silakan login ulang');
+      }
+      if (res.status === 403 && !skipAuthRedirect) {
+        alert('Akses ditolak: akun ini tidak memiliki role admin atau kasir.');
+        handleLogout();
+        throw new Error('Akses ditolak');
       }
       return res;
     }
 
-    // Fetch Initial Data (Protected by Supabase Auth)
+    // Fetch Initial Data (Protected by Supabase Auth & Role Check)
     async function initData() {
       const token = getAuthToken();
       if (!token) {
@@ -1284,13 +1592,11 @@
         const meRes = await authFetch('/api/auth/me');
         const meData = await meRes.json();
         if (meData && meData.user) {
-          const displayName = meData.user.name || meData.user.email || 'Admin';
-          document.getElementById('admin-name').innerText = displayName;
-          document.getElementById('admin-avatar').innerText = displayName.charAt(0).toUpperCase();
+          applyAdminUserUI(meData.user);
         }
 
         const [menuRes, ordersRes] = await Promise.all([
-          fetch('/api/menu'),
+          authFetch('/api/admin/menu'),
           authFetch('/api/orders')
         ]);
         menuData = await menuRes.json();
@@ -1369,15 +1675,21 @@
 
     async function refreshMenuData() {
       try {
-        const res = await fetch('/api/menu');
+        const res = await authFetch('/api/admin/menu');
         if (!res.ok) return;
         menuData = await res.json();
         populateAdminMenuCategoryOptions();
+        renderPosCategories();
         renderPosCatalog();
         const menuView = document.getElementById('view-menu');
         if (menuView && !menuView.classList.contains('hidden')) {
           renderAdminMenu();
         }
+        const catModal = document.getElementById('manage-categories-modal');
+        if (catModal && !catModal.classList.contains('hidden')) {
+          renderCategoriesManagerList();
+        }
+        scheduleReportsRefreshIfVisible();
       } catch (err) {
         console.error('Error refreshMenuData:', err);
       }
@@ -1868,9 +2180,12 @@
     // POS Walk-in Catalog
     function renderPosCategories() {
       const container = document.getElementById('pos-category-pills');
-      const cats = menuData ? menuData.categories : [];
+      const cats = ((menuData && menuData.categories) || []).filter(c => c.id === 'all' || c.isActive !== false);
+      if (posActiveCategory !== 'all' && !cats.some(c => c.id === posActiveCategory)) {
+        posActiveCategory = 'all';
+      }
       container.innerHTML = cats.map(c => `
-        <button onclick="setPosCat('${c.id}')" class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold ${
+        <button onclick="setPosCat('${c.id}')" class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer ${
           posActiveCategory === c.id ? 'bg-primary text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
         }">${c.name}</button>
       `).join('');
@@ -1882,10 +2197,16 @@
       renderPosCatalog();
     }
 
+    function isCategoryActive(catId) {
+      const cats = (menuData && menuData.categories) || [];
+      const found = cats.find(c => c.id === catId);
+      return found ? found.isActive !== false : true;
+    }
+
     function renderPosCatalog() {
       const grid = document.getElementById('pos-products-grid');
       const search = (document.getElementById('pos-search').value || '').toLowerCase();
-      let products = menuData ? menuData.products : [];
+      let products = (menuData ? menuData.products : []).filter(p => isCategoryActive(p.category));
 
       let filtered = products.filter(p => {
         const matchCat = posActiveCategory === 'all' || p.category === posActiveCategory;
@@ -1912,7 +2233,7 @@
           }">
             <div>
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[9px] uppercase font-bold text-text-muted truncate">${p.category}</span>
+                <span class="text-[9px] uppercase font-bold text-text-muted truncate">${getCategoryDisplayName(p.category)}</span>
                 ${stockChip}
               </div>
               <h5 class="font-headline font-bold text-xs text-on-surface line-clamp-1 mt-0.5">${p.name}</h5>
@@ -2281,7 +2602,7 @@
       const recCust = document.getElementById('rec-customer');
       if (recCust) recCust.innerText = order.customerName || 'Tamu';
       document.getElementById('rec-table').innerText = order.table === '00' || order.table === 'Take Away' ? 'Take Away' : order.table;
-      document.getElementById('rec-cashier').innerText = 'Siti (Kasir)';
+      document.getElementById('rec-cashier').innerText = (currentAdminUser && currentAdminUser.name) ? currentAdminUser.name : 'Admin DORE';
       document.getElementById('rec-time').innerText = order.timeString || (new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB');
 
       const subtotal = order.subtotal || (order.total ? Math.round(order.total / 1.1) : 0);
@@ -2701,18 +3022,26 @@
       };
     }
 
-    function populateAdminMenuCategoryOptions() {
-      const cats = ((menuData && menuData.categories) || []).filter(c => c.id && c.id !== 'all');
+    function populateAdminMenuCategoryOptions(mode = 'filter', currentCatId = null) {
+      const allCats = ((menuData && menuData.categories) || []).filter(c => c.id && c.id !== 'all');
       const filterEl = document.getElementById('admin-menu-cat-filter');
       if (filterEl) {
         const prev = filterEl.value || 'all';
         filterEl.innerHTML = '<option value="all">Semua Kategori</option>' +
-          cats.map(c => `<option value="${escapeAttr(c.id)}">${c.name}</option>`).join('');
-        filterEl.value = cats.some(c => c.id === prev) ? prev : 'all';
+          allCats.map(c => `<option value="${escapeAttr(c.id)}">${c.name}${c.isActive === false ? ' (Nonaktif)' : ''}</option>`).join('');
+        filterEl.value = allCats.some(c => c.id === prev) ? prev : 'all';
       }
+
       const editCatEl = document.getElementById('edit-menu-category');
       if (editCatEl) {
-        editCatEl.innerHTML = cats.map(c => `<option value="${escapeAttr(c.id)}">${c.name}</option>`).join('');
+        const selectableCats = allCats.filter(c => {
+          if (c.isActive !== false) return true;
+          // Saat edit menu yang kategorinya sedang nonaktif, tetap tampilkan kategori saat ini agar tidak hilang
+          return mode === 'edit' && currentCatId && c.id === currentCatId;
+        });
+        editCatEl.innerHTML = selectableCats.map(c =>
+          `<option value="${escapeAttr(c.id)}">${c.name}${c.isActive === false ? ' (Nonaktif)' : ''}</option>`
+        ).join('');
       }
     }
 
@@ -2800,7 +3129,8 @@
               <span class="text-[11px] text-text-muted line-clamp-1">${p.description || '-'}</span>
             </td>
             <td class="p-3.5 whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 uppercase font-bold text-[10px]">${getCategoryDisplayName(p.category)}</span>
+              <span class="px-2 py-0.5 rounded-full uppercase font-bold text-[10px] ${isCategoryActive(p.category) ? 'bg-slate-100 text-slate-700' : 'bg-slate-200 text-slate-500 line-through'}">${getCategoryDisplayName(p.category)}</span>
+              ${!isCategoryActive(p.category) ? '<span class="block text-[9px] font-bold text-amber-700 mt-0.5">Kategori Nonaktif</span>' : ''}
             </td>
             <td class="p-3.5 whitespace-nowrap">${badgeHtml}</td>
             <td class="p-3.5 font-headline font-bold text-primary whitespace-nowrap">${formatRupiah(p.price)}</td>
@@ -2935,7 +3265,13 @@
 
     // Add New Menu Modal (menggunakan modal yang sama dengan Edit Menu)
     function openAddMenuModal() {
-      populateAdminMenuCategoryOptions();
+      populateAdminMenuCategoryOptions('add');
+      const activeCats = ((menuData && menuData.categories) || []).filter(c => c.id && c.id !== 'all' && c.isActive !== false);
+      if (!activeCats.length) {
+        showAdminToast('Belum ada kategori aktif. Aktifkan atau tambahkan kategori terlebih dahulu.', 'amber');
+        openManageCategoriesModal();
+        return;
+      }
 
       editMenuSelectedPhotoDataUrl = null;
       editMenuSelectedPhotoName = '';
@@ -2950,7 +3286,7 @@
       document.getElementById('edit-menu-name').value = '';
       document.getElementById('edit-menu-desc').value = '';
       document.getElementById('edit-menu-price').value = '';
-      document.getElementById('edit-menu-category').value = 'coffee';
+      document.getElementById('edit-menu-category').value = activeCats[0].id;
       document.getElementById('edit-menu-image-url').value = '';
       document.getElementById('edit-menu-badge-input').value = '';
       document.getElementById('edit-menu-stock').value = 25;
@@ -2973,9 +3309,9 @@
 
     // Edit Menu Modal
     function openEditMenuModal(productId) {
-      populateAdminMenuCategoryOptions();
       const prod = (menuData && menuData.products || []).find(p => p.id === productId);
       if (!prod) return;
+      populateAdminMenuCategoryOptions('edit', prod.category);
 
       editMenuSelectedPhotoDataUrl = null;
       editMenuSelectedPhotoName = '';
@@ -3224,6 +3560,8 @@
           isEdit ? `Menu "${saved.name}" berhasil diperbarui!` : `Menu baru "${saved.name}" berhasil ditambahkan!`,
           'emerald'
         );
+        // Sinkronkan jumlah produk per kategori di latar belakang
+        refreshMenuData();
       } catch (err) {
         errEl.innerText = err.message || 'Gagal menyimpan menu';
         errEl.classList.remove('hidden');
@@ -3232,6 +3570,376 @@
         btn.innerHTML = isEdit
           ? '<span class="material-symbols-outlined text-[17px]">save</span><span>Simpan Perubahan</span>'
           : '<span class="material-symbols-outlined text-[17px]">add_circle</span><span>Tambah Menu</span>';
+      }
+    }
+
+    // =========================================================================
+    // MANAJEMEN KATEGORI MENU (CRUD + STATUS + VALIDASI HAPUS AMAN)
+    // =========================================================================
+    const CATEGORY_ICON_OPTIONS = [
+      'local_cafe', 'eco', 'local_bar', 'emoji_food_beverage', 'bakery_dining', 'dinner_dining',
+      'cake', 'icecream', 'fastfood', 'local_pizza', 'restaurant_menu', 'add_circle_outline'
+    ];
+    let catSelectedImageDataUrl = null;
+    let catSelectedImageName = '';
+
+    function renderCategoryIconPicker(selectedIcon) {
+      const container = document.getElementById('cat-icon-picker');
+      if (!container) return;
+      const activeIcon = selectedIcon || 'local_cafe';
+      container.innerHTML = CATEGORY_ICON_OPTIONS.map(ic => {
+        const isSel = ic === activeIcon;
+        return `
+          <button type="button" onclick="selectCategoryIcon('${ic}')" title="${ic}" class="h-9 rounded-lg border flex items-center justify-center cursor-pointer transition-all ${
+            isSel
+              ? 'bg-primary text-white border-primary shadow-xs'
+              : 'bg-slate-50 text-slate-600 border-border-subtle hover:bg-slate-100'
+          }">
+            <span class="material-symbols-outlined text-[18px]">${ic}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectCategoryIcon(iconName) {
+      document.getElementById('cat-form-icon').value = iconName;
+      renderCategoryIconPicker(iconName);
+      updateCategoryMediaPreview();
+    }
+
+    function handleCategoryImageSelect(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const errEl = document.getElementById('cat-form-error');
+      errEl.classList.add('hidden');
+      if (!/^image\/(jpeg|jpg|png|webp|gif)$/i.test(file.type)) {
+        errEl.innerText = 'Format gambar kategori harus JPG, PNG, WEBP, atau GIF.';
+        errEl.classList.remove('hidden');
+        input.value = '';
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        errEl.innerText = 'Ukuran gambar kategori maksimal 5 MB.';
+        errEl.classList.remove('hidden');
+        input.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        catSelectedImageDataUrl = e.target.result;
+        catSelectedImageName = file.name;
+        updateCategoryMediaPreview();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearCategoryImage() {
+      catSelectedImageDataUrl = null;
+      catSelectedImageName = '';
+      const f = document.getElementById('cat-form-image-file');
+      if (f) f.value = '';
+      document.getElementById('cat-form-image-url').value = '';
+      updateCategoryMediaPreview();
+    }
+
+    function updateCategoryMediaPreview() {
+      const imgUrl = catSelectedImageDataUrl || (document.getElementById('cat-form-image-url')?.value || '').trim();
+      const iconName = document.getElementById('cat-form-icon')?.value || 'local_cafe';
+      const imgEl = document.getElementById('cat-form-preview-img');
+      const iconEl = document.getElementById('cat-form-preview-icon');
+      const clearBtn = document.getElementById('cat-form-clear-img');
+
+      if (imgUrl) {
+        if (imgEl) { imgEl.src = imgUrl; imgEl.classList.remove('hidden'); }
+        if (iconEl) iconEl.classList.add('hidden');
+        if (clearBtn) clearBtn.classList.remove('hidden');
+      } else {
+        if (imgEl) { imgEl.src = ''; imgEl.classList.add('hidden'); }
+        if (iconEl) { iconEl.textContent = iconName; iconEl.classList.remove('hidden'); }
+        if (clearBtn) clearBtn.classList.add('hidden');
+      }
+    }
+
+    function resetCategoryForm() {
+      catSelectedImageDataUrl = null;
+      catSelectedImageName = '';
+      const f = document.getElementById('cat-form-image-file');
+      if (f) f.value = '';
+      document.getElementById('cat-form-id').value = '';
+      document.getElementById('cat-form-name').value = '';
+      document.getElementById('cat-form-desc').value = '';
+      document.getElementById('cat-form-icon').value = 'local_cafe';
+      document.getElementById('cat-form-image-url').value = '';
+      document.getElementById('cat-form-active').checked = true;
+      document.getElementById('cat-form-title').innerText = 'Tambah Kategori Baru';
+      document.getElementById('cat-form-cancel-edit').classList.add('hidden');
+      document.getElementById('cat-form-error').classList.add('hidden');
+      const saveBtn = document.getElementById('btn-save-category');
+      if (saveBtn) {
+        saveBtn.innerHTML = '<span class="material-symbols-outlined text-[17px]">add_circle</span><span>Tambah Kategori</span>';
+      }
+      renderCategoryIconPicker('local_cafe');
+      updateCategoryMediaPreview();
+    }
+
+    async function openManageCategoriesModal() {
+      resetCategoryForm();
+      document.getElementById('cat-delete-guard-alert').classList.add('hidden');
+      const modal = document.getElementById('manage-categories-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderCategoriesManagerList();
+      await refreshMenuData();
+    }
+
+    function closeManageCategoriesModal() {
+      const modal = document.getElementById('manage-categories-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function getRealCategoriesWithCounts() {
+      const cats = ((menuData && menuData.categories) || []).filter(c => c.id && c.id !== 'all');
+      const products = (menuData && menuData.products) || [];
+      const counts = {};
+      products.forEach(p => {
+        if (p.category) counts[p.category] = (counts[p.category] || 0) + 1;
+      });
+      return cats.map(c => ({
+        ...c,
+        productCount: counts[c.id] !== undefined ? counts[c.id] : Number(c.productCount || 0)
+      }));
+    }
+
+    function renderCategoriesManagerList() {
+      const listEl = document.getElementById('categories-manager-list');
+      const summaryEl = document.getElementById('cat-modal-summary');
+      if (!listEl) return;
+
+      const cats = getRealCategoriesWithCounts();
+      const activeCount = cats.filter(c => c.isActive !== false).length;
+      const inactiveCount = cats.length - activeCount;
+      if (summaryEl) {
+        summaryEl.innerText = `${cats.length} Kategori • ${activeCount} Aktif • ${inactiveCount} Nonaktif`;
+      }
+
+      if (!cats.length) {
+        listEl.innerHTML = '<p class="text-xs text-text-muted text-center py-8">Belum ada kategori. Tambahkan kategori baru di formulir sebelah kanan.</p>';
+        return;
+      }
+
+      const editingId = document.getElementById('cat-form-id')?.value || '';
+      listEl.innerHTML = cats.map(c => {
+        const isActive = c.isActive !== false;
+        const isEditing = editingId && editingId === c.id;
+        const mediaHtml = c.image
+          ? `<img src="${escapeAttr(c.image)}" alt="${escapeAttr(c.name)}" onerror="this.style.display='none'" class="w-9 h-9 rounded-xl object-cover border border-slate-200 shrink-0"/>`
+          : `<div class="w-9 h-9 rounded-xl ${isActive ? 'bg-accent-light text-primary' : 'bg-slate-200 text-slate-500'} flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-[19px]">${escapeAttr(c.icon || 'restaurant_menu')}</span></div>`;
+
+        return `
+          <div class="p-3 rounded-xl border transition-all bg-white flex items-center justify-between gap-3 ${
+            isEditing ? 'border-primary ring-2 ring-blue-100' : isActive ? 'border-border-subtle' : 'border-slate-200 bg-slate-50/80 opacity-85'
+          }">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              ${mediaHtml}
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="font-headline font-bold text-xs text-on-surface truncate">${c.name}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-200 text-slate-600'}">
+                    ${isActive ? 'Aktif' : 'Nonaktif'}
+                  </span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-primary">
+                    ${c.productCount} produk
+                  </span>
+                </div>
+                ${c.description ? `<p class="text-[11px] text-text-muted truncate mt-0.5">${c.description}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="toggleCategoryStatusQuick('${escapeAttr(c.id)}', ${!isActive})" title="${isActive ? 'Nonaktifkan Kategori' : 'Aktifkan Kategori'}" class="p-1.5 rounded-lg border text-xs cursor-pointer transition-colors ${
+                isActive
+                  ? 'bg-slate-50 border-border-subtle text-slate-600 hover:bg-amber-50 hover:text-amber-700 hover:border-amber-200'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+              }">
+                <span class="material-symbols-outlined text-[16px]">${isActive ? 'visibility_off' : 'visibility'}</span>
+              </button>
+              <button type="button" onclick="editCategoryInModal('${escapeAttr(c.id)}')" title="Edit Kategori" class="p-1.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-primary cursor-pointer transition-colors">
+                <span class="material-symbols-outlined text-[16px]">edit</span>
+              </button>
+              <button type="button" onclick="deleteCategoryWithGuard('${escapeAttr(c.id)}')" title="${c.productCount > 0 ? 'Tidak dapat dihapus karena masih memiliki produk' : 'Hapus Kategori'}" class="p-1.5 rounded-lg cursor-pointer transition-colors ${
+                c.productCount > 0
+                  ? 'bg-slate-100 text-slate-400 hover:bg-amber-50 hover:text-amber-700'
+                  : 'bg-red-50 text-red-600 hover:bg-red-100'
+              }">
+                <span class="material-symbols-outlined text-[16px]">delete</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function editCategoryInModal(catId) {
+      const cat = getRealCategoriesWithCounts().find(c => c.id === catId);
+      if (!cat) return;
+
+      catSelectedImageDataUrl = null;
+      catSelectedImageName = '';
+      const f = document.getElementById('cat-form-image-file');
+      if (f) f.value = '';
+      document.getElementById('cat-form-error').classList.add('hidden');
+      document.getElementById('cat-delete-guard-alert').classList.add('hidden');
+
+      document.getElementById('cat-form-id').value = cat.id;
+      document.getElementById('cat-form-name').value = cat.name || '';
+      document.getElementById('cat-form-desc').value = cat.description || '';
+      document.getElementById('cat-form-icon').value = cat.icon || 'restaurant_menu';
+      document.getElementById('cat-form-image-url').value = cat.image || '';
+      document.getElementById('cat-form-active').checked = cat.isActive !== false;
+
+      document.getElementById('cat-form-title').innerText = `Edit Kategori: ${cat.name}`;
+      document.getElementById('cat-form-cancel-edit').classList.remove('hidden');
+      const saveBtn = document.getElementById('btn-save-category');
+      if (saveBtn) {
+        saveBtn.innerHTML = '<span class="material-symbols-outlined text-[17px]">save</span><span>Simpan Kategori</span>';
+      }
+
+      renderCategoryIconPicker(cat.icon || 'restaurant_menu');
+      updateCategoryMediaPreview();
+      renderCategoriesManagerList();
+      document.getElementById('cat-form-name')?.focus();
+    }
+
+    async function saveCategoryForm(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('cat-form-error');
+      errEl.classList.add('hidden');
+
+      const catId = (document.getElementById('cat-form-id').value || '').trim();
+      const isEdit = catId !== '';
+      const name = document.getElementById('cat-form-name').value.trim();
+      const description = document.getElementById('cat-form-desc').value.trim();
+      const icon = document.getElementById('cat-form-icon').value || 'restaurant_menu';
+      let image = document.getElementById('cat-form-image-url').value.trim();
+      const isActive = document.getElementById('cat-form-active').checked;
+
+      if (!name) {
+        errEl.innerText = 'Nama kategori wajib diisi.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('btn-save-category');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="material-symbols-outlined text-[17px] animate-spin">progress_activity</span><span>Menyimpan...</span>';
+
+      try {
+        if (catSelectedImageDataUrl) {
+          const uploadRes = await authFetch('/api/products/upload-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              dataUrl: catSelectedImageDataUrl,
+              fileName: catSelectedImageName || `cat-${Date.now()}.jpg`
+            })
+          });
+          const uploadData = await uploadRes.json();
+          if (!uploadRes.ok) throw new Error(uploadData.error || 'Gagal mengunggah gambar kategori');
+          image = uploadData.url;
+        }
+
+        const endpoint = isEdit ? `/api/categories/${encodeURIComponent(catId)}` : '/api/categories';
+        const method = isEdit ? 'PUT' : 'POST';
+        const res = await authFetch(endpoint, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, description, icon, image, isActive })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal menyimpan kategori');
+
+        await refreshMenuData();
+        resetCategoryForm();
+        renderCategoriesManagerList();
+        showAdminToast(
+          isEdit ? `Kategori "${data.name}" berhasil diperbarui!` : `Kategori baru "${data.name}" berhasil ditambahkan!`,
+          'emerald'
+        );
+      } catch (err) {
+        errEl.innerText = err.message || 'Gagal menyimpan kategori';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        const stillEdit = (document.getElementById('cat-form-id').value || '').trim() !== '';
+        btn.innerHTML = stillEdit
+          ? '<span class="material-symbols-outlined text-[17px]">save</span><span>Simpan Kategori</span>'
+          : '<span class="material-symbols-outlined text-[17px]">add_circle</span><span>Tambah Kategori</span>';
+      }
+    }
+
+    async function toggleCategoryStatusQuick(catId, nextActive) {
+      try {
+        const res = await authFetch(`/api/categories/${encodeURIComponent(catId)}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ isActive: nextActive })
+        });
+        const updated = await res.json();
+        if (!res.ok) throw new Error(updated.error || 'Gagal mengubah status kategori');
+
+        await refreshMenuData();
+        renderCategoriesManagerList();
+        showAdminToast(
+          updated.isActive
+            ? `Kategori "${updated.name}" diaktifkan kembali.`
+            : `Kategori "${updated.name}" dinonaktifkan (disembunyikan dari menu customer).`,
+          updated.isActive ? 'emerald' : 'amber'
+        );
+      } catch (err) {
+        showAdminToast(err.message || 'Gagal mengubah status kategori', 'amber');
+      }
+    }
+
+    async function deleteCategoryWithGuard(catId) {
+      const cat = getRealCategoriesWithCounts().find(c => c.id === catId);
+      if (!cat) return;
+
+      const guardBox = document.getElementById('cat-delete-guard-alert');
+      const guardText = document.getElementById('cat-delete-guard-text');
+
+      if (cat.productCount > 0) {
+        guardText.innerText = `Kategori "${cat.name}" tidak dapat dihapus karena masih digunakan oleh ${cat.productCount} produk. Silakan pindahkan produk tersebut ke kategori lain melalui menu Edit terlebih dahulu (atau nonaktifkan sementara kategori ini).`;
+        guardBox.classList.remove('hidden');
+        return;
+      }
+
+      guardBox.classList.add('hidden');
+      const confirmed = confirm(`Yakin ingin menghapus kategori "${cat.name}"? Kategori ini tidak memiliki produk, dan seluruh riwayat transaksi lama tetap aman.`);
+      if (!confirmed) return;
+
+      try {
+        const res = await authFetch(`/api/categories/${encodeURIComponent(catId)}`, {
+          method: 'DELETE'
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          if (res.status === 409) {
+            guardText.innerText = data.error;
+            guardBox.classList.remove('hidden');
+            return;
+          }
+          throw new Error(data.error || 'Gagal menghapus kategori');
+        }
+
+        if (document.getElementById('cat-form-id').value === catId) {
+          resetCategoryForm();
+        }
+        await refreshMenuData();
+        renderCategoriesManagerList();
+        showAdminToast(`Kategori "${cat.name}" berhasil dihapus.`, 'emerald');
+      } catch (err) {
+        showAdminToast(err.message || 'Gagal menghapus kategori', 'amber');
       }
     }
 
@@ -3397,6 +4105,12 @@
 
       const paidOrders = inRange.filter(o => o.paymentStatus === 'paid');
       const totalRevenue = paidOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+      const qrisOrders = paidOrders.filter(o => String(o.paymentMethod || '').toLowerCase().includes('qris'));
+      const cashOrders = paidOrders.filter(o => !String(o.paymentMethod || '').toLowerCase().includes('qris'));
+      const qrisCount = qrisOrders.length;
+      const qrisRevenue = qrisOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+      const cashCount = cashOrders.length;
+      const cashRevenue = cashOrders.reduce((s, o) => s + Number(o.total || 0), 0);
       const pendingCount = inRange.filter(o => o.status === 'pending').length;
       const processingCount = inRange.filter(o => o.status === 'processing').length;
 
@@ -3510,6 +4224,10 @@
           totalOrders: inRange.length,
           paidCount: paidOrders.length,
           unpaidCount: inRange.length - paidOrders.length,
+          qrisCount,
+          qrisRevenue,
+          cashCount,
+          cashRevenue,
           pendingCount,
           processingCount,
           avgOrderValue: paidOrders.length > 0 ? Math.round(totalRevenue / paidOrders.length) : 0
@@ -3567,23 +4285,31 @@
         subtitle.innerText = `${p.label || 'Ringkasan performa'} • DORE Coffee & Pastry`;
       }
 
-      document.getElementById('rep-revenue').innerText = formatRupiah(s.totalRevenue || 0);
+      const totalRevenue = Number(s.totalRevenue || 0);
+      const qrisRevenue = Number(s.qrisRevenue || 0);
+      const cashRevenue = Number(s.cashRevenue || 0);
+      const qrisCount = Number(s.qrisCount || 0);
+      const cashCount = Number(s.cashCount || 0);
+      const qrisPct = totalRevenue > 0 ? Math.round((qrisRevenue / totalRevenue) * 100) : 0;
+      const cashPct = totalRevenue > 0 ? Math.round((cashRevenue / totalRevenue) * 100) : 0;
+
+      document.getElementById('rep-revenue').innerText = formatRupiah(totalRevenue);
       document.getElementById('rep-orders').innerText = s.totalOrders || 0;
-      document.getElementById('rep-paid').innerText = s.paidCount || 0;
-      document.getElementById('rep-pending').innerText = s.pendingCount || 0;
+
+      const qrisRevEl = document.getElementById('rep-qris-revenue');
+      const qrisSubEl = document.getElementById('rep-qris-sub');
+      const cashRevEl = document.getElementById('rep-cash-revenue');
+      const cashSubEl = document.getElementById('rep-cash-sub');
+      if (qrisRevEl) qrisRevEl.innerText = formatRupiah(qrisRevenue);
+      if (qrisSubEl) qrisSubEl.innerText = `${qrisCount} transaksi • ${qrisPct}% dari pendapatan`;
+      if (cashRevEl) cashRevEl.innerText = formatRupiah(cashRevenue);
+      if (cashSubEl) cashSubEl.innerText = `${cashCount} transaksi • ${cashPct}% dari pendapatan`;
 
       const revSub = document.getElementById('rep-revenue-sub');
       const ordSub = document.getElementById('rep-orders-sub');
-      const paidSub = document.getElementById('rep-paid-sub');
-      const pendSub = document.getElementById('rep-pending-sub');
 
       if (revSub) revSub.innerText = `Transaksi terbayar • Rata-rata ${formatRupiah(s.avgOrderValue || 0)}`;
       if (ordSub) ordSub.innerText = s.unpaidCount > 0 ? `${s.paidCount} lunas • ${s.unpaidCount} belum bayar` : 'Semua pesanan dalam periode';
-      if (paidSub) {
-        const rate = s.totalOrders > 0 ? Math.round(((s.paidCount || 0) / s.totalOrders) * 100) : 0;
-        paidSub.innerText = `${rate}% dari total transaksi`;
-      }
-      if (pendSub) pendSub.innerText = s.processingCount > 0 ? `${s.processingCount} sedang diproses` : 'Antrean status baru';
     }
 
     function renderReportsCharts(rep) {
@@ -4219,6 +4945,265 @@
           </div>
         `;
       }).join('');
+    }
+
+    // =========================================================================
+    // PENGATURAN PROFIL ADMIN & UBAH PASSWORD (SUPABASE AUTH + AVATARS BUCKET)
+    // =========================================================================
+    let profileSelectedAvatarDataUrl = null;
+    let profileSelectedAvatarName = '';
+    let profileRemoveAvatarFlag = false;
+
+    function openProfileSettingsModal(initialTab = 'profile') {
+      profileSelectedAvatarDataUrl = null;
+      profileSelectedAvatarName = '';
+      profileRemoveAvatarFlag = false;
+
+      const fileEl = document.getElementById('prof-avatar-file');
+      if (fileEl) fileEl.value = '';
+      document.getElementById('prof-avatar-filename').classList.add('hidden');
+      document.getElementById('prof-form-error').classList.add('hidden');
+      document.getElementById('prof-form-success').classList.add('hidden');
+      document.getElementById('pw-form-error').classList.add('hidden');
+      document.getElementById('pw-form-success').classList.add('hidden');
+      document.getElementById('profile-password-form')?.reset();
+
+      const u = currentAdminUser || {};
+      document.getElementById('prof-name-input').value = u.name || '';
+      document.getElementById('prof-email-readonly').value = u.email || '';
+      document.getElementById('prof-role-readonly').value = (u.role || 'admin').toUpperCase();
+
+      renderProfileAvatarPreview(u.avatarUrl || '', u.name || u.email || 'A');
+      switchProfileModalTab(initialTab);
+
+      const modal = document.getElementById('profile-settings-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeProfileSettingsModal() {
+      const modal = document.getElementById('profile-settings-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      profileSelectedAvatarDataUrl = null;
+      profileSelectedAvatarName = '';
+      profileRemoveAvatarFlag = false;
+    }
+
+    function switchProfileModalTab(tab) {
+      const profForm = document.getElementById('profile-edit-form');
+      const pwForm = document.getElementById('profile-password-form');
+      const profBtn = document.getElementById('prof-tab-btn-profile');
+      const pwBtn = document.getElementById('prof-tab-btn-password');
+
+      if (tab === 'password') {
+        profForm.classList.add('hidden');
+        pwForm.classList.remove('hidden');
+        pwBtn.className = 'py-1.5 rounded-lg bg-white text-primary shadow-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all';
+        profBtn.className = 'py-1.5 rounded-lg text-slate-600 hover:text-on-surface flex items-center justify-center gap-1.5 cursor-pointer transition-all';
+      } else {
+        pwForm.classList.add('hidden');
+        profForm.classList.remove('hidden');
+        profBtn.className = 'py-1.5 rounded-lg bg-white text-primary shadow-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all';
+        pwBtn.className = 'py-1.5 rounded-lg text-slate-600 hover:text-on-surface flex items-center justify-center gap-1.5 cursor-pointer transition-all';
+      }
+    }
+
+    function renderProfileAvatarPreview(avatarUrl, nameFallback) {
+      const box = document.getElementById('prof-avatar-preview');
+      const removeBtn = document.getElementById('prof-avatar-remove-btn');
+      const initial = String(nameFallback || 'A').trim().charAt(0).toUpperCase() || 'A';
+
+      if (box) {
+        if (avatarUrl) {
+          box.innerHTML = `<img src="${escapeAttr(avatarUrl)}" alt="Avatar Preview" class="w-full h-full object-cover"/>`;
+        } else {
+          box.innerText = initial;
+        }
+      }
+      if (removeBtn) {
+        removeBtn.classList.toggle('hidden', !avatarUrl);
+      }
+    }
+
+    function handleProfileAvatarSelect(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const errEl = document.getElementById('prof-form-error');
+      errEl.classList.add('hidden');
+
+      if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
+        errEl.innerText = 'Format foto profil harus JPG, PNG, atau WEBP.';
+        errEl.classList.remove('hidden');
+        input.value = '';
+        return;
+      }
+      if (file.size > 3 * 1024 * 1024) {
+        errEl.innerText = 'Ukuran foto profil maksimal 3 MB.';
+        errEl.classList.remove('hidden');
+        input.value = '';
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        profileSelectedAvatarDataUrl = e.target.result;
+        profileSelectedAvatarName = file.name;
+        profileRemoveAvatarFlag = false;
+        const fnameEl = document.getElementById('prof-avatar-filename');
+        fnameEl.innerText = `Dipilih: ${file.name}`;
+        fnameEl.classList.remove('hidden');
+        renderProfileAvatarPreview(profileSelectedAvatarDataUrl, document.getElementById('prof-name-input').value);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function markRemoveProfileAvatar() {
+      profileSelectedAvatarDataUrl = null;
+      profileSelectedAvatarName = '';
+      profileRemoveAvatarFlag = true;
+      const fileEl = document.getElementById('prof-avatar-file');
+      if (fileEl) fileEl.value = '';
+      document.getElementById('prof-avatar-filename').classList.add('hidden');
+      renderProfileAvatarPreview('', document.getElementById('prof-name-input').value);
+    }
+
+    async function saveAdminProfile(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('prof-form-error');
+      const okEl = document.getElementById('prof-form-success');
+      errEl.classList.add('hidden');
+      okEl.classList.add('hidden');
+
+      const name = document.getElementById('prof-name-input').value.trim();
+      if (name.length < 2) {
+        errEl.innerText = 'Nama tampilan minimal 2 karakter.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('btn-save-profile');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="material-symbols-outlined text-[17px] animate-spin">progress_activity</span><span>Menyimpan...</span>';
+
+      try {
+        let latestUser = currentAdminUser;
+
+        // 1. Jika ada file avatar baru, upload ke Supabase Storage bucket 'avatars/<user_id>/'
+        if (profileSelectedAvatarDataUrl) {
+          const avRes = await authFetch('/api/auth/avatar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              dataUrl: profileSelectedAvatarDataUrl,
+              fileName: profileSelectedAvatarName || 'avatar.jpg'
+            })
+          });
+          const avData = await avRes.json();
+          if (!avRes.ok) throw new Error(avData.error || 'Gagal mengunggah foto profil');
+          if (avData.user) latestUser = avData.user;
+        }
+
+        // 2. Simpan nama tampilan (dan hapus avatar jika dipilih) ke Supabase Auth user_metadata
+        const profRes = await authFetch('/api/auth/profile', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name,
+            removeAvatar: profileRemoveAvatarFlag
+          })
+        });
+        const profData = await profRes.json();
+        if (!profRes.ok) throw new Error(profData.error || 'Gagal memperbarui profil');
+        if (profData.user) latestUser = profData.user;
+
+        applyAdminUserUI(latestUser);
+        profileSelectedAvatarDataUrl = null;
+        profileSelectedAvatarName = '';
+        profileRemoveAvatarFlag = false;
+        document.getElementById('prof-avatar-filename').classList.add('hidden');
+        renderProfileAvatarPreview(latestUser?.avatarUrl || '', latestUser?.name || 'A');
+
+        okEl.innerText = 'Profil berhasil diperbarui dan tersimpan permanen.';
+        okEl.classList.remove('hidden');
+        showAdminToast('Profil admin berhasil diperbarui!', 'emerald');
+      } catch (err) {
+        errEl.innerText = err.message || 'Gagal memperbarui profil';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span class="material-symbols-outlined text-[17px]">save</span><span>Simpan Perubahan Profil</span>';
+      }
+    }
+
+    function togglePasswordField(inputId, btnEl) {
+      const input = document.getElementById(inputId);
+      const icon = btnEl?.querySelector('span');
+      if (!input) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+        if (icon) icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        if (icon) icon.textContent = 'visibility';
+      }
+    }
+
+    async function submitChangePassword(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('pw-form-error');
+      const okEl = document.getElementById('pw-form-success');
+      errEl.classList.add('hidden');
+      okEl.classList.add('hidden');
+
+      const currentPassword = document.getElementById('pw-current-input').value;
+      const newPassword = document.getElementById('pw-new-input').value;
+      const confirmPassword = document.getElementById('pw-confirm-input').value;
+
+      if (newPassword.length < 6) {
+        errEl.innerText = 'Password baru minimal 6 karakter.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        errEl.innerText = 'Konfirmasi password baru tidak cocok.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (newPassword === currentPassword) {
+        errEl.innerText = 'Password baru tidak boleh sama dengan password lama.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('btn-change-password');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="material-symbols-outlined text-[17px] animate-spin">progress_activity</span><span>Memproses...</span>';
+
+      try {
+        const res = await authFetch('/api/auth/change-password', {
+          method: 'POST',
+          skipAuthRedirect: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal mengubah password');
+
+        if (data.token) {
+          localStorage.setItem('dore_token', data.token);
+        }
+        document.getElementById('profile-password-form').reset();
+        okEl.innerText = 'Password berhasil diubah! Gunakan password baru ini saat login berikutnya.';
+        okEl.classList.remove('hidden');
+        showAdminToast('Password berhasil diubah!', 'emerald');
+      } catch (err) {
+        errEl.innerText = err.message || 'Gagal mengubah password';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span class="material-symbols-outlined text-[17px]">key</span><span>Ubah Password</span>';
+      }
     }
 
     // Startup

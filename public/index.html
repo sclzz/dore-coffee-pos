@@ -798,33 +798,49 @@
       document.getElementById('cart-table-sub').innerText = 'Meja ' + currentTable;
     }
 
+    let allCategories = [];
+
+    function getCustomerCategoryName(catId) {
+      const found = allCategories.find(c => c.id === catId);
+      return found ? found.name : catId;
+    }
+
     // Fetch Menu
     async function loadMenu() {
       try {
         const res = await fetch('/api/menu');
         const data = await res.json();
+        allCategories = data.categories || [];
         allProducts = data.products || [];
-        renderCategories(data.categories || []);
+        if (activeCategory !== 'all' && !allCategories.some(c => c.id === activeCategory)) {
+          activeCategory = 'all';
+        }
+        renderCategories(allCategories);
         renderProducts();
       } catch (err) {
         console.error('Error loading menu:', err);
       }
     }
 
-    // Render Categories
+    // Render Categories (dinamis dari database, mendukung ikon & gambar opsional)
     function renderCategories(categories) {
       const container = document.getElementById('category-pills');
-      container.innerHTML = categories.map(cat => `
+      container.innerHTML = categories.map(cat => {
+        const mediaHtml = cat.image
+          ? `<img src="${cat.image}" alt="" class="w-4 h-4 rounded-full object-cover shrink-0"/>`
+          : `<span class="material-symbols-outlined text-[16px]">${cat.icon || 'restaurant_menu'}</span>`;
+        return `
         <button onclick="selectCategory('${cat.id}')" 
           class="category-btn shrink-0 px-4 py-2 rounded-full font-headline font-semibold text-xs transition-all shadow-sm flex items-center gap-1.5 ${
             activeCategory === cat.id 
               ? 'bg-primary text-white' 
               : 'bg-surface-card text-text-muted hover:text-on-surface border border-border-subtle'
           }" data-cat="${cat.id}">
-          <span class="material-symbols-outlined text-[16px]">${cat.icon || 'restaurant_menu'}</span>
+          ${mediaHtml}
           <span>${cat.name}</span>
         </button>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function selectCategory(catId) {
@@ -875,17 +891,8 @@
       const orderableCount = filtered.filter(isProductOrderable).length;
       document.getElementById('menu-count').innerText = `${orderableCount} Menu Tersedia`;
       
-      const catObj = {
-        all: 'Semua Menu',
-        coffee: 'Kopi (Coffee)',
-        matcha: 'Matcha Series',
-        'non-coffee': 'Non-Coffee',
-        tea: 'Artisanal Tea',
-        snack: 'Snack & Bites',
-        food: 'Makanan Berat (Food)',
-        additional: 'Tambahan (Additional)'
-      };
-      document.getElementById('category-title').innerText = catObj[activeCategory] || 'Menu';
+      document.getElementById('category-title').innerText =
+        activeCategory === 'all' ? 'Semua Menu' : getCustomerCategoryName(activeCategory);
 
       if (!filtered.length) {
         grid.innerHTML = `
@@ -931,7 +938,7 @@
           </div>
           <div class="p-3 flex flex-col flex-1 justify-between">
             <div>
-              <span class="text-[10px] font-bold text-text-muted uppercase tracking-wider block">${p.category}</span>
+              <span class="text-[10px] font-bold text-text-muted uppercase tracking-wider block">${getCustomerCategoryName(p.category)}</span>
               <h3 class="font-headline font-bold text-sm text-on-surface mt-0.5 truncate">${p.name}</h3>
               <p class="text-[11px] text-text-muted line-clamp-2 mt-0.5 leading-snug">${p.description || ''}</p>
             </div>
@@ -1020,7 +1027,7 @@
       document.getElementById('modal-item-name').innerText = item.name;
       document.getElementById('modal-item-desc').innerText = item.description || '';
       
-      const tagText = `${item.category.toUpperCase()}${item.badge ? ' • ' + item.badge.toUpperCase() : ''}`;
+      const tagText = `${getCustomerCategoryName(item.category).toUpperCase()}${item.badge ? ' • ' + item.badge.toUpperCase() : ''}`;
       document.getElementById('modal-item-tag').innerText = tagText;
       document.getElementById('modal-item-price').innerText = formatRupiah(item.price);
       
