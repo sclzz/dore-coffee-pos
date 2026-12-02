@@ -201,6 +201,19 @@
         </div>
       </div>
 
+      <!-- Live Clock & Date (WIB) -->
+      <div class="hidden lg:flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl bg-slate-50 border border-border-subtle text-xs shrink-0">
+        <div class="flex items-center gap-1.5 text-slate-600 font-medium">
+          <span class="material-symbols-outlined text-[16px] text-primary">calendar_today</span>
+          <span id="header-live-date">-</span>
+        </div>
+        <span class="h-3.5 w-px bg-slate-300"></span>
+        <div class="flex items-center gap-1.5 font-headline font-bold text-primary tabular-nums">
+          <span class="material-symbols-outlined text-[16px]">schedule</span>
+          <span id="header-live-clock">--:--:-- WIB</span>
+        </div>
+      </div>
+
       <div class="flex items-center gap-4">
         <!-- Audio alert toggle -->
         <button onclick="testSound()" title="Coba Bunyi Notifikasi" class="text-xs text-text-muted hover:text-primary flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-lg">
@@ -5205,6 +5218,35 @@
         btn.innerHTML = '<span class="material-symbols-outlined text-[17px]">key</span><span>Ubah Password</span>';
       }
     }
+
+    // Live Header Clock & Date (WIB)
+    function updateHeaderClock() {
+      const dateEl = document.getElementById('header-live-date');
+      const clockEl = document.getElementById('header-live-clock');
+      if (!dateEl && !clockEl) return;
+      const now = new Date();
+      if (dateEl) {
+        dateEl.innerText = now.toLocaleDateString('id-ID', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          timeZone: 'Asia/Jakarta'
+        });
+      }
+      if (clockEl) {
+        const timeStr = now.toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+          timeZone: 'Asia/Jakarta'
+        }).replace(/\./g, ':');
+        clockEl.innerText = `${timeStr} WIB`;
+      }
+    }
+    updateHeaderClock();
+    setInterval(updateHeaderClock, 1000);
 
     // Startup
     initData();

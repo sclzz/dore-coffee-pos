@@ -1,6 +1,6 @@
 {
   "name": "dore-coffee-pos",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Sistem POS Coffee Shop & Table Self-Order DORE Coffee & Pastry untuk Tugas Kuliah",
   "main": "server.js",
   "scripts": {
