@@ -422,6 +422,10 @@
             <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
             <span>0 Habis</span>
           </button>
+          <button type="button" onclick="openAddMenuModal()" class="px-3.5 py-1.5 rounded-xl bg-primary hover:opacity-95 text-white font-headline font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer transition-opacity">
+            <span class="material-symbols-outlined text-[17px]">add</span>
+            <span>Tambah Menu</span>
+          </button>
         </div>
       </div>
 
@@ -2929,6 +2933,44 @@
       }
     }
 
+    // Add New Menu Modal (menggunakan modal yang sama dengan Edit Menu)
+    function openAddMenuModal() {
+      populateAdminMenuCategoryOptions();
+
+      editMenuSelectedPhotoDataUrl = null;
+      editMenuSelectedPhotoName = '';
+      const fileInput = document.getElementById('edit-menu-photo-file');
+      if (fileInput) fileInput.value = '';
+      document.getElementById('edit-menu-photo-file-info').classList.add('hidden');
+      document.getElementById('edit-menu-error').classList.add('hidden');
+
+      document.getElementById('edit-menu-id').value = '';
+      document.getElementById('edit-menu-modal-title').innerText = 'Tambah Menu Baru';
+      document.getElementById('edit-menu-modal-sub').innerText = 'Tambahkan produk baru ke daftar menu DORE Coffee & Pastry';
+      document.getElementById('edit-menu-name').value = '';
+      document.getElementById('edit-menu-desc').value = '';
+      document.getElementById('edit-menu-price').value = '';
+      document.getElementById('edit-menu-category').value = 'coffee';
+      document.getElementById('edit-menu-image-url').value = '';
+      document.getElementById('edit-menu-badge-input').value = '';
+      document.getElementById('edit-menu-stock').value = 25;
+      document.getElementById('edit-menu-low-threshold').value = 5;
+      document.getElementById('edit-menu-available').checked = true;
+
+      const saveBtn = document.getElementById('btn-save-edit-menu');
+      if (saveBtn) {
+        saveBtn.innerHTML = '<span class="material-symbols-outlined text-[17px]">add_circle</span><span>Tambah Menu</span>';
+      }
+
+      highlightEditBadgeChip('');
+      updateEditMenuPreview();
+
+      const modal = document.getElementById('edit-menu-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => document.getElementById('edit-menu-name')?.focus(), 50);
+    }
+
     // Edit Menu Modal
     function openEditMenuModal(productId) {
       populateAdminMenuCategoryOptions();
@@ -2954,6 +2996,11 @@
       document.getElementById('edit-menu-stock').value = prod.stock !== undefined ? prod.stock : 25;
       document.getElementById('edit-menu-low-threshold').value = prod.lowStockThreshold !== undefined ? prod.lowStockThreshold : 5;
       document.getElementById('edit-menu-available').checked = prod.isAvailable !== false;
+
+      const saveBtn = document.getElementById('btn-save-edit-menu');
+      if (saveBtn) {
+        saveBtn.innerHTML = '<span class="material-symbols-outlined text-[17px]">save</span><span>Simpan Perubahan</span>';
+      }
 
       highlightEditBadgeChip(prod.badge || '');
       updateEditMenuPreview();
@@ -3085,7 +3132,9 @@
       const errEl = document.getElementById('edit-menu-error');
       errEl.classList.add('hidden');
 
-      const productId = Number(document.getElementById('edit-menu-id').value);
+      const rawId = (document.getElementById('edit-menu-id').value || '').trim();
+      const isEdit = rawId !== '';
+      const productId = isEdit ? Number(rawId) : null;
       const name = document.getElementById('edit-menu-name').value.trim();
       const description = document.getElementById('edit-menu-desc').value.trim();
       const price = parseEditPriceValue();
@@ -3129,7 +3178,7 @@
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               dataUrl: editMenuSelectedPhotoDataUrl,
-              fileName: editMenuSelectedPhotoName || `menu-${productId}.jpg`
+              fileName: editMenuSelectedPhotoName || `menu-${productId || 'baru'}.jpg`
             })
           });
           const uploadData = await uploadRes.json();
@@ -3138,8 +3187,10 @@
         }
 
         const isDrink = !['snack', 'food', 'additional'].includes(category);
-        const res = await authFetch(`/api/products/${productId}`, {
-          method: 'PUT',
+        const endpoint = isEdit ? `/api/products/${productId}` : '/api/products';
+        const method = isEdit ? 'PUT' : 'POST';
+        const res = await authFetch(endpoint, {
+          method,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             name,
@@ -3154,24 +3205,33 @@
             isDrink
           })
         });
-        const updated = await res.json();
-        if (!res.ok) throw new Error(updated.error || 'Gagal menyimpan perubahan menu');
+        const saved = await res.json();
+        if (!res.ok) throw new Error(saved.error || 'Gagal menyimpan menu');
 
         if (menuData && Array.isArray(menuData.products)) {
-          const idx = menuData.products.findIndex(p => p.id === updated.id);
-          if (idx !== -1) menuData.products[idx] = updated;
+          if (isEdit) {
+            const idx = menuData.products.findIndex(p => p.id === saved.id);
+            if (idx !== -1) menuData.products[idx] = saved;
+          } else {
+            menuData.products.push(saved);
+          }
         }
 
         renderAdminMenu();
         renderPosCatalog();
         closeEditMenuModal();
-        showAdminToast(`Menu "${updated.name}" berhasil diperbarui!`, 'emerald');
+        showAdminToast(
+          isEdit ? `Menu "${saved.name}" berhasil diperbarui!` : `Menu baru "${saved.name}" berhasil ditambahkan!`,
+          'emerald'
+        );
       } catch (err) {
-        errEl.innerText = err.message || 'Gagal menyimpan perubahan menu';
+        errEl.innerText = err.message || 'Gagal menyimpan menu';
         errEl.classList.remove('hidden');
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span class="material-symbols-outlined text-[17px]">save</span><span>Simpan Perubahan</span>';
+        btn.innerHTML = isEdit
+          ? '<span class="material-symbols-outlined text-[17px]">save</span><span>Simpan Perubahan</span>'
+          : '<span class="material-symbols-outlined text-[17px]">add_circle</span><span>Tambah Menu</span>';
       }
     }
 
