@@ -839,6 +839,28 @@
       renderProducts();
     }
 
+    function getCustomerBadgeClass(badge) {
+      const b = String(badge || '').trim().toLowerCase();
+      if (!b) return '';
+      if (b === 'best seller') return 'bg-primary text-white';
+      if (b === 'new menu' || b === 'baru') return 'bg-emerald-600 text-white';
+      if (b === 'recommended' || b === 'favorit') return 'bg-indigo-600 text-white';
+      if (b === 'promo') return 'bg-rose-600 text-white';
+      return 'bg-primary text-white';
+    }
+
+    function isProductOrderable(p) {
+      if (!p) return false;
+      const stock = p.stock !== undefined && p.stock !== null ? Number(p.stock) : 25;
+      return p.isAvailable !== false && stock > 0;
+    }
+
+    function getCartQtyForProduct(productId) {
+      return cart
+        .filter(i => i.productId === productId)
+        .reduce((sum, i) => sum + Number(i.quantity || 0), 0);
+    }
+
     // Render Products
     function renderProducts() {
       const grid = document.getElementById('products-grid');
@@ -850,7 +872,8 @@
         return matchesCat && matchesSearch;
       });
 
-      document.getElementById('menu-count').innerText = `${filtered.length} Menu Tersedia`;
+      const orderableCount = filtered.filter(isProductOrderable).length;
+      document.getElementById('menu-count').innerText = `${orderableCount} Menu Tersedia`;
       
       const catObj = {
         all: 'Semua Menu',
@@ -875,14 +898,35 @@
         return;
       }
 
-      grid.innerHTML = filtered.map(p => `
-        <article onclick="openCustomizeModal(${p.id})" class="group flex flex-col justify-between bg-surface-card rounded-2xl overflow-hidden border border-border-subtle shadow-sm active:scale-[0.98] transition-transform cursor-pointer">
+      grid.innerHTML = filtered.map(p => {
+        const stock = p.stock !== undefined && p.stock !== null ? Number(p.stock) : 25;
+        const threshold = p.lowStockThreshold !== undefined && p.lowStockThreshold !== null ? Number(p.lowStockThreshold) : 5;
+        const orderable = isProductOrderable(p);
+        const isLow = orderable && stock <= threshold;
+        const unavailLabel = p.isAvailable === false ? 'Tidak Tersedia' : 'Habis';
+
+        return `
+        <article ${orderable ? `onclick="openCustomizeModal(${p.id})"` : ''} class="group flex flex-col justify-between bg-surface-card rounded-2xl overflow-hidden border border-border-subtle shadow-sm transition-transform ${
+          orderable ? 'active:scale-[0.98] cursor-pointer' : 'opacity-70 cursor-not-allowed'
+        }">
           <div class="relative w-full aspect-square overflow-hidden bg-slate-100">
-            <img src="${p.image}" alt="${p.name}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"/>
+            <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.src='/logo-dore.png?v=2'" class="w-full h-full object-cover ${orderable ? 'group-hover:scale-105 transition-transform duration-300' : 'grayscale-[40%]'}"/>
             ${p.badge ? `
-              <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-primary text-white font-headline font-bold text-[10px] shadow-sm">
+              <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full font-headline font-bold text-[10px] shadow-sm ${getCustomerBadgeClass(p.badge)}">
                 ${p.badge}
               </span>
+            ` : ''}
+            ${isLow ? `
+              <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-amber-50/95 text-amber-800 border border-amber-200 font-headline font-bold text-[9px] shadow-xs">
+                Sisa ${stock}
+              </span>
+            ` : ''}
+            ${!orderable ? `
+              <div class="absolute inset-0 bg-slate-900/45 flex items-center justify-center">
+                <span class="px-3 py-1 rounded-full bg-white/95 text-red-600 font-headline font-bold text-[11px] shadow-sm">
+                  ${unavailLabel}
+                </span>
+              </div>
             ` : ''}
           </div>
           <div class="p-3 flex flex-col flex-1 justify-between">
@@ -892,14 +936,21 @@
               <p class="text-[11px] text-text-muted line-clamp-2 mt-0.5 leading-snug">${p.description || ''}</p>
             </div>
             <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100">
-              <span class="font-headline font-bold text-primary text-sm">${formatRupiah(p.price)}</span>
-              <button type="button" aria-label="Pilih ${p.name}" class="w-8 h-8 rounded-full bg-accent-light text-primary flex items-center justify-center font-bold hover:bg-primary hover:text-white transition-colors">
-                <span class="material-symbols-outlined text-[18px]">add</span>
-              </button>
+              <span class="font-headline font-bold ${orderable ? 'text-primary' : 'text-slate-400'} text-sm">${formatRupiah(p.price)}</span>
+              ${orderable ? `
+                <button type="button" aria-label="Pilih ${p.name}" class="w-8 h-8 rounded-full bg-accent-light text-primary flex items-center justify-center font-bold hover:bg-primary hover:text-white transition-colors">
+                  <span class="material-symbols-outlined text-[18px]">add</span>
+                </button>
+              ` : `
+                <span class="px-2 py-1 rounded-full bg-slate-100 text-slate-500 font-headline font-bold text-[10px]">
+                  ${unavailLabel}
+                </span>
+              `}
             </div>
           </div>
         </article>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function handleSearch(val) {
@@ -951,7 +1002,14 @@
 
     function openCustomizeModal(productId) {
       const item = allProducts.find(p => p.id === productId);
-      if (!item) return;
+      if (!item || !isProductOrderable(item)) return;
+
+      const stock = item.stock !== undefined && item.stock !== null ? Number(item.stock) : 25;
+      const alreadyInCart = getCartQtyForProduct(item.id);
+      if (alreadyInCart >= stock) {
+        alert(`Stok "${item.name}" tersisa ${stock} dan sudah semua ada di keranjangmu.`);
+        return;
+      }
 
       currentCustomizingItem = item;
       selectedTemp = 'Ice';
@@ -1071,7 +1129,12 @@
     }
 
     function changeModalQty(delta) {
-      currentQty = Math.max(1, currentQty + delta);
+      if (!currentCustomizingItem) return;
+      const stock = currentCustomizingItem.stock !== undefined && currentCustomizingItem.stock !== null
+        ? Number(currentCustomizingItem.stock)
+        : 99;
+      const remaining = Math.max(1, stock - getCartQtyForProduct(currentCustomizingItem.id));
+      currentQty = Math.min(remaining, Math.max(1, currentQty + delta));
       document.getElementById('modal-qty').innerText = currentQty;
       calcModalTotal();
     }
@@ -1118,7 +1181,15 @@
     }
 
     function confirmAddToCart() {
-      if (!currentCustomizingItem) return;
+      if (!currentCustomizingItem || !isProductOrderable(currentCustomizingItem)) return;
+
+      const stock = currentCustomizingItem.stock !== undefined && currentCustomizingItem.stock !== null
+        ? Number(currentCustomizingItem.stock)
+        : 99;
+      if (getCartQtyForProduct(currentCustomizingItem.id) + currentQty > stock) {
+        alert(`Maaf, stok "${currentCustomizingItem.name}" hanya tersisa ${stock}.`);
+        return;
+      }
 
       const notes = document.getElementById('modal-item-notes').value.trim();
       const isDrink = isDrinkProduct(currentCustomizingItem);
@@ -1281,6 +1352,16 @@
 
     function changeCartQty(idx, delta) {
       if (!cart[idx]) return;
+      if (delta > 0) {
+        const prod = allProducts.find(p => p.id === cart[idx].productId);
+        if (prod && prod.stock !== undefined && prod.stock !== null) {
+          const stock = Number(prod.stock);
+          if (getCartQtyForProduct(prod.id) + delta > stock) {
+            alert(`Stok "${prod.name}" hanya tersisa ${stock}.`);
+            return;
+          }
+        }
+      }
       cart[idx].quantity += delta;
       if (cart[idx].quantity <= 0) {
         cart.splice(idx, 1);
@@ -1491,6 +1572,7 @@
       } catch (err) {
         alert('Gagal memproses pembayaran: ' + err.message);
         closeQrisModal();
+        loadMenu();
       }
     }
 
@@ -1532,6 +1614,7 @@
         alert('Gagal mengirim pesanan: ' + err.message);
         btn.disabled = false;
         selectPaymentMethod('cash');
+        loadMenu();
       }
     }
 

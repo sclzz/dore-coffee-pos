@@ -26,21 +26,30 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 });
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '8mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Helper mappers (snake_case DB <-> camelCase API)
 function mapProduct(p) {
+  const stock = p.stock !== undefined && p.stock !== null ? Number(p.stock) : 0;
+  const lowStockThreshold =
+    p.low_stock_threshold !== undefined && p.low_stock_threshold !== null
+      ? Number(p.low_stock_threshold)
+      : 5;
+  const isAvailable = p.is_available !== false;
   return {
     id: p.id,
     category: p.category,
     name: p.name,
-    price: p.price,
+    price: Number(p.price || 0),
     description: p.description || '',
     badge: p.badge || '',
     isDrink: Boolean(p.is_drink),
     image: p.image || '',
-    isAvailable: p.is_available !== false,
+    isAvailable,
+    stock,
+    lowStockThreshold,
+    isOrderable: isAvailable && stock > 0,
   };
 }
 
@@ -128,7 +137,7 @@ app.get('/api/menu', async (req, res) => {
     const [settingsRes, catRes, prodRes, addonRes] = await Promise.all([
       supabase.from('store_settings').select('*').eq('id', 'default').maybeSingle(),
       supabase.from('categories').select('*').order('sort_order', { ascending: true }),
-      supabase.from('products').select('*').eq('is_available', true).order('id', { ascending: true }),
+      supabase.from('products').select('*').order('id', { ascending: true }),
       supabase.from('addons').select('*'),
     ]);
 
@@ -262,16 +271,22 @@ app.post('/api/orders', async (req, res) => {
     const timeString = `${hours}:${minutes} WIB`;
 
     let subtotal = 0;
+    const requestedQtyById = {};
     const processedItems = items.map((item) => {
+      const qty = Math.max(1, parseInt(item.quantity, 10) || 1);
       const itemSubtotal =
-        (item.price || 0) * (item.quantity || 1) +
-        (item.addonsTotal || 0) * (item.quantity || 1);
+        (item.price || 0) * qty +
+        (item.addonsTotal || 0) * qty;
       subtotal += itemSubtotal;
+      if (item.productId != null && /^\d+$/.test(String(item.productId))) {
+        const pid = String(item.productId);
+        requestedQtyById[pid] = (requestedQtyById[pid] || 0) + qty;
+      }
       return {
         productId: item.productId,
         name: item.name,
         price: item.price,
-        quantity: item.quantity || 1,
+        quantity: qty,
         temperature: item.temperature || '-',
         sugar: item.sugar || '-',
         addons: item.addons || [],
@@ -279,6 +294,34 @@ app.post('/api/orders', async (req, res) => {
         subtotal: itemSubtotal,
       };
     });
+
+    // Validasi ketersediaan & kecukupan stok produk sebelum membuat pesanan
+    const productIdsToCheck = Object.keys(requestedQtyById).map((id) => Number(id));
+    if (productIdsToCheck.length > 0) {
+      const { data: dbProducts, error: stockCheckErr } = await supabase
+        .from('products')
+        .select('id, name, stock, is_available')
+        .in('id', productIdsToCheck);
+
+      if (stockCheckErr) throw stockCheckErr;
+      const prodById = Object.fromEntries((dbProducts || []).map((p) => [String(p.id), p]));
+
+      for (const [pid, reqQty] of Object.entries(requestedQtyById)) {
+        const prod = prodById[pid];
+        if (!prod) continue;
+        const currentStock = Number(prod.stock ?? 0);
+        if (prod.is_available === false || currentStock <= 0) {
+          return res.status(400).json({
+            error: `Menu "${prod.name}" sedang habis atau tidak tersedia.`,
+          });
+        }
+        if (reqQty > currentStock) {
+          return res.status(400).json({
+            error: `Stok "${prod.name}" tidak mencukupi (tersisa ${currentStock}, diminta ${reqQty}).`,
+          });
+        }
+      }
+    }
 
     const tax = Math.round(subtotal * 0.1);
     const total = subtotal + tax;
@@ -300,6 +343,7 @@ app.post('/api/orders', async (req, res) => {
       status: 'pending',
       payment_status: paymentStatus,
       payment_method: paymentMethod || 'Cash',
+      stock_deducted: false,
       time_string: timeString,
       created_at: now.toISOString(),
     };
@@ -309,6 +353,18 @@ app.post('/api/orders', async (req, res) => {
       .insert(insertRow);
 
     if (error) throw error;
+
+    // Jika langsung terbayar (mis. QRIS Instan), kurangi stok secara atomik & idempoten
+    if (paymentStatus === 'paid') {
+      const { data: deductRes, error: deductErr } = await supabase.rpc('deduct_order_stock', {
+        p_order_id: orderId,
+      });
+      if (deductErr) {
+        console.error('deduct_order_stock error on POST /api/orders:', deductErr);
+      } else if (deductRes?.deducted) {
+        broadcastEvent('menu_updated', { reason: 'order_paid', orderId });
+      }
+    }
 
     if (table && tableNumber !== '00') {
       await supabase
@@ -397,6 +453,16 @@ app.post('/api/orders/:id/pay', requireAdmin, async (req, res) => {
 
     if (error) throw error;
 
+    // Kurangi stok secara atomik & idempoten (dijamin tidak berkurang 2x meski dipanggil ulang)
+    const { data: deductRes, error: deductErr } = await req.db.rpc('deduct_order_stock', {
+      p_order_id: req.params.id,
+    });
+    if (deductErr) {
+      console.error('deduct_order_stock error on /pay:', deductErr);
+    } else if (deductRes?.deducted) {
+      broadcastEvent('menu_updated', { reason: 'order_paid', orderId: req.params.id });
+    }
+
     const mapped = mapOrder(updated);
     broadcastEvent('order_paid', mapped);
     res.json(mapped);
@@ -406,47 +472,226 @@ app.post('/api/orders/:id/pay', requireAdmin, async (req, res) => {
   }
 });
 
+// Upload Product Image to Supabase Storage (Admin only)
+app.post('/api/products/upload-image', requireAdmin, async (req, res) => {
+  try {
+    const { dataUrl, fileName } = req.body || {};
+    if (!dataUrl || typeof dataUrl !== 'string') {
+      return res.status(400).json({ error: 'File gambar tidak ditemukan' });
+    }
+
+    const match = dataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp|gif));base64,(.+)$/i);
+    if (!match) {
+      return res.status(400).json({ error: 'Format gambar harus JPG, PNG, WEBP, atau GIF' });
+    }
+
+    const mimeType = match[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : match[1].toLowerCase();
+    const buffer = Buffer.from(match[2], 'base64');
+    if (buffer.length > 5 * 1024 * 1024) {
+      return res.status(400).json({ error: 'Ukuran gambar maksimal 5 MB' });
+    }
+
+    const extMap = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
+    const ext = extMap[mimeType] || 'jpg';
+    const safeBase = String(fileName || 'menu')
+      .replace(/\.[^/.]+$/, '')
+      .replace(/[^a-zA-Z0-9_-]/g, '-')
+      .slice(0, 40) || 'menu';
+    const storagePath = `products/${Date.now()}-${safeBase}-${crypto.randomBytes(3).toString('hex')}.${ext}`;
+
+    const { error: uploadErr } = await req.db.storage
+      .from('menu-images')
+      .upload(storagePath, buffer, {
+        contentType: mimeType,
+        upsert: true,
+      });
+
+    if (uploadErr) throw uploadErr;
+
+    const { data: pubData } = req.db.storage.from('menu-images').getPublicUrl(storagePath);
+    res.json({ url: pubData.publicUrl, path: storagePath });
+  } catch (err) {
+    console.error('POST /api/products/upload-image error:', err);
+    res.status(500).json({ error: 'Gagal mengunggah foto produk: ' + (err.message || 'error') });
+  }
+});
+
+// Helper validasi input produk
+function validateProductPayload(body, isUpdate = false) {
+  const name = String(body.name || '').trim();
+  const category = String(body.category || '').trim();
+  const price = Number(body.price);
+  const stock = body.stock !== undefined && body.stock !== '' ? Number(body.stock) : (isUpdate ? undefined : 25);
+  const lowStockThreshold =
+    body.lowStockThreshold !== undefined && body.lowStockThreshold !== ''
+      ? Number(body.lowStockThreshold)
+      : (isUpdate ? undefined : 5);
+
+  if (!name) return { error: 'Nama menu wajib diisi' };
+  if (!category) return { error: 'Kategori menu wajib dipilih' };
+  if (!Number.isFinite(price) || price < 0 || !Number.isInteger(price)) {
+    return { error: 'Harga jual harus berupa angka bulat valid (minimal 0)' };
+  }
+  if (stock !== undefined && (!Number.isFinite(stock) || stock < 0 || !Number.isInteger(stock))) {
+    return { error: 'Jumlah stok harus berupa angka bulat minimal 0' };
+  }
+  if (
+    lowStockThreshold !== undefined &&
+    (!Number.isFinite(lowStockThreshold) || lowStockThreshold < 0 || !Number.isInteger(lowStockThreshold))
+  ) {
+    return { error: 'Batas stok menipis harus berupa angka bulat minimal 0' };
+  }
+
+  const updateObj = {
+    name,
+    category,
+    price,
+    description: String(body.description || '').trim(),
+    badge: String(body.badge || '').trim(),
+    image: String(body.image || '').trim(),
+  };
+
+  if (body.isDrink !== undefined) updateObj.is_drink = Boolean(body.isDrink);
+  if (body.isAvailable !== undefined) updateObj.is_available = Boolean(body.isAvailable);
+  if (stock !== undefined) updateObj.stock = stock;
+  if (lowStockThreshold !== undefined) updateObj.low_stock_threshold = lowStockThreshold;
+
+  return { data: updateObj };
+}
+
 // Product Management (Admin only)
+app.put('/api/products/:id', requireAdmin, async (req, res) => {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isInteger(productId) || productId <= 0) {
+      return res.status(400).json({ error: 'ID produk tidak valid' });
+    }
+
+    const validated = validateProductPayload(req.body || {}, true);
+    if (validated.error) return res.status(400).json({ error: validated.error });
+
+    const { data, error } = await req.db
+      .from('products')
+      .update(validated.data)
+      .eq('id', productId)
+      .select()
+      .maybeSingle();
+
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Produk tidak ditemukan' });
+
+    const mapped = mapProduct(data);
+    broadcastEvent('menu_updated', { reason: 'product_edited', productId: mapped.id });
+    res.json(mapped);
+  } catch (err) {
+    console.error('PUT /api/products/:id error:', err);
+    res.status(500).json({ error: 'Gagal memperbarui menu' });
+  }
+});
+
+// Quick Stock Update (Admin only) — supports exact { stock } or relative { delta }
+app.patch('/api/products/:id/stock', requireAdmin, async (req, res) => {
+  try {
+    const productId = Number(req.params.id);
+    if (!Number.isInteger(productId) || productId <= 0) {
+      return res.status(400).json({ error: 'ID produk tidak valid' });
+    }
+
+    const { data: existing, error: fetchErr } = await req.db
+      .from('products')
+      .select('*')
+      .eq('id', productId)
+      .maybeSingle();
+
+    if (fetchErr) throw fetchErr;
+    if (!existing) return res.status(404).json({ error: 'Produk tidak ditemukan' });
+
+    const { stock, delta, lowStockThreshold, isAvailable } = req.body || {};
+    let nextStock = Number(existing.stock ?? 0);
+
+    if (stock !== undefined && stock !== null && stock !== '') {
+      const parsed = Number(stock);
+      if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < 0) {
+        return res.status(400).json({ error: 'Jumlah stok tidak boleh negatif dan harus angka bulat' });
+      }
+      nextStock = parsed;
+    } else if (delta !== undefined && delta !== null && delta !== '') {
+      const parsedDelta = Number(delta);
+      if (!Number.isFinite(parsedDelta) || !Number.isInteger(parsedDelta)) {
+        return res.status(400).json({ error: 'Perubahan stok (delta) harus berupa angka bulat' });
+      }
+      nextStock = Math.max(0, nextStock + parsedDelta);
+    }
+
+    const patchObj = { stock: nextStock };
+    if (lowStockThreshold !== undefined && lowStockThreshold !== '') {
+      const parsedThr = Number(lowStockThreshold);
+      if (!Number.isFinite(parsedThr) || !Number.isInteger(parsedThr) || parsedThr < 0) {
+        return res.status(400).json({ error: 'Batas stok menipis harus angka bulat >= 0' });
+      }
+      patchObj.low_stock_threshold = parsedThr;
+    }
+    if (isAvailable !== undefined) {
+      patchObj.is_available = Boolean(isAvailable);
+    }
+
+    const { data: updated, error: updateErr } = await req.db
+      .from('products')
+      .update(patchObj)
+      .eq('id', productId)
+      .select()
+      .single();
+
+    if (updateErr) throw updateErr;
+
+    const mapped = mapProduct(updated);
+    broadcastEvent('menu_updated', { reason: 'stock_updated', productId: mapped.id, stock: mapped.stock });
+    res.json(mapped);
+  } catch (err) {
+    console.error('PATCH /api/products/:id/stock error:', err);
+    res.status(500).json({ error: 'Gagal memperbarui stok menu' });
+  }
+});
+
 app.post('/api/products', requireAdmin, async (req, res) => {
   try {
-    const { id, name, category, price, description, badge, isDrink, image } = req.body;
+    const { id } = req.body || {};
+    const validated = validateProductPayload(req.body || {}, Boolean(id));
+    if (validated.error) return res.status(400).json({ error: validated.error });
 
     if (id) {
       const { data, error } = await req.db
         .from('products')
-        .update({
-          name,
-          category,
-          price: Number(price),
-          description: description || '',
-          badge: badge || '',
-          is_drink: Boolean(isDrink),
-          image: image || '',
-        })
+        .update(validated.data)
         .eq('id', Number(id))
         .select()
         .single();
 
       if (error) throw error;
-      return res.json(mapProduct(data));
+      const mapped = mapProduct(data);
+      broadcastEvent('menu_updated', { reason: 'product_edited', productId: mapped.id });
+      return res.json(mapped);
     }
+
+    const insertObj = {
+      ...validated.data,
+      is_drink: req.body.isDrink !== undefined ? Boolean(req.body.isDrink) : !['snack', 'food', 'additional'].includes(validated.data.category),
+      is_available: req.body.isAvailable !== undefined ? Boolean(req.body.isAvailable) : true,
+      stock: validated.data.stock !== undefined ? validated.data.stock : 25,
+      low_stock_threshold: validated.data.low_stock_threshold !== undefined ? validated.data.low_stock_threshold : 5,
+      image: validated.data.image || 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=400',
+    };
 
     const { data, error } = await req.db
       .from('products')
-      .insert({
-        name,
-        category,
-        price: Number(price),
-        description: description || '',
-        badge: badge || '',
-        is_drink: Boolean(isDrink),
-        image: image || 'https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=400',
-      })
+      .insert(insertObj)
       .select()
       .single();
 
     if (error) throw error;
-    res.status(201).json(mapProduct(data));
+    const mapped = mapProduct(data);
+    broadcastEvent('menu_updated', { reason: 'product_created', productId: mapped.id });
+    res.status(201).json(mapped);
   } catch (err) {
     console.error('POST /api/products error:', err);
     res.status(500).json({ error: 'Gagal menyimpan produk' });
@@ -503,6 +748,311 @@ app.get('/api/reports/daily', requireAdmin, async (req, res) => {
   } catch (err) {
     console.error('GET /api/reports/daily error:', err);
     res.status(500).json({ error: 'Gagal memuat laporan' });
+  }
+});
+
+// Helper tanggal & jam WIB (UTC+7) untuk analitik laporan penjualan
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+const ID_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const ID_DAYS_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+function toWibDateKey(dateInput) {
+  const dt = new Date(dateInput);
+  if (Number.isNaN(dt.getTime())) return null;
+  const wib = new Date(dt.getTime() + WIB_OFFSET_MS);
+  const y = wib.getUTCFullYear();
+  const m = String(wib.getUTCMonth() + 1).padStart(2, '0');
+  const d = String(wib.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function toWibHour(dateInput) {
+  const dt = new Date(dateInput);
+  if (Number.isNaN(dt.getTime())) return null;
+  const wib = new Date(dt.getTime() + WIB_OFFSET_MS);
+  return wib.getUTCHours();
+}
+
+function parseDateKeySafe(key) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(key || ''))) return null;
+  const [y, m, d] = key.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (
+    dt.getUTCFullYear() !== y ||
+    dt.getUTCMonth() !== m - 1 ||
+    dt.getUTCDate() !== d
+  ) {
+    return null;
+  }
+  return key;
+}
+
+function shiftDateKey(dateKey, deltaDays) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
+  const ny = dt.getUTCFullYear();
+  const nm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const nd = String(dt.getUTCDate()).padStart(2, '0');
+  return `${ny}-${nm}-${nd}`;
+}
+
+function formatDateKeyLabel(dateKey) {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return {
+    shortLabel: `${d} ${ID_MONTHS_SHORT[m - 1]}`,
+    fullLabel: `${ID_DAYS_SHORT[dt.getUTCDay()]}, ${d} ${ID_MONTHS_SHORT[m - 1]} ${y}`,
+  };
+}
+
+// Sales Analytics API (Admin only, real database data filtered by WIB period)
+app.get('/api/reports/analytics', requireAdmin, async (req, res) => {
+  try {
+    const todayKey = toWibDateKey(new Date());
+    const rawPeriod = String(req.query.period || '7d').toLowerCase();
+    let periodType = ['today', '7d', '30d', 'custom'].includes(rawPeriod) ? rawPeriod : '7d';
+
+    let startKey = todayKey;
+    let endKey = todayKey;
+
+    if (periodType === 'today') {
+      startKey = todayKey;
+      endKey = todayKey;
+    } else if (periodType === '7d') {
+      startKey = shiftDateKey(todayKey, -6);
+      endKey = todayKey;
+    } else if (periodType === '30d') {
+      startKey = shiftDateKey(todayKey, -29);
+      endKey = todayKey;
+    } else if (periodType === 'custom') {
+      const parsedStart = parseDateKeySafe(req.query.startDate);
+      const parsedEnd = parseDateKeySafe(req.query.endDate);
+      if (!parsedStart || !parsedEnd) {
+        return res.status(400).json({ error: 'Format tanggal custom tidak valid (YYYY-MM-DD)' });
+      }
+      startKey = parsedStart <= parsedEnd ? parsedStart : parsedEnd;
+      endKey = parsedStart <= parsedEnd ? parsedEnd : parsedStart;
+    }
+
+    // Build continuous date keys list (cap max 366 days for safety)
+    const dateKeys = [];
+    let cursor = startKey;
+    while (cursor <= endKey && dateKeys.length < 366) {
+      dateKeys.push(cursor);
+      cursor = shiftDateKey(cursor, 1);
+    }
+    if (dateKeys.length > 0) {
+      endKey = dateKeys[dateKeys.length - 1];
+    }
+
+    const startUtcIso = new Date(`${startKey}T00:00:00.000+07:00`).toISOString();
+    const endUtcIso = new Date(`${endKey}T23:59:59.999+07:00`).toISOString();
+
+    const [ordersRes, productsRes, categoriesRes] = await Promise.all([
+      req.db
+        .from('orders')
+        .select('*')
+        .gte('created_at', startUtcIso)
+        .lte('created_at', endUtcIso)
+        .order('created_at', { ascending: true }),
+      req.db.from('products').select('id, name, category'),
+      req.db.from('categories').select('id, name, sort_order').order('sort_order', { ascending: true }),
+    ]);
+
+    if (ordersRes.error) throw ordersRes.error;
+    if (productsRes.error) throw productsRes.error;
+    if (categoriesRes.error) throw categoriesRes.error;
+
+    const ordersList = ordersRes.data || [];
+    const productsList = productsRes.data || [];
+    const categoriesList = categoriesRes.data || [];
+
+    // Map kategori & produk dari database
+    const categoryNameById = {};
+    categoriesList.forEach((c) => {
+      if (c.id && c.id !== 'all') {
+        categoryNameById[c.id] = c.name || c.id;
+      }
+    });
+
+    const productCatById = {};
+    const productCatByName = {};
+    productsList.forEach((p) => {
+      if (p.id != null) productCatById[String(p.id)] = p.category || 'lainnya';
+      if (p.name) productCatByName[String(p.name).trim().toLowerCase()] = p.category || 'lainnya';
+    });
+
+    // Summary stats (pendapatan hanya dari transaksi yang sudah dibayar)
+    const totalOrders = ordersList.length;
+    const paidOrders = ordersList.filter((o) => o.payment_status === 'paid');
+    const paidCount = paidOrders.length;
+    const unpaidCount = totalOrders - paidCount;
+    const totalRevenue = paidOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+    const pendingCount = ordersList.filter((o) => o.status === 'pending').length;
+    const processingCount = ordersList.filter((o) => o.status === 'processing').length;
+    const avgOrderValue = paidCount > 0 ? Math.round(totalRevenue / paidCount) : 0;
+
+    // Daily trend buckets (continuous calendar range)
+    const dailyMap = {};
+    dateKeys.forEach((key) => {
+      const labels = formatDateKeyLabel(key);
+      dailyMap[key] = {
+        date: key,
+        label: labels.shortLabel,
+        fullDate: labels.fullLabel,
+        revenue: 0,
+        transactions: 0,
+        paidTransactions: 0,
+      };
+    });
+
+    // Hourly trend buckets (00..23 WIB)
+    const hourlyTrend = Array.from({ length: 24 }, (_, hour) => ({
+      hour,
+      label: `${String(hour).padStart(2, '0')}:00`,
+      transactions: 0,
+      paidTransactions: 0,
+      revenue: 0,
+    }));
+
+    ordersList.forEach((o) => {
+      const isPaid = o.payment_status === 'paid';
+      const orderTotal = Number(o.total || 0);
+      const dKey = toWibDateKey(o.created_at);
+      const hr = toWibHour(o.created_at);
+
+      if (dKey && dailyMap[dKey]) {
+        dailyMap[dKey].transactions += 1;
+        if (isPaid) {
+          dailyMap[dKey].paidTransactions += 1;
+          dailyMap[dKey].revenue += orderTotal;
+        }
+      }
+
+      if (hr !== null && hourlyTrend[hr]) {
+        hourlyTrend[hr].transactions += 1;
+        if (isPaid) {
+          hourlyTrend[hr].paidTransactions += 1;
+          hourlyTrend[hr].revenue += orderTotal;
+        }
+      }
+    });
+
+    const dailyTrend = dateKeys.map((k) => dailyMap[k]);
+
+    // Peak hour analysis (berdasarkan jumlah transaksi terbanyak, tie-break pendapatan)
+    let peakHour = null;
+    hourlyTrend.forEach((h) => {
+      if (h.transactions <= 0) return;
+      if (
+        !peakHour ||
+        h.transactions > peakHour.transactions ||
+        (h.transactions === peakHour.transactions && h.revenue > peakHour.revenue)
+      ) {
+        peakHour = {
+          hour: h.hour,
+          label: `${String(h.hour).padStart(2, '0')}:00 - ${String((h.hour + 1) % 24).padStart(2, '0')}:00 WIB`,
+          shortLabel: h.label,
+          transactions: h.transactions,
+          revenue: h.revenue,
+        };
+      }
+    });
+
+    // Category breakdown & Top Menus (hanya dari transaksi yang sudah dibayar)
+    const catMap = {};
+    const menuMap = {};
+    let totalItemRevenue = 0;
+
+    paidOrders.forEach((o) => {
+      (o.items || []).forEach((item) => {
+        const qty = Number(item.quantity || 1);
+        const itemRevenue =
+          item.subtotal !== undefined && item.subtotal !== null
+            ? Number(item.subtotal)
+            : Number(item.price || 0) * qty;
+        const itemName = String(item.name || 'Menu Lainnya').trim();
+        const itemNameLower = itemName.toLowerCase();
+
+        const catId =
+          (item.productId != null && productCatById[String(item.productId)]) ||
+          productCatByName[itemNameLower] ||
+          'lainnya';
+        const catName =
+          categoryNameById[catId] ||
+          (catId === 'lainnya' ? 'Lainnya' : catId.charAt(0).toUpperCase() + catId.slice(1));
+
+        if (!catMap[catId]) {
+          catMap[catId] = { categoryId: catId, categoryName: catName, qty: 0, revenue: 0 };
+        }
+        catMap[catId].qty += qty;
+        catMap[catId].revenue += itemRevenue;
+        totalItemRevenue += itemRevenue;
+
+        if (!menuMap[itemName]) {
+          menuMap[itemName] = { name: itemName, categoryName: catName, qty: 0, revenue: 0 };
+        }
+        menuMap[itemName].qty += qty;
+        menuMap[itemName].revenue += itemRevenue;
+      });
+    });
+
+    const categoryBreakdown = Object.values(catMap)
+      .sort((a, b) => b.revenue - a.revenue)
+      .map((c) => ({
+        ...c,
+        percentage:
+          totalItemRevenue > 0
+            ? Number(((c.revenue / totalItemRevenue) * 100).toFixed(1))
+            : 0,
+      }));
+
+    const menuEntries = Object.values(menuMap);
+    const topMenusByQty = [...menuEntries]
+      .sort((a, b) => b.qty - a.qty || b.revenue - a.revenue)
+      .slice(0, 5);
+    const topMenusByRevenue = [...menuEntries]
+      .sort((a, b) => b.revenue - a.revenue || b.qty - a.qty)
+      .slice(0, 5);
+
+    const periodLabels = {
+      today: `Hari Ini (${formatDateKeyLabel(todayKey).fullLabel})`,
+      '7d': `7 Hari Terakhir (${formatDateKeyLabel(startKey).shortLabel} – ${formatDateKeyLabel(endKey).shortLabel})`,
+      '30d': `30 Hari Terakhir (${formatDateKeyLabel(startKey).shortLabel} – ${formatDateKeyLabel(endKey).shortLabel})`,
+      custom:
+        startKey === endKey
+          ? formatDateKeyLabel(startKey).fullLabel
+          : `${formatDateKeyLabel(startKey).shortLabel} – ${formatDateKeyLabel(endKey).shortLabel}`,
+    };
+
+    res.json({
+      period: {
+        type: periodType,
+        startDate: startKey,
+        endDate: endKey,
+        label: periodLabels[periodType],
+        totalDays: dateKeys.length,
+      },
+      summary: {
+        totalRevenue,
+        totalOrders,
+        paidCount,
+        unpaidCount,
+        pendingCount,
+        processingCount,
+        avgOrderValue,
+      },
+      dailyTrend,
+      hourlyTrend,
+      peakHour,
+      categoryBreakdown,
+      topMenusByQty,
+      topMenusByRevenue,
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('GET /api/reports/analytics error:', err);
+    res.status(500).json({ error: 'Gagal memuat analitik laporan penjualan' });
   }
 });
 
