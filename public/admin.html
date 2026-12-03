@@ -87,12 +87,18 @@
       body:not(.printing-receipt) #view-menu,
       body:not(.printing-receipt) #view-reports,
       body:not(.printing-receipt) #view-history,
+      body:not(.printing-receipt) #view-accounts,
+      body:not(.printing-receipt) #view-activity,
       body:not(.printing-receipt) #payment-modal,
       body:not(.printing-receipt) #table-history-modal,
       body:not(.printing-receipt) #edit-menu-modal,
       body:not(.printing-receipt) #quick-stock-modal,
       body:not(.printing-receipt) #manage-categories-modal,
       body:not(.printing-receipt) #profile-settings-modal,
+      body:not(.printing-receipt) #create-account-modal,
+      body:not(.printing-receipt) #reset-password-modal,
+      body:not(.printing-receipt) #account-detail-modal,
+      body:not(.printing-receipt) #activity-detail-modal,
       body:not(.printing-receipt) #printable-receipt,
       body:not(.printing-receipt) #admin-toast-container {
         display: none !important;
@@ -141,14 +147,27 @@
             <span class="material-symbols-outlined text-[20px]">restaurant_menu</span>
             <span>Manajemen Menu</span>
           </button>
-          <button onclick="switchTab('reports')" id="tab-btn-reports" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
+          <button onclick="switchTab('reports')" id="tab-btn-reports" class="hidden w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
             <span class="material-symbols-outlined text-[20px]">monitoring</span>
             <span>Laporan Penjualan</span>
           </button>
-          <button onclick="switchTab('history')" id="tab-btn-history" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
+          <button onclick="switchTab('history')" id="tab-btn-history" class="hidden w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
             <span class="material-symbols-outlined text-[20px]">receipt_long</span>
             <span>Riwayat Penjualan</span>
           </button>
+
+          <!-- Owner & Admin Only Navigation -->
+          <div id="owner-admin-nav-group" class="hidden pt-2 mt-2 border-t border-border-subtle space-y-1">
+            <span class="px-3.5 py-1 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Administrasi</span>
+            <button onclick="switchTab('accounts')" id="tab-btn-accounts" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
+              <span class="material-symbols-outlined text-[20px]">group</span>
+              <span>Kelola Akun</span>
+            </button>
+            <button onclick="switchTab('activity')" id="tab-btn-activity" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
+              <span class="material-symbols-outlined text-[20px]">manage_history</span>
+              <span>Riwayat Aktivitas</span>
+            </button>
+          </div>
         </nav>
       </div>
 
@@ -266,7 +285,8 @@
             <!-- Order cards injected by JS -->
           </div>
 
-          <!-- Pemisah Visual antara Antrean Aktif & Riwayat Penjualan -->
+          <!-- Pemisah Visual antara Antrean Aktif & Riwayat Penjualan (Khusus Owner & Admin) -->
+          <div id="pos-daily-sales-history-wrap" class="hidden space-y-4">
           <div class="flex items-center gap-3 pt-4 pb-1">
             <div class="h-px flex-1 border-t border-dashed border-slate-300"></div>
             <span class="text-[10px] font-headline font-bold uppercase tracking-widest text-slate-400">Riwayat Selesai</span>
@@ -319,6 +339,7 @@
             <div id="today-completed-orders-container" class="p-3 space-y-2.5 max-h-[420px] overflow-y-auto bg-bg-canvas/50">
               <!-- Completed orders injected by JS -->
             </div>
+          </div>
           </div>
         </div>
 
@@ -754,6 +775,255 @@
       <!-- Grouped Daily Sales History Container -->
       <div id="sales-history-list" class="space-y-4">
         <!-- Injected by JS -->
+      </div>
+    </div>
+
+    <!-- TAB 6: KELOLA AKUN KARYAWAN (Owner & Admin Only) -->
+    <div id="view-accounts" class="p-6 flex-1 hidden flex-col gap-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-headline font-bold text-xl text-on-surface">Kelola Akun Karyawan</h2>
+          <p class="text-xs text-text-muted mt-0.5">Kelola akun Owner, Admin, dan Kasir serta pantau riwayat aktivitas per karyawan.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="acc-stat-total" class="px-3 py-1 rounded-full bg-blue-50 text-primary text-xs font-bold">0 Akun</span>
+          <span id="acc-stat-active" class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">0 Aktif</span>
+          <span id="acc-stat-inactive" class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">0 Nonaktif</span>
+          <button type="button" onclick="loadAccountsTab()" title="Muat Ulang" class="h-9 px-3 rounded-xl bg-white border border-border-subtle hover:border-primary hover:text-primary text-slate-600 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+          </button>
+          <button type="button" onclick="openAccountFormModal(null)" class="h-9 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white font-headline font-bold text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[17px]">person_add</span>
+            <span>Tambah Akun</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="bg-surface-card p-3.5 rounded-2xl border border-border-subtle shadow-sm flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <span class="material-symbols-outlined text-[18px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">search</span>
+          <input type="text" id="acc-search-input" oninput="renderAccountsTable()" placeholder="Cari nama atau email karyawan..." class="w-full h-9 pl-9 pr-3 rounded-xl border border-border-subtle bg-slate-50 focus:bg-white focus:border-primary focus:outline-none text-xs text-slate-800"/>
+        </div>
+        <select id="acc-filter-role" onchange="renderAccountsTable()" class="h-9 px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+          <option value="all">Semua Role</option>
+          <option value="owner">Owner</option>
+          <option value="admin">Admin</option>
+          <option value="kasir">Kasir</option>
+        </select>
+        <select id="acc-filter-status" onchange="renderAccountsTable()" class="h-9 px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+          <option value="all">Semua Status</option>
+          <option value="active">Aktif</option>
+          <option value="inactive">Nonaktif</option>
+        </select>
+      </div>
+
+      <!-- Accounts Table -->
+      <div class="bg-surface-card rounded-2xl border border-border-subtle shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-border-subtle text-[11px] uppercase tracking-wider font-bold text-slate-500">
+                <th class="py-3 px-4">Karyawan</th>
+                <th class="py-3 px-4">Role</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4">Login Terakhir</th>
+                <th class="py-3 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="accounts-table-body" class="divide-y divide-border-subtle text-xs">
+              <tr>
+                <td colspan="5" class="py-10 text-center text-text-muted">Memuat daftar akun karyawan...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 7: RIWAYAT AKTIVITAS KARYAWAN (Owner & Admin Only) -->
+    <div id="view-activity" class="p-6 flex-1 hidden flex-col gap-5">
+      <!-- Page Header -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-headline font-bold text-xl text-on-surface">Riwayat Aktivitas Karyawan</h2>
+          <p class="text-xs text-text-muted mt-0.5">Pantau seluruh aktivitas autentikasi, transaksi POS, menu, kategori, dan manajemen akun secara real-time.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="loadActivityTab(true)" class="h-9 px-3.5 rounded-xl bg-white border border-border-subtle hover:border-primary hover:text-primary text-slate-700 font-headline font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            <span>Segarkan</span>
+          </button>
+          <button type="button" id="act-export-csv-btn" onclick="exportActivityCsv()" class="h-9 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white font-headline font-bold text-xs inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[16px]">download</span>
+            <span>Export CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Ringkasan Aktivitas (4 KPI Cards) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-text-muted">Total Aktivitas Hari Ini</span>
+            <div class="w-8 h-8 rounded-xl bg-blue-50 text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">history</span>
+            </div>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="act-kpi-total-today" class="font-headline font-extrabold text-2xl text-on-surface">0</span>
+            <span id="act-kpi-date-label" class="text-[11px] text-text-muted truncate">Hari ini</span>
+          </div>
+        </div>
+
+        <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-text-muted">Jumlah Login Hari Ini</span>
+            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">login</span>
+            </div>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="act-kpi-logins-today" class="font-headline font-extrabold text-2xl text-on-surface">0</span>
+            <span id="act-kpi-failed-logins" class="text-[11px] text-text-muted">0 gagal</span>
+          </div>
+        </div>
+
+        <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-text-muted">Aktivitas POS Hari Ini</span>
+            <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">point_of_sale</span>
+            </div>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="act-kpi-pos-today" class="font-headline font-extrabold text-2xl text-on-surface">0</span>
+            <span class="text-[11px] text-text-muted">Transaksi & pembayaran</span>
+          </div>
+        </div>
+
+        <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-text-muted">Aktivitas Admin Terbaru</span>
+            <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">admin_panel_settings</span>
+            </div>
+          </div>
+          <div class="mt-2">
+            <span id="act-kpi-latest-admin" class="font-headline font-bold text-xs text-on-surface block truncate">Belum ada aktivitas</span>
+            <span id="act-kpi-latest-admin-meta" class="text-[11px] text-text-muted block truncate mt-0.5">-</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filter & Pencarian Bar -->
+      <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+          <div class="md:col-span-4 relative">
+            <span class="material-symbols-outlined text-[18px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">search</span>
+            <input type="text" id="act-filter-search" oninput="debouncedLoadActivityLogs()" placeholder="Cari nama karyawan, menu, ID pesanan, atau detail..." class="w-full h-9 pl-9 pr-3 rounded-xl border border-border-subtle bg-slate-50 focus:bg-white focus:border-primary focus:outline-none text-xs text-slate-800"/>
+          </div>
+          <div class="md:col-span-2">
+            <select id="act-filter-actor" onchange="resetActivityPageAndLoad()" class="w-full h-9 px-2.5 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+              <option value="">Semua Karyawan</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <select id="act-filter-role" onchange="resetActivityPageAndLoad()" class="w-full h-9 px-2.5 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+              <option value="all">Semua Role</option>
+              <option value="owner">Owner</option>
+              <option value="admin">Admin</option>
+              <option value="kasir">Kasir</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <select id="act-filter-category" onchange="onActivityCategoryChange()" class="w-full h-9 px-2.5 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+              <option value="all">Semua Kategori</option>
+              <option value="auth">Autentikasi</option>
+              <option value="pos">Transaksi POS</option>
+              <option value="menu">Manajemen Menu</option>
+              <option value="category">Manajemen Kategori</option>
+              <option value="account">Manajemen Akun</option>
+              <option value="system">Pengaturan Sistem</option>
+            </select>
+          </div>
+          <div class="md:col-span-2">
+            <select id="act-filter-action" onchange="resetActivityPageAndLoad()" class="w-full h-9 px-2.5 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+              <option value="all">Semua Jenis Aktivitas</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="text-[11px] font-semibold text-text-muted">Rentang Tanggal:</span>
+            <input type="date" id="act-filter-start" onchange="resetActivityPageAndLoad()" class="h-8 px-2.5 rounded-lg border border-border-subtle bg-white text-xs font-medium text-slate-700 focus:border-primary focus:outline-none"/>
+            <span class="text-slate-400">s/d</span>
+            <input type="date" id="act-filter-end" onchange="resetActivityPageAndLoad()" class="h-8 px-2.5 rounded-lg border border-border-subtle bg-white text-xs font-medium text-slate-700 focus:border-primary focus:outline-none"/>
+            <select id="act-filter-status" onchange="resetActivityPageAndLoad()" class="h-8 px-2.5 rounded-lg border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+              <option value="all">Semua Status</option>
+              <option value="success">Berhasil</option>
+              <option value="failed">Gagal</option>
+            </select>
+          </div>
+          <button type="button" onclick="resetActivityFilters()" class="h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[15px]">filter_alt_off</span>
+            <span>Reset Filter</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabel Riwayat Aktivitas -->
+      <div class="bg-surface-card rounded-2xl border border-border-subtle shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-border-subtle text-[11px] uppercase tracking-wider font-bold text-slate-500">
+                <th class="py-3 px-4 whitespace-nowrap">Waktu (WIB)</th>
+                <th class="py-3 px-4 whitespace-nowrap">Karyawan & Role</th>
+                <th class="py-3 px-4 whitespace-nowrap">Jenis Aktivitas</th>
+                <th class="py-3 px-4">Detail Aktivitas</th>
+                <th class="py-3 px-4 whitespace-nowrap">Status</th>
+                <th class="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="activity-table-body" class="divide-y divide-border-subtle text-xs">
+              <tr>
+                <td colspan="6" class="py-10 text-center text-text-muted">Memuat riwayat aktivitas karyawan...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination Footer -->
+        <div class="px-4 py-3 border-t border-border-subtle bg-slate-50/60 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+          <span id="act-pagination-info" class="text-text-muted font-medium">Menampilkan 0 aktivitas</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="act-prev-page-btn" onclick="changeActivityPage(-1)" disabled class="h-8 px-3 rounded-lg bg-white border border-border-subtle hover:border-primary hover:text-primary text-slate-700 font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+              <span>Sebelumnya</span>
+            </button>
+            <span id="act-page-indicator" class="px-3 py-1 rounded-lg bg-white border border-border-subtle font-headline font-bold text-slate-700">1 / 1</span>
+            <button type="button" id="act-next-page-btn" onclick="changeActivityPage(1)" disabled class="h-8 px-3 rounded-lg bg-white border border-border-subtle hover:border-primary hover:text-primary text-slate-700 font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              <span>Berikutnya</span>
+              <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Daftar Aktivitas Terbaru (Ringkasan Feed Bawah) -->
+      <div class="bg-surface-card rounded-2xl border border-border-subtle shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-border-subtle bg-slate-50/70 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary text-[19px]">bolt</span>
+            <h3 class="font-headline font-bold text-sm text-on-surface">Aktivitas Terbaru</h3>
+          </div>
+          <span class="text-[11px] text-text-muted">8 catatan terakhir di seluruh sistem</span>
+        </div>
+        <div id="activity-recent-feed" class="divide-y divide-border-subtle">
+          <div class="p-4 text-xs text-text-muted text-center">Memuat aktivitas terbaru...</div>
+        </div>
       </div>
     </div>
 
@@ -1392,6 +1662,213 @@
     </div>
   </div>
 
+  <!-- MODAL TAMBAH / EDIT AKUN KARYAWAN -->
+  <div id="create-account-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeAccountFormModal()">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="p-4 border-b border-border-subtle flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[20px]">manage_accounts</span>
+          </div>
+          <div>
+            <h3 id="acc-form-title" class="font-headline font-bold text-base text-on-surface">Tambah Akun Karyawan</h3>
+            <span id="acc-form-subtitle" class="text-[11px] text-text-muted">Buat akun baru dengan role yang sesuai</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeAccountFormModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <form id="account-form" onsubmit="submitAccountForm(event)" class="p-5 space-y-4">
+        <input type="hidden" id="acc-form-id" value=""/>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Karyawan *</label>
+          <input type="text" id="acc-form-name" required minlength="2" maxlength="60" placeholder="Contoh: Kasir 01 / Siti Rahma" class="w-full h-10 px-3 rounded-xl border border-border-subtle text-xs text-slate-800 focus:outline-none focus:border-primary"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Email Login *</label>
+          <input type="email" id="acc-form-email" required placeholder="kasir01@dorecoffee.com" class="w-full h-10 px-3 rounded-xl border border-border-subtle text-xs text-slate-800 focus:outline-none focus:border-primary disabled:bg-slate-100 disabled:text-slate-500"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Role *</label>
+          <select id="acc-form-role" required class="w-full h-10 px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-primary">
+            <option value="kasir">Kasir — POS, Meja & QR, Manajemen Menu</option>
+            <option value="admin" id="acc-form-role-admin-opt">Admin — Operasional + Kelola Akun Kasir & Aktivitas</option>
+            <option value="owner" id="acc-form-role-owner-opt">Owner — Akses Penuh Tertinggi</option>
+          </select>
+        </div>
+        <div id="acc-form-password-wrap">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Password Awal *</label>
+          <input type="password" id="acc-form-password" minlength="6" placeholder="Minimal 6 karakter" class="w-full h-10 px-3 rounded-xl border border-border-subtle text-xs text-slate-800 focus:outline-none focus:border-primary"/>
+        </div>
+        <div id="acc-form-error" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium"></div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeAccountFormModal()" class="h-9 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-headline font-semibold text-xs cursor-pointer">Batal</button>
+          <button type="submit" id="acc-form-submit-btn" class="h-9 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white font-headline font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]">save</span>
+            <span>Simpan Akun</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL RESET PASSWORD KARYAWAN -->
+  <div id="reset-password-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeResetPasswordModal()">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="p-4 border-b border-border-subtle flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-amber-600 text-[22px]">lock_reset</span>
+          <div>
+            <h3 class="font-headline font-bold text-sm text-on-surface">Reset Password Karyawan</h3>
+            <span id="reset-pw-target-label" class="text-[11px] text-text-muted block">-</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeResetPasswordModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <form onsubmit="submitResetPassword(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="reset-pw-user-id" value=""/>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Password Baru *</label>
+          <input type="password" id="reset-pw-input" required minlength="6" placeholder="Minimal 6 karakter" class="w-full h-10 px-3 rounded-xl border border-border-subtle text-xs text-slate-800 focus:outline-none focus:border-primary"/>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Konfirmasi Password Baru *</label>
+          <input type="password" id="reset-pw-confirm" required minlength="6" placeholder="Ulangi password baru" class="w-full h-10 px-3 rounded-xl border border-border-subtle text-xs text-slate-800 focus:outline-none focus:border-primary"/>
+        </div>
+        <div id="reset-pw-error" class="hidden p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700"></div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeResetPasswordModal()" class="h-9 px-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs cursor-pointer">Batal</button>
+          <button type="submit" id="reset-pw-submit-btn" class="h-9 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-headline font-bold text-xs cursor-pointer">Reset Password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL KARYAWAN (Terintegrasi dengan Tab Riwayat Aktivitas Karyawan) -->
+  <div id="account-detail-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeAccountDetailModal()">
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50/70">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="acc-det-avatar" class="w-11 h-11 rounded-full bg-primary text-white flex items-center justify-center font-headline font-bold text-sm overflow-hidden shrink-0">A</div>
+          <div class="min-w-0">
+            <h3 id="acc-det-name" class="font-headline font-bold text-base text-on-surface truncate">-</h3>
+            <span id="acc-det-email" class="text-xs text-text-muted block truncate">-</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeAccountDetailModal()" class="w-8 h-8 rounded-full bg-white border border-border-subtle hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <!-- Tabs inside Employee Detail Modal -->
+      <div class="px-5 pt-3 border-b border-border-subtle flex items-center gap-2 bg-white">
+        <button type="button" id="acc-det-tab-info" onclick="switchAccountDetailTab('info')" class="px-3.5 py-2 text-xs font-headline font-bold border-b-2 border-primary text-primary cursor-pointer transition-colors">
+          Info Akun
+        </button>
+        <button type="button" id="acc-det-tab-activity" onclick="switchAccountDetailTab('activity')" class="px-3.5 py-2 text-xs font-headline font-semibold border-b-2 border-transparent text-text-muted hover:text-on-surface cursor-pointer transition-colors inline-flex items-center gap-1.5">
+          <span>Riwayat Aktivitas</span>
+          <span id="acc-det-activity-badge" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">0</span>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1">
+        <!-- Pane 1: Info Akun -->
+        <div id="acc-det-pane-info" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-50 border border-border-subtle">
+              <span class="text-[11px] text-text-muted block">Role Akses</span>
+              <div id="acc-det-role" class="mt-1 font-bold text-on-surface">-</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-border-subtle">
+              <span class="text-[11px] text-text-muted block">Status Akun</span>
+              <div id="acc-det-status" class="mt-1 font-bold text-on-surface">-</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-border-subtle">
+              <span class="text-[11px] text-text-muted block">Tanggal Dibuat</span>
+              <div id="acc-det-created" class="mt-1 font-semibold text-slate-700">-</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-border-subtle">
+              <span class="text-[11px] text-text-muted block">Login Terakhir</span>
+              <div id="acc-det-lastlogin" class="mt-1 font-semibold text-slate-700">-</div>
+            </div>
+          </div>
+          <div id="acc-det-quick-actions" class="flex flex-wrap items-center gap-2 pt-2 border-t border-border-subtle"></div>
+        </div>
+
+        <!-- Pane 2: Aktivitas Karyawan Ini -->
+        <div id="acc-det-pane-activity" class="hidden space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span id="acc-det-activity-summary" class="text-xs text-text-muted">Memuat riwayat aktivitas karyawan...</span>
+            <button type="button" onclick="openFullActivityForSelectedEmployee()" class="text-xs font-headline font-bold text-primary hover:underline inline-flex items-center gap-1 cursor-pointer">
+              <span>Buka di Riwayat Aktivitas</span>
+              <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+            </button>
+          </div>
+          <div id="acc-det-activity-list" class="space-y-2"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETAIL AKTIVITAS (Before vs After Inspector) -->
+  <div id="activity-detail-modal" class="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeActivityDetailModal()">
+    <div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50/80">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="act-det-icon-wrap" class="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
+            <span id="act-det-icon" class="material-symbols-outlined text-[20px]">history</span>
+          </div>
+          <div class="min-w-0">
+            <h3 id="act-det-title" class="font-headline font-bold text-sm text-on-surface truncate">Detail Aktivitas</h3>
+            <span id="act-det-time" class="text-[11px] text-text-muted block">-</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeActivityDetailModal()" class="w-8 h-8 rounded-full bg-white border border-border-subtle hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="p-3 rounded-xl bg-slate-50 border border-border-subtle">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400 block">Pelaku</span>
+            <span id="act-det-actor" class="font-headline font-bold text-on-surface mt-0.5 block">-</span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-border-subtle">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400 block">Role & Status</span>
+            <div id="act-det-role-status" class="mt-1 flex items-center gap-1.5 flex-wrap"></div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-border-subtle">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400 block">Kategori</span>
+            <span id="act-det-category" class="font-semibold text-slate-700 mt-0.5 block">-</span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-border-subtle">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400 block">Entitas / ID</span>
+            <span id="act-det-entity" class="font-mono font-semibold text-slate-700 mt-0.5 block truncate">-</span>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-blue-50/50 border border-blue-100">
+          <span class="text-[10px] uppercase tracking-wider font-bold text-primary/70 block mb-1">Ringkasan Aktivitas</span>
+          <p id="act-det-description" class="text-slate-800 font-medium leading-relaxed">-</p>
+        </div>
+
+        <!-- Before vs After Diff Section -->
+        <div id="act-det-diff-wrap" class="hidden space-y-2">
+          <span class="text-[11px] font-headline font-bold text-on-surface block">Detail Perubahan & Data</span>
+          <div id="act-det-diff-content" class="rounded-xl border border-border-subtle overflow-hidden"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-border-subtle bg-slate-50 flex justify-end">
+        <button type="button" onclick="closeActivityDetailModal()" class="h-9 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white font-headline font-bold text-xs cursor-pointer">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <!-- PRINTABLE THERMAL RECEIPT CONTAINER (Hidden until print) -->
   <div id="printable-receipt" class="hidden text-black font-mono text-[12px] p-4 max-w-[280px] bg-white" style="color: #000; background: #fff; width: 280px;">
     <div style="text-align: center; padding-bottom: 8px; border-bottom: 1px dashed #000;">
@@ -1481,18 +1958,32 @@
       window.addEventListener('resize', applySidebarState);
     })();
 
+    function isOwnerOrAdmin() {
+      const role = String(currentAdminUser?.role || '').toLowerCase();
+      return role === 'owner' || role === 'admin';
+    }
+
     function switchTab(tabId) {
-      ['pos', 'tables', 'menu', 'reports', 'history'].forEach(t => {
+      const ownerAdminOnlyTabs = ['reports', 'history', 'accounts', 'activity'];
+      if (ownerAdminOnlyTabs.includes(tabId) && !isOwnerOrAdmin()) {
+        showAdminToast('Akses ditolak: halaman ini khusus untuk Owner dan Admin.', 'amber');
+        return;
+      }
+
+      const canSeeOwnerAdmin = isOwnerOrAdmin();
+      ['pos', 'tables', 'menu', 'reports', 'history', 'accounts', 'activity'].forEach(t => {
         const view = document.getElementById('view-' + t);
         const btn = document.getElementById('tab-btn-' + t);
+        if (!view || !btn) return;
+        const hiddenForRole = !canSeeOwnerAdmin && (t === 'reports' || t === 'history');
         if (t === tabId) {
           view.classList.remove('hidden');
           view.classList.add('flex');
-          btn.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors bg-primary text-white shadow-sm';
+          btn.className = `${hiddenForRole ? 'hidden ' : ''}w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors bg-primary text-white shadow-sm`;
         } else {
           view.classList.add('hidden');
           view.classList.remove('flex');
-          btn.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface';
+          btn.className = `${hiddenForRole ? 'hidden ' : ''}w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface`;
         }
       });
 
@@ -1501,6 +1992,8 @@
       if (tabId === 'menu') renderAdminMenu();
       if (tabId === 'reports') loadReports();
       if (tabId === 'history') renderSalesHistory();
+      if (tabId === 'accounts') loadAccountsTab();
+      if (tabId === 'activity') loadActivityTab();
     }
 
     // Audio Alert
@@ -1543,7 +2036,16 @@
       return localStorage.getItem('dore_token') || '';
     }
 
-    function handleLogout() {
+    async function handleLogout(skipLog = false) {
+      const token = getAuthToken();
+      if (token && !skipLog) {
+        try {
+          await fetch('/api/auth/logout', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + token }
+          });
+        } catch (_) {}
+      }
       localStorage.removeItem('dore_token');
       localStorage.removeItem('dore_user');
       window.location.href = '/login.html';
@@ -1557,13 +2059,31 @@
       localStorage.setItem('dore_user', JSON.stringify(user));
 
       const displayName = user.name || user.email || 'Admin';
-      const roleLabel = user.role === 'kasir' ? 'Kasir' : 'Admin';
+      const role = String(user.role || '').toLowerCase();
+      const roleLabel = role === 'owner' ? 'Owner' : role === 'kasir' ? 'Kasir' : 'Admin';
       const nameEl = document.getElementById('admin-name');
       const shiftEl = document.getElementById('admin-shift');
       const avatarEl = document.getElementById('admin-avatar');
+      const ownerAdminNav = document.getElementById('owner-admin-nav-group');
+      const reportsBtn = document.getElementById('tab-btn-reports');
+      const historyBtn = document.getElementById('tab-btn-history');
+      const canSeeOwnerAdmin = role === 'owner' || role === 'admin';
 
       if (nameEl) nameEl.innerText = displayName;
       if (shiftEl) shiftEl.innerText = roleLabel;
+      if (ownerAdminNav) {
+        ownerAdminNav.classList.toggle('hidden', !canSeeOwnerAdmin);
+      }
+      if (reportsBtn) {
+        reportsBtn.classList.toggle('hidden', !canSeeOwnerAdmin);
+      }
+      if (historyBtn) {
+        historyBtn.classList.toggle('hidden', !canSeeOwnerAdmin);
+      }
+      const posDailyHistWrap = document.getElementById('pos-daily-sales-history-wrap');
+      if (posDailyHistWrap) {
+        posDailyHistWrap.classList.toggle('hidden', !canSeeOwnerAdmin);
+      }
       if (avatarEl) {
         if (user.avatarUrl) {
           avatarEl.innerHTML = `<img src="${escapeAttr(user.avatarUrl)}" alt="${escapeAttr(displayName)}" onerror="this.parentElement.innerText='${escapeAttr(displayName.charAt(0).toUpperCase())}'" class="w-full h-full object-cover"/>`;
@@ -1582,12 +2102,12 @@
       };
       const res = await fetch(url, { ...fetchOpts, headers });
       if (res.status === 401 && !skipAuthRedirect) {
-        handleLogout();
+        handleLogout(true);
         throw new Error('Sesi berakhir, silakan login ulang');
       }
       if (res.status === 403 && !skipAuthRedirect) {
-        alert('Akses ditolak: akun ini tidak memiliki role admin atau kasir.');
-        handleLogout();
+        alert('Akses ditolak: akun ini tidak memiliki role owner, admin, atau kasir.');
+        handleLogout(true);
         throw new Error('Akses ditolak');
       }
       return res;
@@ -2389,9 +2909,10 @@
           showAdminToast('Nama pelanggan wajib diisi terlebih dahulu!', 'amber');
           return;
         }
-        const res = await fetch('/api/orders', {
+        const res = await authFetch('/api/orders', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          skipAuthRedirect: true,
           body: JSON.stringify({
             table: table === 'Take Away' ? '00' : table,
             customerName: customerName,
@@ -4255,6 +4776,7 @@
     }
 
     async function loadReports(showSpin = false) {
+      if (!isOwnerOrAdmin()) return;
       const spinIcon = document.getElementById('rep-refresh-icon');
       if (showSpin && spinIcon) spinIcon.classList.add('animate-spin');
 
@@ -4266,7 +4788,7 @@
         }
 
         let rep = null;
-        const res = await authFetch(`/api/reports/analytics?${params.toString()}`);
+        const res = await authFetch(`/api/reports/analytics?${params.toString()}`, { skipAuthRedirect: true });
         if (res.status === 404) {
           // Fallback otomatis jika server lokal belum di-restart sejak update endpoint baru
           rep = computeAnalyticsFromLocalState(activeReportPeriod, reportCustomStart, reportCustomEnd);
@@ -4739,6 +5261,7 @@
     }
 
     function renderSalesHistory() {
+      if (!isOwnerOrAdmin()) return;
       const todayKey = getLocalDateKey(new Date());
       const yesterdayDate = new Date();
       yesterdayDate.setDate(yesterdayDate.getDate() - 1);
@@ -5247,6 +5770,1037 @@
     }
     updateHeaderClock();
     setInterval(updateHeaderClock, 1000);
+
+    // =========================================================================
+    // KELOLA AKUN KARYAWAN & RIWAYAT AKTIVITAS (Owner & Admin Only)
+    // =========================================================================
+    let staffAccountsList = [];
+    let selectedDetailAccount = null;
+    let activityLogsCache = [];
+    let activityRecentCache = [];
+    let employeeActivityCache = [];
+    let activityPage = 1;
+    let activityTotalPages = 1;
+    let activityTotalCount = 0;
+    let activitySearchTimer = null;
+
+    function escHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatWibDateTimeClient(isoStr) {
+      if (!isoStr) return 'Belum pernah';
+      const dt = new Date(isoStr);
+      if (Number.isNaN(dt.getTime())) return '-';
+      const datePart = dt.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'Asia/Jakarta'
+      });
+      const timePart = dt.toLocaleTimeString('id-ID', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+        timeZone: 'Asia/Jakarta'
+      }).replace(/\./g, ':');
+      return `${datePart}, ${timePart} WIB`;
+    }
+
+    function getRoleBadgeHtml(role) {
+      const r = String(role || '').toLowerCase();
+      if (r === 'owner') {
+        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-headline font-bold bg-purple-50 text-purple-700 border border-purple-200">Owner</span>';
+      }
+      if (r === 'admin') {
+        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-headline font-bold bg-blue-50 text-primary border border-blue-200">Admin</span>';
+      }
+      if (r === 'kasir') {
+        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-headline font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Kasir</span>';
+      }
+      return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-headline font-bold bg-slate-100 text-slate-600">${escHtml(role || 'Tamu')}</span>`;
+    }
+
+    const ACTIVITY_CATEGORY_META = {
+      auth: { label: 'Autentikasi', icon: 'lock', badge: 'bg-slate-100 text-slate-700' },
+      pos: { label: 'Transaksi POS', icon: 'point_of_sale', badge: 'bg-emerald-50 text-emerald-700' },
+      menu: { label: 'Manajemen Menu', icon: 'restaurant_menu', badge: 'bg-blue-50 text-primary' },
+      category: { label: 'Manajemen Kategori', icon: 'category', badge: 'bg-indigo-50 text-indigo-700' },
+      account: { label: 'Manajemen Akun', icon: 'group', badge: 'bg-purple-50 text-purple-700' },
+      system: { label: 'Pengaturan Sistem', icon: 'settings', badge: 'bg-amber-50 text-amber-800' }
+    };
+
+    const ACTIVITY_ACTION_LABELS = {
+      login_success: { label: 'Login Berhasil', category: 'auth', icon: 'login' },
+      login_failed: { label: 'Login Gagal', category: 'auth', icon: 'gpp_bad' },
+      logout: { label: 'Logout', category: 'auth', icon: 'logout' },
+      password_changed: { label: 'Perubahan Password', category: 'auth', icon: 'key' },
+      password_reset: { label: 'Reset Password', category: 'auth', icon: 'lock_reset' },
+      profile_updated: { label: 'Edit Profil', category: 'auth', icon: 'badge' },
+      order_created: { label: 'Buat Transaksi POS', category: 'pos', icon: 'add_shopping_cart' },
+      order_paid: { label: 'Pembayaran Transaksi', category: 'pos', icon: 'payments' },
+      order_cancelled: { label: 'Pembatalan Transaksi', category: 'pos', icon: 'cancel' },
+      order_status_changed: { label: 'Perubahan Status Pesanan', category: 'pos', icon: 'sync_alt' },
+      menu_created: { label: 'Tambah Menu', category: 'menu', icon: 'add_circle' },
+      menu_updated: { label: 'Edit Menu', category: 'menu', icon: 'edit' },
+      menu_price_changed: { label: 'Perubahan Harga Menu', category: 'menu', icon: 'sell' },
+      menu_stock_changed: { label: 'Perubahan Stok', category: 'menu', icon: 'inventory_2' },
+      menu_availability_changed: { label: 'Status Ketersediaan Menu', category: 'menu', icon: 'toggle_on' },
+      menu_deleted: { label: 'Hapus Menu', category: 'menu', icon: 'delete' },
+      category_created: { label: 'Tambah Kategori', category: 'category', icon: 'create_new_folder' },
+      category_updated: { label: 'Edit Kategori', category: 'category', icon: 'drive_file_rename_outline' },
+      category_status_changed: { label: 'Status Kategori', category: 'category', icon: 'toggle_on' },
+      category_deleted: { label: 'Hapus Kategori', category: 'category', icon: 'folder_delete' },
+      account_created: { label: 'Buat Akun Karyawan', category: 'account', icon: 'person_add' },
+      account_updated: { label: 'Edit Akun Karyawan', category: 'account', icon: 'manage_accounts' },
+      account_role_changed: { label: 'Perubahan Role Akun', category: 'account', icon: 'admin_panel_settings' },
+      account_deactivated: { label: 'Nonaktifkan Akun', category: 'account', icon: 'person_off' },
+      account_activated: { label: 'Aktifkan Akun', category: 'account', icon: 'how_to_reg' },
+      account_deleted: { label: 'Hapus Akun Karyawan', category: 'account', icon: 'person_remove' },
+      store_settings_updated: { label: 'Pengaturan Toko', category: 'system', icon: 'storefront' }
+    };
+
+    const DIFF_FIELD_LABELS = {
+      menu_name: 'Menu',
+      category_name: 'Kategori',
+      name: 'Nama',
+      email: 'Email',
+      role: 'Role',
+      category: 'Kategori',
+      price: 'Harga',
+      stock: 'Stok',
+      delta: 'Selisih Stok',
+      low_stock_threshold: 'Batas Stok Menipis',
+      is_available: 'Status Ketersediaan',
+      is_active: 'Status Aktif',
+      badge: 'Badge',
+      description: 'Deskripsi',
+      icon: 'Ikon',
+      image: 'URL Gambar',
+      status: 'Status Pesanan',
+      payment_status: 'Status Pembayaran',
+      payment_method: 'Metode Bayar',
+      total: 'Total Tagihan',
+      amount_paid: 'Jumlah Dibayar',
+      change: 'Kembalian',
+      table: 'Meja / Tipe',
+      customer_name: 'Pelanggan',
+      order_type: 'Tipe Pesanan',
+      item_count: 'Jumlah Item',
+      items_summary: 'Daftar Item',
+      order_id: 'ID Pesanan',
+      has_avatar: 'Foto Profil',
+      target_name: 'Nama Target',
+      target_email: 'Email Target',
+      target_role: 'Role Target',
+      reason: 'Alasan',
+      store_name: 'Nama Toko',
+      tagline: 'Tagline',
+      address: 'Alamat',
+      phone: 'Telepon',
+      tax_percent: 'Pajak (%)',
+      service_percent: 'Biaya Layanan (%)'
+    };
+
+    function formatDiffFieldValue(key, val) {
+      if (val === null || val === undefined || val === '') return '-';
+      if (['price', 'total', 'amount_paid', 'change'].includes(key) && typeof val === 'number') {
+        return formatRupiah(val);
+      }
+      if (key === 'delta' && typeof val === 'number') {
+        return `${val >= 0 ? '+' : ''}${val}`;
+      }
+      if (key === 'is_available') return val ? 'Tersedia' : 'Tidak Tersedia';
+      if (key === 'is_active') return val ? 'Aktif' : 'Nonaktif';
+      if (key === 'has_avatar') return val ? 'Terpasang' : 'Tidak ada';
+      if (key === 'status') {
+        const map = { pending: 'Menunggu', processing: 'Diproses', completed: 'Selesai', cancelled: 'Dibatalkan' };
+        return map[val] || val;
+      }
+      if (key === 'payment_status') return val === 'paid' ? 'Lunas' : 'Belum Bayar';
+      if (key === 'role' || key === 'target_role') {
+        const r = String(val).toLowerCase();
+        return r === 'owner' ? 'Owner' : r === 'admin' ? 'Admin' : r === 'kasir' ? 'Kasir' : val;
+      }
+      if (typeof val === 'boolean') return val ? 'Ya' : 'Tidak';
+      return String(val);
+    }
+
+    // ---------- KELOLA AKUN ----------
+    async function loadAccountsTab() {
+      if (!isOwnerOrAdmin()) return;
+      const tbody = document.getElementById('accounts-table-body');
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-text-muted">Memuat daftar akun karyawan...</td></tr>';
+      }
+      try {
+        const res = await authFetch('/api/accounts', { skipAuthRedirect: true });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal memuat akun');
+        staffAccountsList = data.accounts || [];
+        renderAccountsTable();
+      } catch (err) {
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-red-600 font-medium">${escHtml(err.message)}</td></tr>`;
+        }
+      }
+    }
+
+    function renderAccountsTable() {
+      const tbody = document.getElementById('accounts-table-body');
+      if (!tbody) return;
+
+      const totalCount = staffAccountsList.length;
+      const activeCount = staffAccountsList.filter(a => a.isActive).length;
+      const inactiveCount = totalCount - activeCount;
+
+      const statTotal = document.getElementById('acc-stat-total');
+      const statActive = document.getElementById('acc-stat-active');
+      const statInactive = document.getElementById('acc-stat-inactive');
+      if (statTotal) statTotal.innerText = `${totalCount} Akun`;
+      if (statActive) statActive.innerText = `${activeCount} Aktif`;
+      if (statInactive) statInactive.innerText = `${inactiveCount} Nonaktif`;
+
+      const q = String(document.getElementById('acc-search-input')?.value || '').trim().toLowerCase();
+      const roleFilter = document.getElementById('acc-filter-role')?.value || 'all';
+      const statusFilter = document.getElementById('acc-filter-status')?.value || 'all';
+
+      const filtered = staffAccountsList.filter(acc => {
+        if (roleFilter !== 'all' && acc.role !== roleFilter) return false;
+        if (statusFilter === 'active' && !acc.isActive) return false;
+        if (statusFilter === 'inactive' && acc.isActive) return false;
+        if (q) {
+          const hay = `${acc.name} ${acc.email} ${acc.roleLabel}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-10 text-center text-text-muted">Tidak ada akun karyawan yang sesuai filter.</td></tr>';
+        return;
+      }
+
+      const myRole = String(currentAdminUser?.role || '').toLowerCase();
+      const activeOwnerCount = staffAccountsList.filter(a => a.role === 'owner' && a.isActive).length;
+
+      tbody.innerHTML = filtered.map(acc => {
+        const canManage = myRole === 'owner' ? true : acc.role === 'kasir';
+        const isLastActiveOwner = acc.role === 'owner' && acc.isActive && activeOwnerCount <= 1;
+        const canDeactivateOrDelete = !acc.isCurrentUser && !isLastActiveOwner;
+        const initial = (acc.name || acc.email || 'U').charAt(0).toUpperCase();
+        const avatarHtml = acc.avatarUrl
+          ? `<img src="${escapeAttr(acc.avatarUrl)}" alt="${escapeAttr(acc.name)}" class="w-full h-full object-cover"/>`
+          : escHtml(initial);
+        const statusPill = acc.isActive
+          ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Aktif</span>'
+          : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Nonaktif</span>';
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-full bg-primary text-white flex items-center justify-center font-headline font-bold text-xs overflow-hidden shrink-0">
+                  ${avatarHtml}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-headline font-bold text-on-surface truncate">${escHtml(acc.name)}</span>
+                    ${acc.isCurrentUser ? '<span class="px-1.5 py-0.5 rounded bg-accent-light text-primary text-[9px] font-bold">Anda</span>' : ''}
+                    ${acc.isTest ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-bold">Testing</span>' : ''}
+                  </div>
+                  <span class="text-[11px] text-text-muted block truncate">${escHtml(acc.email)}</span>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">${getRoleBadgeHtml(acc.role)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">${statusPill}</td>
+            <td class="py-3 px-4 whitespace-nowrap text-slate-600">${escHtml(formatWibDateTimeClient(acc.lastSignInAt))}</td>
+            <td class="py-3 px-4 whitespace-nowrap text-right">
+              <div class="inline-flex items-center justify-end gap-1">
+                <button type="button" onclick="openAccountDetailModal('${escapeAttr(acc.id)}', 'activity')" title="Detail & Riwayat Aktivitas" class="h-7 px-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-primary font-headline font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer transition-colors">
+                  <span class="material-symbols-outlined text-[14px]">history</span>
+                  <span>Aktivitas</span>
+                </button>
+                ${canManage ? `
+                  <button type="button" onclick="openAccountFormModal('${escapeAttr(acc.id)}')" title="Edit Akun & Role" class="h-7 w-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 inline-flex items-center justify-center cursor-pointer transition-colors">
+                    <span class="material-symbols-outlined text-[15px]">edit</span>
+                  </button>
+                  <button type="button" onclick="openResetPasswordModal('${escapeAttr(acc.id)}')" title="Reset Password" class="h-7 w-7 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 inline-flex items-center justify-center cursor-pointer transition-colors">
+                    <span class="material-symbols-outlined text-[15px]">lock_reset</span>
+                  </button>
+                  ${canDeactivateOrDelete ? `
+                    <button type="button" onclick="toggleAccountStatus('${escapeAttr(acc.id)}', ${acc.isActive ? 'false' : 'true'})" title="${acc.isActive ? 'Nonaktifkan Akun' : 'Aktifkan Akun'}" class="h-7 w-7 rounded-lg ${acc.isActive ? 'bg-orange-50 hover:bg-orange-100 text-orange-700' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'} inline-flex items-center justify-center cursor-pointer transition-colors">
+                      <span class="material-symbols-outlined text-[15px]">${acc.isActive ? 'person_off' : 'how_to_reg'}</span>
+                    </button>
+                    <button type="button" onclick="deleteStaffAccount('${escapeAttr(acc.id)}')" title="Hapus Akun (Riwayat Tetap Tersimpan)" class="h-7 w-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 inline-flex items-center justify-center cursor-pointer transition-colors">
+                      <span class="material-symbols-outlined text-[15px]">delete</span>
+                    </button>
+                  ` : ''}
+                ` : `<span class="text-[10px] text-slate-400 italic px-2">${acc.isCurrentUser ? 'Profil Sendiri' : 'Khusus Owner'}</span>`}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openAccountFormModal(accountId) {
+      const modal = document.getElementById('create-account-modal');
+      const errEl = document.getElementById('acc-form-error');
+      const idInput = document.getElementById('acc-form-id');
+      const nameInput = document.getElementById('acc-form-name');
+      const emailInput = document.getElementById('acc-form-email');
+      const roleSelect = document.getElementById('acc-form-role');
+      const adminOpt = document.getElementById('acc-form-role-admin-opt');
+      const ownerOpt = document.getElementById('acc-form-role-owner-opt');
+      const pwWrap = document.getElementById('acc-form-password-wrap');
+      const pwInput = document.getElementById('acc-form-password');
+      const titleEl = document.getElementById('acc-form-title');
+      const subEl = document.getElementById('acc-form-subtitle');
+
+      if (errEl) { errEl.classList.add('hidden'); errEl.innerText = ''; }
+      const isOwner = String(currentAdminUser?.role || '').toLowerCase() === 'owner';
+      if (adminOpt) {
+        adminOpt.hidden = !isOwner;
+        adminOpt.disabled = !isOwner;
+      }
+      if (ownerOpt) {
+        ownerOpt.hidden = !isOwner;
+        ownerOpt.disabled = !isOwner;
+      }
+
+      const acc = accountId ? staffAccountsList.find(a => a.id === accountId) : null;
+      if (acc) {
+        if (!isOwner && acc.role !== 'kasir') {
+          showAdminToast('Admin hanya dapat mengelola akun Kasir.', 'amber');
+          return;
+        }
+        idInput.value = acc.id;
+        nameInput.value = acc.name || '';
+        emailInput.value = acc.email || '';
+        emailInput.disabled = true;
+        roleSelect.value = acc.role || 'kasir';
+        roleSelect.disabled = Boolean(acc.isCurrentUser) || !isOwner;
+        pwWrap.classList.add('hidden');
+        pwInput.required = false;
+        pwInput.value = '';
+        titleEl.innerText = 'Edit Akun Karyawan';
+        subEl.innerText = !isOwner
+          ? 'Admin hanya dapat mengubah informasi akun Kasir'
+          : acc.isCurrentUser
+            ? 'Ubah nama tampilan (role akun sendiri terkunci)'
+            : 'Perbarui nama karyawan atau role akses';
+      } else {
+        idInput.value = '';
+        nameInput.value = '';
+        emailInput.value = '';
+        emailInput.disabled = false;
+        roleSelect.value = 'kasir';
+        roleSelect.disabled = !isOwner;
+        pwWrap.classList.remove('hidden');
+        pwInput.required = true;
+        pwInput.value = '';
+        titleEl.innerText = isOwner ? 'Tambah Akun Karyawan' : 'Tambah Akun Kasir';
+        subEl.innerText = isOwner
+          ? 'Buat akun baru untuk Owner, Admin, atau Kasir'
+          : 'Admin hanya dapat membuat akun baru dengan role Kasir';
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      nameInput.focus();
+    }
+
+    function closeAccountFormModal() {
+      const modal = document.getElementById('create-account-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function submitAccountForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('acc-form-id').value.trim();
+      const name = document.getElementById('acc-form-name').value.trim();
+      const email = document.getElementById('acc-form-email').value.trim();
+      const role = document.getElementById('acc-form-role').value;
+      const password = document.getElementById('acc-form-password').value;
+      const errEl = document.getElementById('acc-form-error');
+      const btn = document.getElementById('acc-form-submit-btn');
+
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.innerHTML = '<span>Menyimpan...</span>';
+
+      try {
+        const url = id ? `/api/accounts/${encodeURIComponent(id)}` : '/api/accounts';
+        const method = id ? 'PUT' : 'POST';
+        const payload = id ? { name, role } : { name, email, role, password };
+
+        const res = await authFetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          skipAuthRedirect: true,
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal menyimpan akun');
+
+        closeAccountFormModal();
+        showAdminToast(id ? `Akun "${name}" berhasil diperbarui.` : `Akun "${name}" berhasil dibuat.`, 'blue');
+        await loadAccountsTab();
+      } catch (err) {
+        errEl.innerText = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">save</span><span>Simpan Akun</span>';
+      }
+    }
+
+    function openResetPasswordModal(accountId) {
+      const acc = staffAccountsList.find(a => a.id === accountId);
+      if (!acc) return;
+      document.getElementById('reset-pw-user-id').value = acc.id;
+      document.getElementById('reset-pw-target-label').innerText = `${acc.name} (${acc.email})`;
+      document.getElementById('reset-pw-input').value = '';
+      document.getElementById('reset-pw-confirm').value = '';
+      const errEl = document.getElementById('reset-pw-error');
+      errEl.classList.add('hidden');
+      errEl.innerText = '';
+      const modal = document.getElementById('reset-password-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetPasswordModal() {
+      const modal = document.getElementById('reset-password-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function submitResetPassword(e) {
+      e.preventDefault();
+      const userId = document.getElementById('reset-pw-user-id').value;
+      const newPassword = document.getElementById('reset-pw-input').value;
+      const confirmPw = document.getElementById('reset-pw-confirm').value;
+      const errEl = document.getElementById('reset-pw-error');
+      const btn = document.getElementById('reset-pw-submit-btn');
+
+      if (newPassword !== confirmPw) {
+        errEl.innerText = 'Konfirmasi password baru tidak cocok.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.innerText = 'Memproses...';
+
+      try {
+        const res = await authFetch(`/api/accounts/${encodeURIComponent(userId)}/reset-password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          skipAuthRedirect: true,
+          body: JSON.stringify({ newPassword })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal mereset password');
+        closeResetPasswordModal();
+        showAdminToast(data.message || 'Password karyawan berhasil direset.', 'blue');
+      } catch (err) {
+        errEl.innerText = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Reset Password';
+      }
+    }
+
+    async function toggleAccountStatus(accountId, nextActive) {
+      const acc = staffAccountsList.find(a => a.id === accountId);
+      if (!acc) return;
+      const actionText = nextActive ? 'mengaktifkan kembali' : 'menonaktifkan';
+      if (!confirm(`Yakin ingin ${actionText} akun "${acc.name}" (${acc.email})?${!nextActive ? '\n\nRiwayat aktivitas karyawan tetap tersimpan.' : ''}`)) {
+        return;
+      }
+      try {
+        const res = await authFetch(`/api/accounts/${encodeURIComponent(accountId)}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          skipAuthRedirect: true,
+          body: JSON.stringify({ isActive: nextActive })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal mengubah status akun');
+        showAdminToast(`Akun "${acc.name}" berhasil ${nextActive ? 'diaktifkan' : 'dinonaktifkan'}.`, 'blue');
+        await loadAccountsTab();
+      } catch (err) {
+        showAdminToast(err.message, 'amber');
+      }
+    }
+
+    async function deleteStaffAccount(accountId) {
+      const acc = staffAccountsList.find(a => a.id === accountId);
+      if (!acc) return;
+      if (!confirm(`Hapus akun "${acc.name}" (${acc.email})?\n\nAkun tidak akan bisa login lagi, namun seluruh riwayat aktivitas karyawan ini akan tetap tersimpan untuk audit.`)) {
+        return;
+      }
+      try {
+        const res = await authFetch(`/api/accounts/${encodeURIComponent(accountId)}`, {
+          method: 'DELETE',
+          skipAuthRedirect: true
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal menghapus akun');
+        showAdminToast(`Akun "${acc.name}" dihapus. Riwayat aktivitas tetap tersimpan.`, 'blue');
+        await loadAccountsTab();
+      } catch (err) {
+        showAdminToast(err.message, 'amber');
+      }
+    }
+
+    // ---------- DETAIL KARYAWAN + TAB AKTIVITAS ----------
+    async function openAccountDetailModal(accountId, defaultTab = 'info') {
+      const acc = staffAccountsList.find(a => a.id === accountId);
+      if (!acc) return;
+      selectedDetailAccount = acc;
+
+      const avatarEl = document.getElementById('acc-det-avatar');
+      if (acc.avatarUrl) {
+        avatarEl.innerHTML = `<img src="${escapeAttr(acc.avatarUrl)}" alt="${escapeAttr(acc.name)}" class="w-full h-full object-cover"/>`;
+      } else {
+        avatarEl.innerText = (acc.name || acc.email || 'U').charAt(0).toUpperCase();
+      }
+      document.getElementById('acc-det-name').innerText = acc.name;
+      document.getElementById('acc-det-email').innerText = acc.email;
+      document.getElementById('acc-det-role').innerHTML = getRoleBadgeHtml(acc.role);
+      document.getElementById('acc-det-status').innerHTML = acc.isActive
+        ? '<span class="text-emerald-700 font-bold">Aktif</span>'
+        : '<span class="text-slate-500 font-bold">Nonaktif</span>';
+      document.getElementById('acc-det-created').innerText = formatWibDateTimeClient(acc.createdAt);
+      document.getElementById('acc-det-lastlogin').innerText = formatWibDateTimeClient(acc.lastSignInAt);
+
+      const myRole = String(currentAdminUser?.role || '').toLowerCase();
+      const canManage = myRole === 'owner' ? true : acc.role === 'kasir';
+      const actionsEl = document.getElementById('acc-det-quick-actions');
+      actionsEl.innerHTML = canManage ? `
+        <button type="button" onclick="closeAccountDetailModal(); openAccountFormModal('${escapeAttr(acc.id)}')" class="h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs inline-flex items-center gap-1 cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]">edit</span><span>Edit Akun</span>
+        </button>
+        <button type="button" onclick="closeAccountDetailModal(); openResetPasswordModal('${escapeAttr(acc.id)}')" class="h-8 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold text-xs inline-flex items-center gap-1 cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]">lock_reset</span><span>Reset Password</span>
+        </button>
+      ` : '';
+
+      const modal = document.getElementById('account-detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      switchAccountDetailTab(defaultTab);
+      await loadSelectedEmployeeActivity(acc.id);
+    }
+
+    function closeAccountDetailModal() {
+      const modal = document.getElementById('account-detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchAccountDetailTab(tab) {
+      const infoBtn = document.getElementById('acc-det-tab-info');
+      const actBtn = document.getElementById('acc-det-tab-activity');
+      const infoPane = document.getElementById('acc-det-pane-info');
+      const actPane = document.getElementById('acc-det-pane-activity');
+
+      if (tab === 'activity') {
+        infoPane.classList.add('hidden');
+        actPane.classList.remove('hidden');
+        infoBtn.className = 'px-3.5 py-2 text-xs font-headline font-semibold border-b-2 border-transparent text-text-muted hover:text-on-surface cursor-pointer transition-colors';
+        actBtn.className = 'px-3.5 py-2 text-xs font-headline font-bold border-b-2 border-primary text-primary cursor-pointer transition-colors inline-flex items-center gap-1.5';
+      } else {
+        infoPane.classList.remove('hidden');
+        actPane.classList.add('hidden');
+        infoBtn.className = 'px-3.5 py-2 text-xs font-headline font-bold border-b-2 border-primary text-primary cursor-pointer transition-colors';
+        actBtn.className = 'px-3.5 py-2 text-xs font-headline font-semibold border-b-2 border-transparent text-text-muted hover:text-on-surface cursor-pointer transition-colors inline-flex items-center gap-1.5';
+      }
+    }
+
+    async function loadSelectedEmployeeActivity(accountId) {
+      const listEl = document.getElementById('acc-det-activity-list');
+      const sumEl = document.getElementById('acc-det-activity-summary');
+      const badgeEl = document.getElementById('acc-det-activity-badge');
+      listEl.innerHTML = '<div class="p-6 text-center text-xs text-text-muted">Memuat riwayat aktivitas karyawan...</div>';
+      try {
+        const res = await authFetch(`/api/activity-logs?actorId=${encodeURIComponent(accountId)}&limit=25`, { skipAuthRedirect: true });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal memuat aktivitas');
+        employeeActivityCache = data.items || [];
+        badgeEl.innerText = String(data.total || 0);
+        sumEl.innerText = `Menampilkan ${employeeActivityCache.length} dari ${data.total || 0} aktivitas tercatat`;
+        if (!employeeActivityCache.length) {
+          listEl.innerHTML = '<div class="p-6 text-center text-xs text-text-muted bg-slate-50 rounded-xl border border-dashed border-slate-200">Belum ada aktivitas tercatat untuk karyawan ini.</div>';
+          return;
+        }
+        listEl.innerHTML = employeeActivityCache.map((log, idx) => {
+          const actMeta = ACTIVITY_ACTION_LABELS[log.action] || { label: log.action, icon: 'history' };
+          const catMeta = ACTIVITY_CATEGORY_META[log.category] || { label: log.category, badge: 'bg-slate-100 text-slate-600' };
+          return `
+            <button type="button" onclick="openActivityDetailBySource('employee', ${idx})" class="w-full text-left p-3 rounded-xl border border-border-subtle hover:border-primary/40 hover:bg-blue-50/30 transition-colors flex items-start justify-between gap-3 cursor-pointer">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg ${catMeta.badge} flex items-center justify-center shrink-0 mt-0.5">
+                  <span class="material-symbols-outlined text-[16px]">${escHtml(actMeta.icon)}</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-headline font-bold text-xs text-on-surface">${escHtml(actMeta.label)}</span>
+                    ${log.status === 'failed' ? '<span class="px-1.5 py-0.5 rounded bg-red-50 text-red-600 text-[10px] font-bold">Gagal</span>' : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-600 mt-0.5 line-clamp-2">${escHtml(log.description)}</p>
+                  <span class="text-[10px] text-text-muted mt-1 block">${escHtml(log.timeWib)}</span>
+                </div>
+              </div>
+              <span class="material-symbols-outlined text-[16px] text-slate-400 shrink-0 mt-1">chevron_right</span>
+            </button>
+          `;
+        }).join('');
+      } catch (err) {
+        listEl.innerHTML = `<div class="p-4 text-center text-xs text-red-600">${escHtml(err.message)}</div>`;
+      }
+    }
+
+    function openFullActivityForSelectedEmployee() {
+      if (!selectedDetailAccount) return;
+      const targetId = selectedDetailAccount.id;
+      const targetName = selectedDetailAccount.name;
+      closeAccountDetailModal();
+      switchTab('activity');
+      setTimeout(() => {
+        const actorSelect = document.getElementById('act-filter-actor');
+        if (actorSelect) {
+          if (!Array.from(actorSelect.options).some(o => o.value === targetId)) {
+            const opt = document.createElement('option');
+            opt.value = targetId;
+            opt.textContent = targetName;
+            actorSelect.appendChild(opt);
+          }
+          actorSelect.value = targetId;
+        }
+        resetActivityPageAndLoad();
+      }, 100);
+    }
+
+    // ---------- RIWAYAT AKTIVITAS ----------
+    function populateActivityActionDropdown() {
+      const cat = document.getElementById('act-filter-category')?.value || 'all';
+      const actionSelect = document.getElementById('act-filter-action');
+      if (!actionSelect) return;
+      const prevVal = actionSelect.value;
+      const entries = Object.entries(ACTIVITY_ACTION_LABELS).filter(([, meta]) => cat === 'all' || meta.category === cat);
+      actionSelect.innerHTML = '<option value="all">Semua Jenis Aktivitas</option>' +
+        entries.map(([key, meta]) => `<option value="${escapeAttr(key)}">${escHtml(meta.label)}</option>`).join('');
+      if (entries.some(([key]) => key === prevVal)) {
+        actionSelect.value = prevVal;
+      }
+    }
+
+    function onActivityCategoryChange() {
+      populateActivityActionDropdown();
+      resetActivityPageAndLoad();
+    }
+
+    function resetActivityPageAndLoad() {
+      activityPage = 1;
+      loadActivityLogs();
+    }
+
+    function debouncedLoadActivityLogs() {
+      clearTimeout(activitySearchTimer);
+      activitySearchTimer = setTimeout(() => {
+        activityPage = 1;
+        loadActivityLogs();
+      }, 280);
+    }
+
+    function resetActivityFilters() {
+      const ids = {
+        'act-filter-search': '',
+        'act-filter-actor': '',
+        'act-filter-role': 'all',
+        'act-filter-category': 'all',
+        'act-filter-action': 'all',
+        'act-filter-status': 'all',
+        'act-filter-start': '',
+        'act-filter-end': ''
+      };
+      Object.entries(ids).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      });
+      populateActivityActionDropdown();
+      activityPage = 1;
+      loadActivityLogs();
+    }
+
+    function buildActivityQueryParams(extra = {}) {
+      const params = new URLSearchParams();
+      const search = String(document.getElementById('act-filter-search')?.value || '').trim();
+      const actorId = document.getElementById('act-filter-actor')?.value || '';
+      const role = document.getElementById('act-filter-role')?.value || 'all';
+      const category = document.getElementById('act-filter-category')?.value || 'all';
+      const action = document.getElementById('act-filter-action')?.value || 'all';
+      const status = document.getElementById('act-filter-status')?.value || 'all';
+      const startDate = document.getElementById('act-filter-start')?.value || '';
+      const endDate = document.getElementById('act-filter-end')?.value || '';
+
+      if (search) params.set('search', search);
+      if (actorId) {
+        if (actorId.startsWith('name:')) {
+          params.set('actorName', actorId.slice(5));
+        } else {
+          params.set('actorId', actorId);
+        }
+      }
+      if (role !== 'all') params.set('role', role);
+      if (category !== 'all') params.set('category', category);
+      if (action !== 'all') params.set('action', action);
+      if (status !== 'all') params.set('status', status);
+      if (startDate) params.set('startDate', startDate);
+      if (endDate) params.set('endDate', endDate);
+      Object.entries(extra).forEach(([k, v]) => {
+        if (v !== undefined && v !== null && v !== '') params.set(k, String(v));
+      });
+      return params;
+    }
+
+    async function loadActivityTab(forceRefresh = false) {
+      if (!isOwnerOrAdmin()) return;
+      const actionSelect = document.getElementById('act-filter-action');
+      if (actionSelect && actionSelect.options.length <= 1) {
+        populateActivityActionDropdown();
+      }
+      await Promise.all([loadActivitySummary(), loadActivityLogs()]);
+    }
+
+    async function loadActivitySummary() {
+      try {
+        const res = await authFetch('/api/activity-logs/summary', { skipAuthRedirect: true });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal memuat ringkasan');
+
+        document.getElementById('act-kpi-total-today').innerText = String(data.totalToday ?? 0);
+        document.getElementById('act-kpi-date-label').innerText = data.dateLabel || 'Hari ini';
+        document.getElementById('act-kpi-logins-today').innerText = String(data.loginsToday ?? 0);
+        document.getElementById('act-kpi-failed-logins').innerText = `${data.failedLoginsToday ?? 0} gagal login`;
+        document.getElementById('act-kpi-pos-today').innerText = String(data.posTransactionsToday ?? 0);
+
+        const latestEl = document.getElementById('act-kpi-latest-admin');
+        const latestMetaEl = document.getElementById('act-kpi-latest-admin-meta');
+        if (data.latestAdminAction) {
+          const actMeta = ACTIVITY_ACTION_LABELS[data.latestAdminAction.action] || { label: data.latestAdminAction.action };
+          latestEl.innerText = actMeta.label;
+          latestMetaEl.innerText = `${data.latestAdminAction.actorName} • ${data.latestAdminAction.timeWib}`;
+        } else {
+          latestEl.innerText = 'Belum ada aktivitas';
+          latestMetaEl.innerText = '-';
+        }
+
+        activityRecentCache = data.recentLogs || [];
+        renderActivityRecentFeed();
+      } catch (err) {
+        console.error('loadActivitySummary error:', err);
+      }
+    }
+
+    function renderActivityRecentFeed() {
+      const container = document.getElementById('activity-recent-feed');
+      if (!container) return;
+      if (!activityRecentCache.length) {
+        container.innerHTML = '<div class="p-5 text-xs text-text-muted text-center">Belum ada aktivitas yang tercatat.</div>';
+        return;
+      }
+      container.innerHTML = activityRecentCache.map((log, idx) => {
+        const actMeta = ACTIVITY_ACTION_LABELS[log.action] || { label: log.action, icon: 'history' };
+        const catMeta = ACTIVITY_CATEGORY_META[log.category] || { label: log.category, badge: 'bg-slate-100 text-slate-600' };
+        return `
+          <button type="button" onclick="openActivityDetailBySource('recent', ${idx})" class="w-full text-left px-4 py-3 hover:bg-slate-50 transition-colors flex items-center justify-between gap-3 cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-8 h-8 rounded-xl ${catMeta.badge} flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[17px]">${escHtml(actMeta.icon)}</span>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-headline font-bold text-xs text-on-surface">${escHtml(log.actorName)}</span>
+                  ${getRoleBadgeHtml(log.actorRole)}
+                  <span class="text-[11px] font-semibold text-primary">${escHtml(actMeta.label)}</span>
+                  ${log.isTest ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-bold">Testing</span>' : ''}
+                </div>
+                <p class="text-xs text-slate-600 truncate mt-0.5">${escHtml(log.description)}</p>
+              </div>
+            </div>
+            <span class="text-[11px] text-text-muted whitespace-nowrap shrink-0">${escHtml(log.timeWib)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    async function loadActivityLogs() {
+      const tbody = document.getElementById('activity-table-body');
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-text-muted">Memuat riwayat aktivitas...</td></tr>';
+      }
+      try {
+        const params = buildActivityQueryParams({ page: activityPage, limit: 20 });
+        const res = await authFetch('/api/activity-logs?' + params.toString(), { skipAuthRedirect: true });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal memuat riwayat aktivitas');
+
+        activityLogsCache = data.items || [];
+        activityPage = data.page || 1;
+        activityTotalPages = data.totalPages || 1;
+        activityTotalCount = data.total || 0;
+
+        // Populate actor dropdown preserving current selection
+        const actorSelect = document.getElementById('act-filter-actor');
+        if (actorSelect && Array.isArray(data.actors)) {
+          const prevSelected = actorSelect.value;
+          const opts = ['<option value="">Semua Karyawan</option>'];
+          data.actors.forEach(a => {
+            const val = a.id ? a.id : `name:${a.name}`;
+            opts.push(`<option value="${escapeAttr(val)}">${escHtml(a.name)} (${escHtml(a.roleLabel)})</option>`);
+          });
+          actorSelect.innerHTML = opts.join('');
+          if (prevSelected) actorSelect.value = prevSelected;
+        }
+
+        renderActivityTable();
+      } catch (err) {
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-red-600 font-medium">${escHtml(err.message)}</td></tr>`;
+        }
+      }
+    }
+
+    function renderActivityTable() {
+      const tbody = document.getElementById('activity-table-body');
+      const infoEl = document.getElementById('act-pagination-info');
+      const pageEl = document.getElementById('act-page-indicator');
+      const prevBtn = document.getElementById('act-prev-page-btn');
+      const nextBtn = document.getElementById('act-next-page-btn');
+
+      if (!activityLogsCache.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-10 text-center text-text-muted">Tidak ada riwayat aktivitas yang sesuai filter.</td></tr>';
+        infoEl.innerText = 'Menampilkan 0 aktivitas';
+        pageEl.innerText = '1 / 1';
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        return;
+      }
+
+      tbody.innerHTML = activityLogsCache.map((log, idx) => {
+        const catMeta = ACTIVITY_CATEGORY_META[log.category] || { label: log.category, badge: 'bg-slate-100 text-slate-600', icon: 'history' };
+        const actMeta = ACTIVITY_ACTION_LABELS[log.action] || { label: log.action, icon: catMeta.icon };
+        const statusPill = log.status === 'failed'
+          ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">Gagal</span>'
+          : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Berhasil</span>';
+
+        return `
+          <tr onclick="openActivityDetailBySource('table', ${idx})" class="hover:bg-blue-50/30 transition-colors cursor-pointer">
+            <td class="py-3 px-4 whitespace-nowrap text-slate-600 font-medium">${escHtml(log.timeWib)}</td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-headline font-bold text-on-surface">${escHtml(log.actorName)}</span>
+                ${getRoleBadgeHtml(log.actorRole)}
+                ${log.isTest ? '<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-bold">Testing</span>' : ''}
+              </div>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${catMeta.badge} font-headline font-bold text-[11px]">
+                <span class="material-symbols-outlined text-[14px]">${escHtml(actMeta.icon)}</span>
+                <span>${escHtml(actMeta.label)}</span>
+              </div>
+            </td>
+            <td class="py-3 px-4 max-w-md">
+              <p class="text-slate-700 line-clamp-2 leading-snug">${escHtml(log.description)}</p>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">${statusPill}</td>
+            <td class="py-3 px-4 whitespace-nowrap text-right">
+              <button type="button" onclick="event.stopPropagation(); openActivityDetailBySource('table', ${idx})" class="h-7 px-2.5 rounded-lg bg-slate-100 hover:bg-primary hover:text-white text-slate-700 font-headline font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer transition-colors">
+                <span class="material-symbols-outlined text-[14px]">visibility</span>
+                <span>Detail</span>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const startIdx = (activityPage - 1) * 20 + 1;
+      const endIdx = Math.min(activityTotalCount, startIdx + activityLogsCache.length - 1);
+      infoEl.innerText = `Menampilkan ${startIdx}–${endIdx} dari ${activityTotalCount} aktivitas`;
+      pageEl.innerText = `${activityPage} / ${activityTotalPages}`;
+      prevBtn.disabled = activityPage <= 1;
+      nextBtn.disabled = activityPage >= activityTotalPages;
+    }
+
+    function changeActivityPage(delta) {
+      const next = activityPage + delta;
+      if (next < 1 || next > activityTotalPages) return;
+      activityPage = next;
+      loadActivityLogs();
+    }
+
+    async function exportActivityCsv() {
+      const btn = document.getElementById('act-export-csv-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Mengunduh...</span>';
+      }
+      try {
+        const params = buildActivityQueryParams({ export: 'csv' });
+        const res = await authFetch('/api/activity-logs?' + params.toString(), { skipAuthRedirect: true });
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.error || 'Gagal mengunduh CSV');
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const cd = res.headers.get('content-disposition') || '';
+        const match = cd.match(/filename="([^"]+)"/i);
+        a.download = match ? match[1] : `riwayat-aktivitas-dore.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showAdminToast('Laporan riwayat aktivitas (CSV) berhasil diunduh.', 'blue');
+      } catch (err) {
+        showAdminToast(err.message, 'amber');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">download</span><span>Export CSV</span>';
+        }
+      }
+    }
+
+    // ---------- MODAL DETAIL AKTIVITAS (Before vs After) ----------
+    function openActivityDetailBySource(source, idx) {
+      const list = source === 'recent' ? activityRecentCache : source === 'employee' ? employeeActivityCache : activityLogsCache;
+      const log = list[idx];
+      if (!log) return;
+      openActivityDetailModal(log);
+    }
+
+    function openActivityDetailModal(log) {
+      const catMeta = ACTIVITY_CATEGORY_META[log.category] || { label: log.category, badge: 'bg-slate-100 text-slate-700', icon: 'history' };
+      const actMeta = ACTIVITY_ACTION_LABELS[log.action] || { label: log.action, icon: catMeta.icon };
+
+      const iconWrap = document.getElementById('act-det-icon-wrap');
+      iconWrap.className = `w-9 h-9 rounded-xl ${catMeta.badge} flex items-center justify-center shrink-0`;
+      document.getElementById('act-det-icon').innerText = actMeta.icon;
+      document.getElementById('act-det-title').innerText = actMeta.label;
+      document.getElementById('act-det-time').innerText = log.timeWib || formatWibDateTimeClient(log.createdAt);
+      document.getElementById('act-det-actor').innerText = log.actorName || '-';
+      document.getElementById('act-det-role-status').innerHTML =
+        getRoleBadgeHtml(log.actorRole) +
+        (log.status === 'failed'
+          ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">Gagal</span>'
+          : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Berhasil</span>');
+      document.getElementById('act-det-category').innerText = catMeta.label;
+      document.getElementById('act-det-entity').innerText = log.entityType
+        ? `${log.entityType}${log.entityId ? ' #' + log.entityId : ''}`
+        : '-';
+      document.getElementById('act-det-description').innerText = log.description || '-';
+
+      const diffWrap = document.getElementById('act-det-diff-wrap');
+      const diffContent = document.getElementById('act-det-diff-content');
+      const oldObj = log.oldValues && typeof log.oldValues === 'object' ? log.oldValues : null;
+      const newObj = log.newValues && typeof log.newValues === 'object' ? log.newValues : null;
+
+      if (oldObj || newObj) {
+        const keys = Array.from(new Set([...Object.keys(oldObj || {}), ...Object.keys(newObj || {})]));
+        if (keys.length > 0) {
+          const hasBoth = Boolean(oldObj && newObj);
+          if (hasBoth) {
+            diffContent.innerHTML = `
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-border-subtle text-[10px] uppercase tracking-wider font-bold text-slate-500">
+                    <th class="py-2 px-3">Field</th>
+                    <th class="py-2 px-3">Sebelumnya</th>
+                    <th class="py-2 px-3">Terbaru</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border-subtle">
+                  ${keys.map(k => {
+                    const label = DIFF_FIELD_LABELS[k] || k;
+                    const oldVal = k in oldObj ? formatDiffFieldValue(k, oldObj[k]) : '—';
+                    const newVal = k in newObj ? formatDiffFieldValue(k, newObj[k]) : '—';
+                    const isDelta = k === 'delta';
+                    const deltaClass = isDelta
+                      ? (Number(newObj[k]) >= 0 ? 'text-emerald-700 font-bold' : 'text-red-600 font-bold')
+                      : 'text-on-surface font-semibold';
+                    return `
+                      <tr>
+                        <td class="py-2 px-3 font-semibold text-slate-600 whitespace-nowrap">${escHtml(label)}</td>
+                        <td class="py-2 px-3 text-slate-500">${escHtml(oldVal)}</td>
+                        <td class="py-2 px-3 ${deltaClass}">${escHtml(newVal)}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            `;
+          } else {
+            const singleObj = newObj || oldObj;
+            const colTitle = newObj ? 'Nilai Tercatat' : 'Data Sebelum Dihapus';
+            diffContent.innerHTML = `
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-border-subtle text-[10px] uppercase tracking-wider font-bold text-slate-500">
+                    <th class="py-2 px-3">Field</th>
+                    <th class="py-2 px-3">${escHtml(colTitle)}</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-border-subtle">
+                  ${keys.map(k => {
+                    const label = DIFF_FIELD_LABELS[k] || k;
+                    const val = formatDiffFieldValue(k, singleObj[k]);
+                    return `
+                      <tr>
+                        <td class="py-2 px-3 font-semibold text-slate-600 whitespace-nowrap">${escHtml(label)}</td>
+                        <td class="py-2 px-3 text-on-surface font-medium">${escHtml(val)}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            `;
+          }
+          diffWrap.classList.remove('hidden');
+        } else {
+          diffWrap.classList.add('hidden');
+        }
+      } else {
+        diffWrap.classList.add('hidden');
+      }
+
+      const modal = document.getElementById('activity-detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeActivityDetailModal() {
+      const modal = document.getElementById('activity-detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
 
     // Startup
     initData();

@@ -11,17 +11,13 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://yumuueyhtihevlprmanr.supabase.co';
-const SUPABASE_KEY =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.SUPABASE_PUBLISHABLE_KEY ||
-  process.env.SUPABASE_ANON_KEY ||
-  '';
 const SUPABASE_PUBLIC_KEY =
   process.env.SUPABASE_PUBLISHABLE_KEY ||
   process.env.SUPABASE_ANON_KEY ||
-  SUPABASE_KEY;
+  '';
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+// Public client strictly uses publishable/anon key so RLS is ALWAYS enforced
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
   realtime: { transport: ws },
 });
 
@@ -99,11 +95,30 @@ function mapOrder(o) {
 }
 
 // Trusted staff roles (strictly read from read-only Supabase Auth app_metadata, NEVER user_metadata)
-const ALLOWED_STAFF_ROLES = new Set(['admin', 'kasir']);
+const ALLOWED_STAFF_ROLES = new Set(['owner', 'admin', 'kasir']);
+const OWNER_ADMIN_ROLES = new Set(['owner', 'admin']);
 
 function getTrustedStaffRole(user) {
   const role = String(user?.app_metadata?.role || '').trim().toLowerCase();
   return ALLOWED_STAFF_ROLES.has(role) ? role : null;
+}
+
+function isStaffAccountActive(user) {
+  if (user?.app_metadata?.is_active === false) return false;
+  if (user?.banned_until) {
+    const bannedDate = new Date(user.banned_until);
+    if (!Number.isNaN(bannedDate.getTime()) && bannedDate.getTime() > Date.now()) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function formatRoleLabel(role) {
+  if (role === 'owner') return 'Owner';
+  if (role === 'admin') return 'Admin';
+  if (role === 'kasir') return 'Kasir';
+  return 'User';
 }
 
 function formatStaffUser(user) {
@@ -116,10 +131,93 @@ function formatStaffUser(user) {
     email,
     name: String(meta.name || '').trim() || fallbackName,
     role: role || 'user',
-    shift: String(meta.shift || '').trim() || (role === 'kasir' ? 'Kasir' : 'Kasir / Owner'),
+    roleLabel: formatRoleLabel(role),
+    shift: String(meta.shift || '').trim() || formatRoleLabel(role),
     avatarUrl: String(meta.avatar_url || '').trim(),
     avatarPath: String(meta.avatar_path || '').trim(),
+    isActive: isStaffAccountActive(user),
   };
+}
+
+function formatRupiahLog(amount) {
+  const num = Math.round(Number(amount || 0));
+  return 'Rp' + num.toLocaleString('id-ID');
+}
+
+const ORDER_STATUS_LABELS = {
+  pending: 'Menunggu',
+  processing: 'Diproses',
+  completed: 'Selesai',
+  cancelled: 'Dibatalkan',
+};
+
+// Fail-safe trusted activity logger (NEVER throws, NEVER breaks POS/menu/business transactions)
+async function logStaffActivity(authClient, {
+  action,
+  category,
+  description,
+  entityType = null,
+  entityId = null,
+  oldValues = null,
+  newValues = null,
+  status = 'success',
+}) {
+  if (!authClient || !action || !category) return null;
+  try {
+    const { data, error } = await authClient.rpc('record_activity_log', {
+      p_action: String(action),
+      p_category: String(category),
+      p_description: String(description || ''),
+      p_entity_type: entityType ? String(entityType) : null,
+      p_entity_id: entityId !== null && entityId !== undefined ? String(entityId) : null,
+      p_old_values: oldValues || null,
+      p_new_values: newValues || null,
+      p_status: status === 'failed' ? 'failed' : 'success',
+    });
+    if (error) {
+      console.error('logStaffActivity RPC error:', error.message || error);
+      return null;
+    }
+    return data;
+  } catch (err) {
+    console.error('logStaffActivity exception:', err.message || err);
+    return null;
+  }
+}
+
+async function logLoginFailure(email, reason) {
+  try {
+    const { error } = await supabase.rpc('record_login_failure', {
+      p_email: String(email || '').trim().toLowerCase(),
+      p_reason: String(reason || 'Email atau password salah'),
+    });
+    if (error) {
+      console.error('logLoginFailure RPC error:', error.message || error);
+    }
+  } catch (err) {
+    console.error('logLoginFailure exception:', err.message || err);
+  }
+}
+
+// Helper: optionally identify staff caller on public-or-staff routes (e.g. POST /api/orders from POS)
+async function resolveOptionalStaff(req) {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  if (!token) return null;
+  try {
+    const authClient = createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+      realtime: { transport: ws },
+    });
+    const { data, error } = await authClient.auth.getUser(token);
+    if (error || !data?.user) return null;
+    const role = getTrustedStaffRole(data.user);
+    if (!role || !isStaffAccountActive(data.user)) return null;
+    return { user: data.user, role, authClient };
+  } catch (_) {
+    return null;
+  }
 }
 
 // Helper: Update authenticated user via Supabase Auth GoTrue REST API using their verified JWT
@@ -166,18 +264,36 @@ async function requireAdmin(req, res, next) {
     const trustedRole = getTrustedStaffRole(data.user);
     if (!trustedRole) {
       return res.status(403).json({
-        error: 'Akses ditolak: akun ini tidak memiliki role admin atau kasir.',
+        error: 'Akses ditolak: akun ini tidak memiliki role owner, admin, atau kasir.',
+      });
+    }
+
+    if (!isStaffAccountActive(data.user)) {
+      return res.status(403).json({
+        error: 'Akun ini telah dinonaktifkan. Hubungi Owner atau Admin.',
       });
     }
 
     req.adminUser = data.user;
     req.adminRole = trustedRole;
     req.adminToken = token;
-    req.db = process.env.SUPABASE_SERVICE_ROLE_KEY ? supabase : authClient;
+    req.authClient = authClient;
+    // Always bind req.db to the verified user JWT client so Supabase RLS is enforced on every query
+    req.db = authClient;
     next();
   } catch (err) {
     return res.status(401).json({ error: 'Gagal memverifikasi sesi admin' });
   }
+}
+
+// Strict middleware for Owner & Admin only features (Kelola Akun, Riwayat Aktivitas, Pengaturan Sistem)
+function requireOwnerOrAdmin(req, res, next) {
+  if (!OWNER_ADMIN_ROLES.has(req.adminRole)) {
+    return res.status(403).json({
+      error: 'Akses ditolak: hanya Owner dan Admin yang dapat mengakses fitur ini.',
+    });
+  }
+  next();
 }
 
 // Server-Sent Events (SSE) for local real-time notifications
@@ -520,6 +636,32 @@ app.post('/api/orders', async (req, res) => {
 
     const mapped = mapOrder(insertRow);
     broadcastEvent('new_order', mapped);
+
+    // Log POS order creation ONLY when created by an authenticated staff member (never spoofed from customer)
+    const staffCtx = await resolveOptionalStaff(req);
+    if (staffCtx) {
+      const totalItemCount = processedItems.reduce((sum, it) => sum + Number(it.quantity || 1), 0);
+      const tableLabel = tableNumber === '00' ? 'Walk-In' : `Meja ${tableNumber}`;
+      await logStaffActivity(staffCtx.authClient, {
+        action: 'order_created',
+        category: 'pos',
+        description: `Membuat transaksi POS ${orderId} (${insertRow.customer_name}, ${tableLabel}, ${totalItemCount} item, ${formatRupiahLog(total)})`,
+        entityType: 'order',
+        entityId: orderId,
+        newValues: {
+          order_id: orderId,
+          customer_name: insertRow.customer_name,
+          table: tableLabel,
+          order_type: insertRow.order_type,
+          item_count: totalItemCount,
+          items_summary: processedItems.map((it) => `${it.name} x${it.quantity}`).join(', '),
+          total,
+          payment_method: insertRow.payment_method,
+          payment_status: paymentStatus,
+        },
+      });
+    }
+
     res.status(201).json(mapped);
   } catch (err) {
     console.error('POST /api/orders error:', err);
@@ -532,6 +674,15 @@ app.patch('/api/orders/:id/status', requireAdmin, async (req, res) => {
   try {
     const { status } = req.body;
     if (!status) return res.status(400).json({ error: 'Status is required' });
+
+    const { data: prevOrder, error: prevErr } = await req.db
+      .from('orders')
+      .select('id, status, customer_name, table_number, total')
+      .eq('id', req.params.id)
+      .maybeSingle();
+
+    if (prevErr) throw prevErr;
+    if (!prevOrder) return res.status(404).json({ error: 'Order not found' });
 
     const { data: order, error } = await req.db
       .from('orders')
@@ -560,6 +711,24 @@ app.patch('/api/orders/:id/status', requireAdmin, async (req, res) => {
 
     const mapped = mapOrder(order);
     broadcastEvent('order_updated', mapped);
+
+    if (prevOrder.status !== status) {
+      const prevLabel = ORDER_STATUS_LABELS[prevOrder.status] || prevOrder.status;
+      const nextLabel = ORDER_STATUS_LABELS[status] || status;
+      const isCancelled = status === 'cancelled';
+      await logStaffActivity(req.authClient, {
+        action: isCancelled ? 'order_cancelled' : 'order_status_changed',
+        category: 'pos',
+        description: isCancelled
+          ? `Membatalkan transaksi ${order.id} (${order.customer_name || 'Tamu'}, ${formatRupiahLog(order.total)})`
+          : `Mengubah status pesanan ${order.id} (${order.customer_name || 'Tamu'}) dari ${prevLabel} menjadi ${nextLabel}`,
+        entityType: 'order',
+        entityId: order.id,
+        oldValues: { status: prevOrder.status },
+        newValues: { status },
+      });
+    }
+
     res.json(mapped);
   } catch (err) {
     console.error('PATCH /api/orders/:id/status error:', err);
@@ -610,6 +779,25 @@ app.post('/api/orders/:id/pay', requireAdmin, async (req, res) => {
 
     const mapped = mapOrder(updated);
     broadcastEvent('order_paid', mapped);
+
+    await logStaffActivity(req.authClient, {
+      action: 'order_paid',
+      category: 'pos',
+      description: `Memproses pembayaran transaksi ${updated.id} (${updated.customer_name || 'Tamu'}) sebesar ${formatRupiahLog(updated.total)} via ${updated.payment_method}`,
+      entityType: 'order',
+      entityId: updated.id,
+      oldValues: {
+        payment_status: existing.payment_status || 'unpaid',
+      },
+      newValues: {
+        payment_status: 'paid',
+        payment_method: updated.payment_method,
+        total: Number(updated.total || 0),
+        amount_paid: paidAmount,
+        change,
+      },
+    });
+
     res.json(mapped);
   } catch (err) {
     console.error('POST /api/orders/:id/pay error:', err);
@@ -717,7 +905,7 @@ app.put('/api/products/:id', requireAdmin, async (req, res) => {
 
     // Validasi kategori ada di database & tidak pindah ke kategori nonaktif
     const [existingProdRes, targetCatRes] = await Promise.all([
-      req.db.from('products').select('id, category').eq('id', productId).maybeSingle(),
+      req.db.from('products').select('*').eq('id', productId).maybeSingle(),
       req.db.from('categories').select('id, name, is_active').eq('id', validated.data.category).maybeSingle(),
     ]);
     if (existingProdRes.error) throw existingProdRes.error;
@@ -732,6 +920,8 @@ app.put('/api/products/:id', requireAdmin, async (req, res) => {
       });
     }
 
+    const prev = existingProdRes.data;
+
     const { data, error } = await req.db
       .from('products')
       .update(validated.data)
@@ -744,6 +934,57 @@ app.put('/api/products/:id', requireAdmin, async (req, res) => {
 
     const mapped = mapProduct(data);
     broadcastEvent('menu_updated', { reason: 'product_edited', productId: mapped.id });
+
+    // Compute exact diff for single, non-duplicated activity log
+    const trackedFields = ['name', 'category', 'price', 'stock', 'low_stock_threshold', 'is_available', 'badge', 'description', 'image'];
+    const oldValues = {};
+    const newValues = {};
+    const changedFields = [];
+    for (const key of trackedFields) {
+      const oldVal = prev[key] ?? null;
+      const newVal = data[key] ?? null;
+      if (oldVal !== newVal) {
+        oldValues[key] = oldVal;
+        newValues[key] = newVal;
+        changedFields.push(key);
+      }
+    }
+
+    if (changedFields.length > 0) {
+      let action = 'menu_updated';
+      let description = `Memperbarui menu "${data.name}"`;
+      if (changedFields.length === 1 && changedFields[0] === 'price') {
+        action = 'menu_price_changed';
+        description = `Mengubah harga menu "${data.name}" dari ${formatRupiahLog(prev.price)} menjadi ${formatRupiahLog(data.price)}`;
+      } else if (changedFields.every((f) => f === 'stock' || f === 'low_stock_threshold')) {
+        action = 'menu_stock_changed';
+        const deltaVal = Number(data.stock ?? 0) - Number(prev.stock ?? 0);
+        newValues.delta = deltaVal;
+        description = `Mengubah stok menu "${data.name}" dari ${Number(prev.stock ?? 0)} menjadi ${Number(data.stock ?? 0)} (${deltaVal >= 0 ? '+' : ''}${deltaVal})`;
+      } else if (changedFields.length === 1 && changedFields[0] === 'is_available') {
+        action = 'menu_availability_changed';
+        description = `${data.is_available ? 'Mengaktifkan' : 'Menonaktifkan'} ketersediaan menu "${data.name}"`;
+      } else {
+        if (changedFields.includes('stock')) {
+          newValues.delta = Number(data.stock ?? 0) - Number(prev.stock ?? 0);
+        }
+        description = `Mengedit detail menu "${data.name}" (${changedFields.join(', ')})`;
+      }
+
+      oldValues.menu_name = prev.name;
+      newValues.menu_name = data.name;
+
+      await logStaffActivity(req.authClient, {
+        action,
+        category: 'menu',
+        description,
+        entityType: 'product',
+        entityId: String(data.id),
+        oldValues,
+        newValues,
+      });
+    }
+
     res.json(mapped);
   } catch (err) {
     console.error('PUT /api/products/:id error:', err);
@@ -808,6 +1049,48 @@ app.patch('/api/products/:id/stock', requireAdmin, async (req, res) => {
 
     const mapped = mapProduct(updated);
     broadcastEvent('menu_updated', { reason: 'stock_updated', productId: mapped.id, stock: mapped.stock });
+
+    const oldStock = Number(existing.stock ?? 0);
+    const newStock = Number(updated.stock ?? 0);
+    const stockChanged = oldStock !== newStock;
+    const availChanged = Boolean(existing.is_available !== false) !== Boolean(updated.is_available !== false);
+    const thrChanged = Number(existing.low_stock_threshold ?? 5) !== Number(updated.low_stock_threshold ?? 5);
+
+    if (stockChanged || availChanged || thrChanged) {
+      const deltaVal = newStock - oldStock;
+      const oldValues = { menu_name: existing.name };
+      const newValues = { menu_name: updated.name };
+      if (stockChanged || !availChanged) {
+        oldValues.stock = oldStock;
+        newValues.stock = newStock;
+        newValues.delta = deltaVal;
+      }
+      if (availChanged) {
+        oldValues.is_available = existing.is_available !== false;
+        newValues.is_available = updated.is_available !== false;
+      }
+      if (thrChanged) {
+        oldValues.low_stock_threshold = Number(existing.low_stock_threshold ?? 5);
+        newValues.low_stock_threshold = Number(updated.low_stock_threshold ?? 5);
+      }
+
+      const action = !stockChanged && !thrChanged && availChanged ? 'menu_availability_changed' : 'menu_stock_changed';
+      const description =
+        action === 'menu_availability_changed'
+          ? `${updated.is_available !== false ? 'Mengaktifkan' : 'Menonaktifkan'} ketersediaan menu "${updated.name}"`
+          : `Mengubah stok "${updated.name}" dari ${oldStock} menjadi ${newStock} (${deltaVal >= 0 ? '+' : ''}${deltaVal})`;
+
+      await logStaffActivity(req.authClient, {
+        action,
+        category: 'menu',
+        description,
+        entityType: 'product',
+        entityId: String(updated.id),
+        oldValues,
+        newValues,
+      });
+    }
+
     res.json(mapped);
   } catch (err) {
     console.error('PATCH /api/products/:id/stock error:', err);
@@ -822,6 +1105,7 @@ app.post('/api/products', requireAdmin, async (req, res) => {
     if (validated.error) return res.status(400).json({ error: validated.error });
 
     if (id) {
+      const { data: prev } = await req.db.from('products').select('*').eq('id', Number(id)).maybeSingle();
       const { data, error } = await req.db
         .from('products')
         .update(validated.data)
@@ -832,6 +1116,15 @@ app.post('/api/products', requireAdmin, async (req, res) => {
       if (error) throw error;
       const mapped = mapProduct(data);
       broadcastEvent('menu_updated', { reason: 'product_edited', productId: mapped.id });
+      await logStaffActivity(req.authClient, {
+        action: 'menu_updated',
+        category: 'menu',
+        description: `Mengedit menu "${data.name}"`,
+        entityType: 'product',
+        entityId: String(data.id),
+        oldValues: prev ? { name: prev.name, price: prev.price, stock: prev.stock, category: prev.category } : null,
+        newValues: { name: data.name, price: data.price, stock: data.stock, category: data.category },
+      });
       return res.json(mapped);
     }
 
@@ -869,6 +1162,22 @@ app.post('/api/products', requireAdmin, async (req, res) => {
     if (error) throw error;
     const mapped = mapProduct(data);
     broadcastEvent('menu_updated', { reason: 'product_created', productId: mapped.id });
+
+    await logStaffActivity(req.authClient, {
+      action: 'menu_created',
+      category: 'menu',
+      description: `Menambahkan menu baru "${data.name}" (${catCheck.name}, ${formatRupiahLog(data.price)}, stok ${data.stock})`,
+      entityType: 'product',
+      entityId: String(data.id),
+      newValues: {
+        name: data.name,
+        category: catCheck.name,
+        price: Number(data.price || 0),
+        stock: Number(data.stock || 0),
+        is_available: data.is_available !== false,
+      },
+    });
+
     res.status(201).json(mapped);
   } catch (err) {
     console.error('POST /api/products error:', err);
@@ -878,11 +1187,37 @@ app.post('/api/products', requireAdmin, async (req, res) => {
 
 app.delete('/api/products/:id', requireAdmin, async (req, res) => {
   try {
+    const productId = Number(req.params.id);
+    const { data: existing } = await req.db
+      .from('products')
+      .select('id, name, category, price, stock')
+      .eq('id', productId)
+      .maybeSingle();
+
     const { error } = await req.db
       .from('products')
       .delete()
-      .eq('id', Number(req.params.id));
+      .eq('id', productId);
     if (error) throw error;
+
+    broadcastEvent('menu_updated', { reason: 'product_deleted', productId });
+
+    if (existing) {
+      await logStaffActivity(req.authClient, {
+        action: 'menu_deleted',
+        category: 'menu',
+        description: `Menghapus menu "${existing.name}" (#${existing.id})`,
+        entityType: 'product',
+        entityId: String(existing.id),
+        oldValues: {
+          name: existing.name,
+          category: existing.category,
+          price: Number(existing.price || 0),
+          stock: Number(existing.stock || 0),
+        },
+      });
+    }
+
     res.json({ success: true });
   } catch (err) {
     console.error('DELETE /api/products/:id error:', err);
@@ -967,6 +1302,21 @@ app.post('/api/categories', requireAdmin, async (req, res) => {
 
     const mapped = mapCategory(data, 0);
     broadcastEvent('menu_updated', { reason: 'category_created', categoryId: mapped.id });
+
+    await logStaffActivity(req.authClient, {
+      action: 'category_created',
+      category: 'category',
+      description: `Menambahkan kategori baru "${mapped.name}"`,
+      entityType: 'category',
+      entityId: mapped.id,
+      newValues: {
+        name: mapped.name,
+        description: mapped.description,
+        icon: mapped.icon,
+        is_active: mapped.isActive,
+      },
+    });
+
     res.status(201).json(mapped);
   } catch (err) {
     console.error('POST /api/categories error:', err);
@@ -990,11 +1340,12 @@ app.put('/api/categories/:id', requireAdmin, async (req, res) => {
     if (!name) return res.status(400).json({ error: 'Nama kategori wajib diisi' });
     if (name.length > 60) return res.status(400).json({ error: 'Nama kategori maksimal 60 karakter' });
 
-    const { data: allCats, error: fetchErr } = await req.db.from('categories').select('id, name');
+    const { data: allCats, error: fetchErr } = await req.db.from('categories').select('*');
     if (fetchErr) throw fetchErr;
 
     const existingList = allCats || [];
-    if (!existingList.some((c) => c.id === catId)) {
+    const prevCat = existingList.find((c) => c.id === catId);
+    if (!prevCat) {
       return res.status(404).json({ error: 'Kategori tidak ditemukan' });
     }
 
@@ -1032,6 +1383,32 @@ app.put('/api/categories/:id', requireAdmin, async (req, res) => {
 
     const mapped = mapCategory(data, count || 0);
     broadcastEvent('menu_updated', { reason: 'category_updated', categoryId: mapped.id });
+
+    const oldValues = {};
+    const newValues = {};
+    const changed = [];
+    for (const k of ['name', 'description', 'icon', 'image', 'is_active']) {
+      if ((prevCat[k] ?? '') !== (data[k] ?? '')) {
+        oldValues[k] = prevCat[k] ?? '';
+        newValues[k] = data[k] ?? '';
+        changed.push(k);
+      }
+    }
+    if (changed.length > 0) {
+      const onlyStatus = changed.length === 1 && changed[0] === 'is_active';
+      await logStaffActivity(req.authClient, {
+        action: onlyStatus ? 'category_status_changed' : 'category_updated',
+        category: 'category',
+        description: onlyStatus
+          ? `${data.is_active ? 'Mengaktifkan' : 'Menonaktifkan'} kategori "${data.name}"`
+          : `Mengedit kategori "${prevCat.name}"${prevCat.name !== data.name ? ` menjadi "${data.name}"` : ''}`,
+        entityType: 'category',
+        entityId: mapped.id,
+        oldValues,
+        newValues,
+      });
+    }
+
     res.json(mapped);
   } catch (err) {
     console.error('PUT /api/categories/:id error:', err);
@@ -1048,6 +1425,14 @@ app.patch('/api/categories/:id/status', requireAdmin, async (req, res) => {
     if (req.body?.isActive === undefined) {
       return res.status(400).json({ error: 'Status isActive wajib diisi' });
     }
+
+    const { data: prevCat, error: prevErr } = await req.db
+      .from('categories')
+      .select('id, name, is_active')
+      .eq('id', catId)
+      .maybeSingle();
+    if (prevErr) throw prevErr;
+    if (!prevCat) return res.status(404).json({ error: 'Kategori tidak ditemukan' });
 
     const { data, error } = await req.db
       .from('categories')
@@ -1066,6 +1451,19 @@ app.patch('/api/categories/:id/status', requireAdmin, async (req, res) => {
 
     const mapped = mapCategory(data, count || 0);
     broadcastEvent('menu_updated', { reason: 'category_status_changed', categoryId: mapped.id, isActive: mapped.isActive });
+
+    if (Boolean(prevCat.is_active !== false) !== Boolean(data.is_active !== false)) {
+      await logStaffActivity(req.authClient, {
+        action: 'category_status_changed',
+        category: 'category',
+        description: `${data.is_active ? 'Mengaktifkan' : 'Menonaktifkan'} kategori "${data.name}"`,
+        entityType: 'category',
+        entityId: mapped.id,
+        oldValues: { category_name: prevCat.name, is_active: prevCat.is_active !== false },
+        newValues: { category_name: data.name, is_active: data.is_active !== false },
+      });
+    }
+
     res.json(mapped);
   } catch (err) {
     console.error('PATCH /api/categories/:id/status error:', err);
@@ -1110,6 +1508,16 @@ app.delete('/api/categories/:id', requireAdmin, async (req, res) => {
     if (delErr) throw delErr;
 
     broadcastEvent('menu_updated', { reason: 'category_deleted', categoryId: catId });
+
+    await logStaffActivity(req.authClient, {
+      action: 'category_deleted',
+      category: 'category',
+      description: `Menghapus kategori "${existing.name}"`,
+      entityType: 'category',
+      entityId: catId,
+      oldValues: { id: existing.id, name: existing.name },
+    });
+
     res.json({ success: true, id: catId, name: existing.name });
   } catch (err) {
     console.error('DELETE /api/categories/:id error:', err);
@@ -1117,8 +1525,8 @@ app.delete('/api/categories/:id', requireAdmin, async (req, res) => {
   }
 });
 
-// Reports API (Admin only)
-app.get('/api/reports/daily', requireAdmin, async (req, res) => {
+// Reports API (Owner & Admin only — blocked for Kasir)
+app.get('/api/reports/daily', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
   try {
     const { data: orders, error } = await req.db.from('orders').select('*');
     if (error) throw error;
@@ -1210,8 +1618,8 @@ function formatDateKeyLabel(dateKey) {
   };
 }
 
-// Sales Analytics API (Admin only, real database data filtered by WIB period)
-app.get('/api/reports/analytics', requireAdmin, async (req, res) => {
+// Sales Analytics API (Owner & Admin only — blocked for Kasir, real database data filtered by WIB period)
+app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
   try {
     const todayKey = toWibDateKey(new Date());
     const rawPeriod = String(req.query.period || '7d').toLowerCase();
@@ -1580,7 +1988,7 @@ app.get('/api/feedback', requireAdmin, async (req, res) => {
   }
 });
 
-// Auth API (Supabase Auth — strictly requires app_metadata.role IN ('admin', 'kasir'))
+// Auth API (Supabase Auth — strictly requires app_metadata.role IN ('owner', 'admin', 'kasir'))
 app.post('/api/auth/login', async (req, res) => {
   const email = (req.body.email || req.body.username || '').trim();
   const password = (req.body.password || '').trim();
@@ -1600,19 +2008,49 @@ app.post('/api/auth/login', async (req, res) => {
     });
 
     if (error || !data?.session || !data?.user) {
+      const errMsg = String(error?.message || '').toLowerCase();
+      const reason = errMsg.includes('banned')
+        ? 'Akun dinonaktifkan'
+        : 'Email atau password salah';
+      await logLoginFailure(email, reason);
       return res.status(401).json({
         success: false,
-        error: 'Email atau password salah',
+        error: reason === 'Akun dinonaktifkan'
+          ? 'Akun ini telah dinonaktifkan. Hubungi Owner atau Admin.'
+          : 'Email atau password salah',
       });
     }
 
     const trustedRole = getTrustedStaffRole(data.user);
     if (!trustedRole) {
+      await logLoginFailure(email, 'Akun tidak memiliki role staff (owner/admin/kasir)');
       return res.status(403).json({
         success: false,
-        error: 'Akses ditolak: akun ini tidak memiliki role admin atau kasir.',
+        error: 'Akses ditolak: akun ini tidak memiliki role owner, admin, atau kasir.',
       });
     }
+
+    if (!isStaffAccountActive(data.user)) {
+      await logLoginFailure(email, 'Akun dinonaktifkan');
+      return res.status(403).json({
+        success: false,
+        error: 'Akun ini telah dinonaktifkan. Hubungi Owner atau Admin.',
+      });
+    }
+
+    const sessionClient = createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
+      global: { headers: { Authorization: `Bearer ${data.session.access_token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+      realtime: { transport: ws },
+    });
+    await logStaffActivity(sessionClient, {
+      action: 'login_success',
+      category: 'auth',
+      description: `Login berhasil ke dashboard DORE POS (${formatRoleLabel(trustedRole)})`,
+      entityType: 'auth',
+      entityId: data.user.id,
+      newValues: { email: data.user.email, role: trustedRole },
+    });
 
     res.json({
       success: true,
@@ -1622,6 +2060,21 @@ app.post('/api/auth/login', async (req, res) => {
   } catch (err) {
     console.error('POST /api/auth/login error:', err);
     res.status(500).json({ success: false, error: 'Gagal menghubungi server autentikasi' });
+  }
+});
+
+app.post('/api/auth/logout', requireAdmin, async (req, res) => {
+  try {
+    await logStaffActivity(req.authClient, {
+      action: 'logout',
+      category: 'auth',
+      description: 'Logout dari dashboard DORE POS',
+      entityType: 'auth',
+      entityId: req.adminUser.id,
+    });
+    res.json({ success: true });
+  } catch (err) {
+    res.json({ success: true });
   }
 });
 
@@ -1699,6 +2152,8 @@ app.put('/api/auth/profile', requireAdmin, async (req, res) => {
   try {
     const name = String(req.body?.name || '').trim();
     const removeAvatar = Boolean(req.body?.removeAvatar);
+    const prevName = formatStaffUser(req.adminUser).name;
+    const hadAvatar = Boolean(req.adminUser.user_metadata?.avatar_url);
 
     if (!name || name.length < 2) {
       return res.status(400).json({ error: 'Nama tampilan minimal 2 karakter' });
@@ -1724,9 +2179,20 @@ app.put('/api/auth/profile', requireAdmin, async (req, res) => {
       data: safeMetadata,
     });
 
+    const formatted = formatStaffUser(updatedUser);
+    await logStaffActivity(req.authClient, {
+      action: 'profile_updated',
+      category: 'auth',
+      description: `Memperbarui profil akun (${formatted.name})`,
+      entityType: 'account',
+      entityId: req.adminUser.id,
+      oldValues: { name: prevName, has_avatar: hadAvatar },
+      newValues: { name: formatted.name, has_avatar: Boolean(formatted.avatarUrl) },
+    });
+
     res.json({
       success: true,
-      user: formatStaffUser(updatedUser),
+      user: formatted,
     });
   } catch (err) {
     console.error('PUT /api/auth/profile error:', err);
@@ -1779,14 +2245,683 @@ app.post('/api/auth/change-password', requireAdmin, async (req, res) => {
       password: newPassword,
     });
 
+    const nextToken = newSessionData?.session?.access_token || req.adminToken;
+    const logClient = createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
+      global: { headers: { Authorization: `Bearer ${nextToken}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+      realtime: { transport: ws },
+    });
+
+    await logStaffActivity(logClient, {
+      action: 'password_changed',
+      category: 'auth',
+      description: 'Mengubah password akun sendiri melalui Pengaturan Profil',
+      entityType: 'account',
+      entityId: req.adminUser.id,
+    });
+
     res.json({
       success: true,
       message: 'Password berhasil diubah.',
-      token: newSessionData?.session?.access_token || req.adminToken,
+      token: nextToken,
     });
   } catch (err) {
     console.error('POST /api/auth/change-password error:', err);
     res.status(err.status || 500).json({ error: err.message || 'Gagal mengubah password' });
+  }
+});
+
+// =========================================================================
+// Store Settings API (System Configuration — Owner & Admin write)
+// =========================================================================
+app.get('/api/settings', requireAdmin, async (req, res) => {
+  try {
+    const { data, error } = await req.db
+      .from('store_settings')
+      .select('*')
+      .eq('id', 'default')
+      .maybeSingle();
+    if (error) throw error;
+    const s = data || {};
+    res.json({
+      storeName: s.store_name || 'DORE Coffee & Pastry',
+      tagline: s.tagline || '',
+      address: s.address || '',
+      phone: s.phone || '',
+      taxPercent: Number(s.tax_percent || 0),
+      servicePercent: Number(s.service_percent || 0),
+    });
+  } catch (err) {
+    console.error('GET /api/settings error:', err);
+    res.status(500).json({ error: 'Gagal memuat pengaturan toko' });
+  }
+});
+
+app.put('/api/settings', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const { data: prev } = await req.db
+      .from('store_settings')
+      .select('*')
+      .eq('id', 'default')
+      .maybeSingle();
+
+    const storeName = String(req.body?.storeName || '').trim();
+    if (!storeName) return res.status(400).json({ error: 'Nama toko wajib diisi' });
+
+    const updateObj = {
+      store_name: storeName,
+      tagline: String(req.body?.tagline || '').trim(),
+      address: String(req.body?.address || '').trim(),
+      phone: String(req.body?.phone || '').trim(),
+      tax_percent: Math.max(0, Number(req.body?.taxPercent ?? prev?.tax_percent ?? 10)),
+      service_percent: Math.max(0, Number(req.body?.servicePercent ?? prev?.service_percent ?? 0)),
+    };
+
+    const { data, error } = await req.db
+      .from('store_settings')
+      .update(updateObj)
+      .eq('id', 'default')
+      .select()
+      .single();
+    if (error) throw error;
+
+    const oldValues = {};
+    const newValues = {};
+    for (const k of Object.keys(updateObj)) {
+      if ((prev?.[k] ?? null) !== (data?.[k] ?? null)) {
+        oldValues[k] = prev?.[k] ?? null;
+        newValues[k] = data?.[k] ?? null;
+      }
+    }
+
+    if (Object.keys(newValues).length > 0) {
+      await logStaffActivity(req.authClient, {
+        action: 'store_settings_updated',
+        category: 'system',
+        description: `Memperbarui pengaturan toko (${Object.keys(newValues).join(', ')})`,
+        entityType: 'system',
+        entityId: 'default',
+        oldValues,
+        newValues,
+      });
+    }
+
+    res.json({
+      storeName: data.store_name,
+      tagline: data.tagline || '',
+      address: data.address || '',
+      phone: data.phone || '',
+      taxPercent: Number(data.tax_percent || 0),
+      servicePercent: Number(data.service_percent || 0),
+    });
+  } catch (err) {
+    console.error('PUT /api/settings error:', err);
+    res.status(500).json({ error: 'Gagal memperbarui pengaturan toko' });
+  }
+});
+
+// =========================================================================
+// Employee Account Management API (Kelola Akun — Owner & Admin only)
+// =========================================================================
+function isTestingAccountEmail(email) {
+  const e = String(email || '').trim().toLowerCase();
+  return /^test-[a-z0-9-]+-e2e@/i.test(e) || e === 'test-owner-e2e@dorecoffee.com' || e === 'test-kasir-e2e@dorecoffee.com';
+}
+
+function isTestingActivityRow(row) {
+  const name = String(row?.actor_name_snapshot || '');
+  const desc = String(row?.description || '');
+  return /\bE2E\b/i.test(name) || /test-[a-z0-9-]+-e2e@/i.test(desc) || /\bE2E\b/i.test(desc);
+}
+
+function mapAccountRpcError(err) {
+  const msg = String(err?.message || 'Operasi akun gagal');
+  const lower = msg.toLowerCase();
+  if (
+    lower.includes('forbidden') ||
+    lower.includes('hanya owner') ||
+    lower.includes('admin hanya dapat') ||
+    lower.includes('satu-satunya akun owner')
+  ) {
+    return { status: 403, error: msg };
+  }
+  if (lower.includes('tidak ditemukan')) {
+    return { status: 404, error: msg };
+  }
+  if (lower.includes('sudah terdaftar')) {
+    return { status: 409, error: msg };
+  }
+  return { status: 400, error: msg };
+}
+
+// Defense-in-depth backend guard (mirrors Postgres RPC rules + protects DELETE & last active Owner)
+async function assertCanManageTargetAccount(req, targetUserId, { operation, nextRole = null, nextActive = null }) {
+  const { data: allAccounts, error } = await req.authClient.rpc('list_staff_accounts');
+  if (error) throw error;
+  const accounts = allAccounts || [];
+  const target = accounts.find((a) => String(a.id) === String(targetUserId));
+  if (!target) {
+    const err = new Error('Akun karyawan tidak ditemukan');
+    err.httpStatus = 404;
+    throw err;
+  }
+
+  const targetRole = String(target.role || '').toLowerCase();
+  const isOwnerActor = req.adminRole === 'owner';
+
+  if (!isOwnerActor) {
+    if (targetRole !== 'kasir') {
+      const err = new Error('Forbidden: Admin hanya dapat mengelola akun Kasir (tidak dapat mengakses atau mengubah akun Owner maupun Admin lain)');
+      err.httpStatus = 403;
+      throw err;
+    }
+    if (nextRole && String(nextRole).toLowerCase() !== 'kasir') {
+      const err = new Error('Forbidden: hanya Owner yang dapat menetapkan role Admin atau Owner');
+      err.httpStatus = 403;
+      throw err;
+    }
+  }
+
+  if (operation === 'delete' && String(target.id) === String(req.adminUser.id)) {
+    const err = new Error('Forbidden: tidak dapat menghapus akun yang sedang digunakan sendiri');
+    err.httpStatus = 403;
+    throw err;
+  }
+
+  if (operation === 'status' && nextActive === false && String(target.id) === String(req.adminUser.id)) {
+    const err = new Error('Forbidden: tidak dapat menonaktifkan akun yang sedang digunakan sendiri');
+    err.httpStatus = 403;
+    throw err;
+  }
+
+  // Last Active Owner Guard
+  const threatensActiveOwner =
+    targetRole === 'owner' &&
+    target.is_active !== false &&
+    (operation === 'delete' ||
+      (operation === 'status' && nextActive === false) ||
+      (operation === 'update' && nextRole && String(nextRole).toLowerCase() !== 'owner'));
+
+  if (threatensActiveOwner) {
+    const otherActiveOwners = accounts.filter(
+      (a) =>
+        String(a.id) !== String(target.id) &&
+        String(a.role || '').toLowerCase() === 'owner' &&
+        a.is_active !== false
+    );
+    if (otherActiveOwners.length === 0) {
+      const err = new Error('Forbidden: tidak dapat menghapus, menonaktifkan, atau menurunkan role satu-satunya akun Owner yang aktif');
+      err.httpStatus = 403;
+      throw err;
+    }
+  }
+
+  return target;
+}
+
+app.get('/api/accounts', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const { data, error } = await req.authClient.rpc('list_staff_accounts');
+    if (error) throw error;
+
+    const accounts = (data || []).map((acc) => ({
+      id: acc.id,
+      email: acc.email,
+      name: acc.name,
+      role: acc.role,
+      roleLabel: formatRoleLabel(acc.role),
+      avatarUrl: acc.avatar_url || '',
+      isActive: acc.is_active !== false,
+      createdAt: acc.created_at,
+      lastSignInAt: acc.last_sign_in_at,
+      isCurrentUser: acc.id === req.adminUser.id,
+      isTest: isTestingAccountEmail(acc.email),
+    }));
+
+    res.json({ accounts });
+  } catch (err) {
+    console.error('GET /api/accounts error:', err);
+    const mapped = mapAccountRpcError(err);
+    res.status(mapped.status).json({ error: mapped.error });
+  }
+});
+
+app.post('/api/accounts', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const name = String(req.body?.name || '').trim();
+    const role = String(req.body?.role || 'kasir').trim().toLowerCase();
+
+    if (req.adminRole !== 'owner' && role !== 'kasir') {
+      return res.status(403).json({
+        error: 'Forbidden: Admin hanya dapat membuat akun dengan role Kasir (khusus Owner untuk membuat akun Admin atau Owner)',
+      });
+    }
+
+    const { data, error } = await req.authClient.rpc('admin_create_staff_account', {
+      p_email: email,
+      p_password: password,
+      p_name: name,
+      p_role: role,
+    });
+    if (error) throw error;
+
+    await logStaffActivity(req.authClient, {
+      action: 'account_created',
+      category: 'account',
+      description: `Membuat akun karyawan baru "${data.name}" (${data.email}) dengan role ${formatRoleLabel(data.role)}`,
+      entityType: 'account',
+      entityId: String(data.id),
+      newValues: {
+        name: data.name,
+        email: data.email,
+        role: data.role,
+        is_active: true,
+      },
+    });
+
+    res.status(201).json({
+      success: true,
+      account: {
+        ...data,
+        roleLabel: formatRoleLabel(data.role),
+      },
+    });
+  } catch (err) {
+    console.error('POST /api/accounts error:', err);
+    const mapped = mapAccountRpcError(err);
+    res.status(mapped.status).json({ error: mapped.error });
+  }
+});
+
+app.put('/api/accounts/:id', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const userId = String(req.params.id || '').trim();
+    const name = String(req.body?.name || '').trim();
+    const role = String(req.body?.role || '').trim().toLowerCase();
+
+    await assertCanManageTargetAccount(req, userId, { operation: 'update', nextRole: role });
+
+    const { data, error } = await req.authClient.rpc('admin_update_staff_account', {
+      p_user_id: userId,
+      p_name: name,
+      p_role: role,
+    });
+    if (error) throw error;
+
+    const nameChanged = data.oldName !== data.name;
+    const roleChanged = data.oldRole !== data.role;
+
+    if (nameChanged || roleChanged) {
+      const action = roleChanged ? 'account_role_changed' : 'account_updated';
+      const description = roleChanged
+        ? `Mengubah role akun "${data.name}" (${data.email}) dari ${formatRoleLabel(data.oldRole)} menjadi ${formatRoleLabel(data.role)}`
+        : `Memperbarui informasi akun karyawan "${data.oldName}" menjadi "${data.name}" (${data.email})`;
+
+      await logStaffActivity(req.authClient, {
+        action,
+        category: 'account',
+        description,
+        entityType: 'account',
+        entityId: String(data.id),
+        oldValues: {
+          name: data.oldName,
+          role: data.oldRole,
+          email: data.email,
+        },
+        newValues: {
+          name: data.name,
+          role: data.role,
+          email: data.email,
+        },
+      });
+    }
+
+    res.json({
+      success: true,
+      account: {
+        id: data.id,
+        email: data.email,
+        name: data.name,
+        role: data.role,
+        roleLabel: formatRoleLabel(data.role),
+      },
+    });
+  } catch (err) {
+    console.error('PUT /api/accounts/:id error:', err);
+    if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
+    const mapped = mapAccountRpcError(err);
+    res.status(mapped.status).json({ error: mapped.error });
+  }
+});
+
+app.patch('/api/accounts/:id/status', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const userId = String(req.params.id || '').trim();
+    if (req.body?.isActive === undefined) {
+      return res.status(400).json({ error: 'Status isActive wajib diisi' });
+    }
+    const isActive = Boolean(req.body.isActive);
+
+    await assertCanManageTargetAccount(req, userId, { operation: 'status', nextActive: isActive });
+
+    const { data, error } = await req.authClient.rpc('admin_set_staff_active', {
+      p_user_id: userId,
+      p_is_active: isActive,
+    });
+    if (error) throw error;
+
+    await logStaffActivity(req.authClient, {
+      action: isActive ? 'account_activated' : 'account_deactivated',
+      category: 'account',
+      description: `${isActive ? 'Mengaktifkan kembali' : 'Menonaktifkan'} akun karyawan "${data.name}" (${data.email})`,
+      entityType: 'account',
+      entityId: String(data.id),
+      oldValues: { name: data.name, email: data.email, is_active: !isActive },
+      newValues: { name: data.name, email: data.email, is_active: isActive },
+    });
+
+    res.json({ success: true, account: data });
+  } catch (err) {
+    console.error('PATCH /api/accounts/:id/status error:', err);
+    if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
+    const mapped = mapAccountRpcError(err);
+    res.status(mapped.status).json({ error: mapped.error });
+  }
+});
+
+app.post('/api/accounts/:id/reset-password', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const userId = String(req.params.id || '').trim();
+    const newPassword = String(req.body?.newPassword || '');
+
+    await assertCanManageTargetAccount(req, userId, { operation: 'reset_password' });
+
+    const { data, error } = await req.authClient.rpc('admin_reset_staff_password', {
+      p_user_id: userId,
+      p_new_password: newPassword,
+    });
+    if (error) throw error;
+
+    await logStaffActivity(req.authClient, {
+      action: 'password_reset',
+      category: 'auth',
+      description: `Mereset password akun karyawan "${data.name}" (${data.email})`,
+      entityType: 'account',
+      entityId: String(data.id),
+      newValues: { target_name: data.name, target_email: data.email, target_role: data.role },
+    });
+
+    res.json({ success: true, message: `Password untuk ${data.name} berhasil direset.` });
+  } catch (err) {
+    console.error('POST /api/accounts/:id/reset-password error:', err);
+    if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
+    const mapped = mapAccountRpcError(err);
+    res.status(mapped.status).json({ error: mapped.error });
+  }
+});
+
+app.delete('/api/accounts/:id', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const userId = String(req.params.id || '').trim();
+
+    await assertCanManageTargetAccount(req, userId, { operation: 'delete' });
+
+    const { data, error } = await req.authClient.rpc('admin_delete_staff_account', {
+      p_user_id: userId,
+    });
+    if (error) throw error;
+
+    await logStaffActivity(req.authClient, {
+      action: 'account_deleted',
+      category: 'account',
+      description: `Menghapus akun karyawan "${data.name}" (${data.email}, role ${formatRoleLabel(data.role)}). Riwayat aktivitas tetap tersimpan.`,
+      entityType: 'account',
+      entityId: String(data.id),
+      oldValues: {
+        name: data.name,
+        email: data.email,
+        role: data.role,
+      },
+    });
+
+    res.json({ success: true, deleted: data });
+  } catch (err) {
+    console.error('DELETE /api/accounts/:id error:', err);
+    if (err.httpStatus) return res.status(err.httpStatus).json({ error: err.message });
+    const mapped = mapAccountRpcError(err);
+    res.status(mapped.status).json({ error: mapped.error });
+  }
+});
+
+// =========================================================================
+// Employee Activity Log API (Riwayat Aktivitas — Owner & Admin only)
+// =========================================================================
+function formatWibDateTime(isoStr) {
+  const dt = new Date(isoStr);
+  if (Number.isNaN(dt.getTime())) return '-';
+  const wib = new Date(dt.getTime() + WIB_OFFSET_MS);
+  const d = String(wib.getUTCDate()).padStart(2, '0');
+  const m = ID_MONTHS_SHORT[wib.getUTCMonth()] || '';
+  const y = wib.getUTCFullYear();
+  const hh = String(wib.getUTCHours()).padStart(2, '0');
+  const mm = String(wib.getUTCMinutes()).padStart(2, '0');
+  return `${d} ${m} ${y}, ${hh}:${mm} WIB`;
+}
+
+function escapeCsvCell(val) {
+  let str = val === null || val === undefined ? '' : String(val);
+  // Prevent CSV spreadsheet formula injection
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+function mapActivityLog(row) {
+  return {
+    id: row.id,
+    actorUserId: row.actor_user_id,
+    actorName: row.actor_name_snapshot || 'Sistem',
+    actorRole: row.actor_role_snapshot || 'unknown',
+    actorRoleLabel: formatRoleLabel(row.actor_role_snapshot),
+    action: row.action,
+    category: row.category,
+    status: row.status || 'success',
+    description: row.description || '',
+    entityType: row.entity_type || null,
+    entityId: row.entity_id || null,
+    oldValues: row.old_values || null,
+    newValues: row.new_values || null,
+    createdAt: row.created_at,
+    timeWib: formatWibDateTime(row.created_at),
+    isTest: isTestingActivityRow(row),
+  };
+}
+
+app.get('/api/activity-logs/summary', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const todayKey = toWibDateKey(new Date());
+    const startUtcIso = new Date(`${todayKey}T00:00:00.000+07:00`).toISOString();
+    const endUtcIso = new Date(`${todayKey}T23:59:59.999+07:00`).toISOString();
+
+    const [todayRes, recentRes] = await Promise.all([
+      req.authClient
+        .from('activity_logs')
+        .select('id, action, category, status, actor_name_snapshot, actor_role_snapshot, description, created_at')
+        .gte('created_at', startUtcIso)
+        .lte('created_at', endUtcIso)
+        .order('created_at', { ascending: false }),
+      req.authClient
+        .from('activity_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(8),
+    ]);
+
+    if (todayRes.error) throw todayRes.error;
+    if (recentRes.error) throw recentRes.error;
+
+    const todayLogs = todayRes.data || [];
+    const totalToday = todayLogs.length;
+    const loginsToday = todayLogs.filter((l) => l.action === 'login_success').length;
+    const failedLoginsToday = todayLogs.filter((l) => l.action === 'login_failed').length;
+    const posTransactionsToday = todayLogs.filter((l) => l.category === 'pos').length;
+    const adminLogsToday = todayLogs.filter((l) => ['menu', 'category', 'account', 'system'].includes(l.category));
+    const latestAdminRow =
+      adminLogsToday[0] ||
+      (recentRes.data || []).find((l) => ['menu', 'category', 'account', 'system'].includes(l.category)) ||
+      null;
+
+    res.json({
+      dateKey: todayKey,
+      dateLabel: formatDateKeyLabel(todayKey).fullLabel,
+      totalToday,
+      loginsToday,
+      failedLoginsToday,
+      posTransactionsToday,
+      adminActionsToday: adminLogsToday.length,
+      latestAdminAction: latestAdminRow ? mapActivityLog(latestAdminRow) : null,
+      recentLogs: (recentRes.data || []).map(mapActivityLog),
+    });
+  } catch (err) {
+    console.error('GET /api/activity-logs/summary error:', err);
+    res.status(500).json({ error: 'Gagal memuat ringkasan aktivitas' });
+  }
+});
+
+app.get('/api/activity-logs', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const isCsv = String(req.query.export || '').toLowerCase() === 'csv';
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = isCsv ? 5000 : Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+
+    const actorId = String(req.query.actorId || '').trim();
+    const actorName = String(req.query.actorName || '').trim();
+    const role = String(req.query.role || '').trim().toLowerCase();
+    const category = String(req.query.category || '').trim().toLowerCase();
+    const action = String(req.query.action || '').trim().toLowerCase();
+    const status = String(req.query.status || '').trim().toLowerCase();
+    const search = String(req.query.search || '').trim();
+    const startDate = parseDateKeySafe(req.query.startDate);
+    const endDate = parseDateKeySafe(req.query.endDate);
+
+    let query = req.authClient
+      .from('activity_logs')
+      .select('*', { count: 'exact' })
+      .order('created_at', { ascending: false });
+
+    if (actorId) query = query.eq('actor_user_id', actorId);
+    if (actorName) query = query.ilike('actor_name_snapshot', `%${actorName}%`);
+    if (role && role !== 'all') query = query.eq('actor_role_snapshot', role);
+    if (category && category !== 'all') query = query.eq('category', category);
+    if (action && action !== 'all') query = query.eq('action', action);
+    if (status && status !== 'all') query = query.eq('status', status);
+
+    if (startDate) {
+      const startIso = new Date(`${startDate}T00:00:00.000+07:00`).toISOString();
+      query = query.gte('created_at', startIso);
+    }
+    if (endDate) {
+      const endIso = new Date(`${endDate}T23:59:59.999+07:00`).toISOString();
+      query = query.lte('created_at', endIso);
+    }
+
+    if (search) {
+      const safeSearch = search.replace(/[%_,()]/g, ' ').trim();
+      if (safeSearch) {
+        query = query.or(
+          `actor_name_snapshot.ilike.%${safeSearch}%,description.ilike.%${safeSearch}%,entity_id.ilike.%${safeSearch}%,action.ilike.%${safeSearch}%`
+        );
+      }
+    }
+
+    const from = isCsv ? 0 : (page - 1) * limit;
+    const to = from + limit - 1;
+    query = query.range(from, to);
+
+    const { data, count, error } = await query;
+    if (error) throw error;
+
+    const items = (data || []).map(mapActivityLog);
+
+    if (isCsv) {
+      const headers = [
+        'Waktu (WIB)',
+        'Nama Karyawan',
+        'Role',
+        'Kategori',
+        'Jenis Aktivitas',
+        'Status',
+        'Detail Aktivitas',
+        'Entitas',
+        'Nilai Sebelumnya',
+        'Nilai Terbaru',
+      ];
+      const csvRows = [headers.map(escapeCsvCell).join(',')];
+      items.forEach((it) => {
+        const entityText = it.entityType ? `${it.entityType}${it.entityId ? '#' + it.entityId : ''}` : '-';
+        csvRows.push(
+          [
+            it.timeWib,
+            it.actorName,
+            it.actorRoleLabel,
+            it.category,
+            it.action,
+            it.status === 'failed' ? 'Gagal' : 'Berhasil',
+            it.description,
+            entityText,
+            it.oldValues ? JSON.stringify(it.oldValues) : '',
+            it.newValues ? JSON.stringify(it.newValues) : '',
+          ]
+            .map(escapeCsvCell)
+            .join(',')
+        );
+      });
+      const filename = `riwayat-aktivitas-dore-${toWibDateKey(new Date()) || 'export'}.csv`;
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      return res.send('\uFEFF' + csvRows.join('\r\n'));
+    }
+
+    // Distinct actor list (for employee dropdown filter — includes deleted staff snapshots)
+    const { data: actorRows } = await req.authClient
+      .from('activity_logs')
+      .select('actor_user_id, actor_name_snapshot, actor_role_snapshot')
+      .order('created_at', { ascending: false })
+      .limit(500);
+
+    const actorMap = new Map();
+    (actorRows || []).forEach((r) => {
+      const key = r.actor_user_id || `name:${r.actor_name_snapshot}`;
+      if (!actorMap.has(key) && r.actor_name_snapshot) {
+        actorMap.set(key, {
+          id: r.actor_user_id || null,
+          name: r.actor_name_snapshot,
+          role: r.actor_role_snapshot || 'unknown',
+          roleLabel: formatRoleLabel(r.actor_role_snapshot),
+        });
+      }
+    });
+
+    const total = Number(count || 0);
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+
+    res.json({
+      items,
+      total,
+      page,
+      limit,
+      totalPages,
+      actors: Array.from(actorMap.values()),
+    });
+  } catch (err) {
+    console.error('GET /api/activity-logs error:', err);
+    res.status(500).json({ error: 'Gagal memuat riwayat aktivitas karyawan' });
   }
 });
 
