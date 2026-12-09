@@ -14,6 +14,7 @@
   
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -89,6 +90,12 @@
       body:not(.printing-receipt) #view-history,
       body:not(.printing-receipt) #view-accounts,
       body:not(.printing-receipt) #view-activity,
+      body:not(.printing-receipt) #view-notifications,
+      body:not(.printing-receipt) #view-feedback,
+      body:not(.printing-receipt) #feedback-detail-modal,
+      body:not(.printing-receipt) #pos-customize-modal,
+      body:not(.printing-receipt) #notification-drawer,
+      body:not(.printing-receipt) #notification-drawer-backdrop,
       body:not(.printing-receipt) #payment-modal,
       body:not(.printing-receipt) #table-history-modal,
       body:not(.printing-receipt) #edit-menu-modal,
@@ -147,6 +154,13 @@
             <span class="material-symbols-outlined text-[20px]">restaurant_menu</span>
             <span>Manajemen Menu</span>
           </button>
+          <button onclick="switchTab('notifications')" id="tab-btn-notifications" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px]">notifications</span>
+              <span class="truncate">Notifikasi</span>
+            </span>
+            <span id="sidebar-notif-badge" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold inline-flex items-center justify-center">0</span>
+          </button>
           <button onclick="switchTab('reports')" id="tab-btn-reports" class="hidden w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
             <span class="material-symbols-outlined text-[20px]">monitoring</span>
             <span>Laporan Penjualan</span>
@@ -166,6 +180,10 @@
             <button onclick="switchTab('activity')" id="tab-btn-activity" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
               <span class="material-symbols-outlined text-[20px]">manage_history</span>
               <span>Riwayat Aktivitas</span>
+            </button>
+            <button onclick="switchTab('feedback')" id="tab-btn-feedback" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
+              <span class="material-symbols-outlined text-[20px]">reviews</span>
+              <span>Ulasan Pelanggan</span>
             </button>
           </div>
         </nav>
@@ -220,30 +238,35 @@
         </div>
       </div>
 
-      <!-- Live Clock & Date (WIB) -->
-      <div class="hidden lg:flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl bg-slate-50 border border-border-subtle text-xs shrink-0">
-        <div class="flex items-center gap-1.5 text-slate-600 font-medium">
-          <span class="material-symbols-outlined text-[16px] text-primary">calendar_today</span>
-          <span id="header-live-date">-</span>
+      <div class="flex items-center gap-3">
+        <!-- Audio alert controls (preserves existing testSound + optional mute toggle) -->
+        <div class="flex items-center bg-slate-100 rounded-xl p-0.5 border border-border-subtle">
+          <button type="button" onclick="testSound()" title="Coba Bunyi Notifikasi" class="text-xs text-text-muted hover:text-primary flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-white transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[16px]">volume_up</span>
+            <span class="hidden sm:inline font-medium">Audio Alert</span>
+          </button>
+          <button type="button" id="header-audio-toggle-btn" onclick="toggleAudioAlertEnabled()" title="Aktifkan / Bisukan Suara Notifikasi" class="w-7 h-7 rounded-lg flex items-center justify-center text-emerald-600 hover:bg-white transition-colors cursor-pointer">
+            <span id="header-audio-toggle-icon" class="material-symbols-outlined text-[16px]">notifications_active</span>
+          </button>
         </div>
-        <span class="h-3.5 w-px bg-slate-300"></span>
-        <div class="flex items-center gap-1.5 font-headline font-bold text-primary tabular-nums">
-          <span class="material-symbols-outlined text-[16px]">schedule</span>
-          <span id="header-live-clock">--:--:-- WIB</span>
-        </div>
-      </div>
 
-      <div class="flex items-center gap-4">
-        <!-- Audio alert toggle -->
-        <button onclick="testSound()" title="Coba Bunyi Notifikasi" class="text-xs text-text-muted hover:text-primary flex items-center gap-1 bg-slate-100 px-2.5 py-1 rounded-lg">
-          <span class="material-symbols-outlined text-[16px]">volume_up</span>
-          <span>Audio Alert</span>
+        <!-- Centralized Notification Bell with Unread Badge -->
+        <button type="button" id="notif-bell-btn" onclick="toggleNotificationDrawer()" title="Buka Pusat Notifikasi DORE POS" class="relative w-10 h-10 rounded-xl bg-slate-50 hover:bg-accent-light border border-border-subtle hover:border-blue-200 text-slate-600 hover:text-primary flex items-center justify-center transition-colors cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-[21px]">notifications</span>
+          <span id="notif-bell-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white font-headline font-bold text-[10px] ring-2 ring-white flex items-center justify-center shadow-sm">0</span>
         </button>
 
-        <a href="/" target="_blank" class="flex items-center gap-1.5 text-xs font-headline font-semibold text-primary bg-accent-light px-3 py-1.5 rounded-xl border border-blue-200 hover:bg-blue-100 transition-colors">
-          <span class="material-symbols-outlined text-[16px]">open_in_new</span>
-          <span>Buka Menu Meja (Customer)</span>
-        </a>
+        <span class="hidden md:block h-9 w-px bg-border-subtle"></span>
+
+        <!-- Live Clock & Date (WIB — Right-Aligned Stacked Typographic, Proportional) -->
+        <div class="hidden md:flex flex-col items-end justify-center text-right shrink-0 select-none">
+          <div class="flex items-baseline leading-none">
+            <span id="header-live-hm" class="font-headline font-extrabold text-[24px] tracking-tight text-on-surface tabular-nums leading-none">--:--</span>
+            <span id="header-live-sec" class="font-headline font-semibold text-[13px] text-slate-400 tabular-nums leading-none ml-0.5">:--</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none ml-1.5">WIB</span>
+          </div>
+          <span id="header-live-date" class="text-[13px] font-medium text-text-muted leading-none mt-1 tracking-tight">-</span>
+        </div>
       </div>
     </header>
 
@@ -272,11 +295,20 @@
             </div>
 
             <!-- Filter Status Pills -->
-            <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold text-slate-500 shrink-0 self-start xl:self-auto">
-              <button onclick="filterOrders('all')" id="order-filter-all" class="px-2.5 py-1 rounded-lg bg-white text-slate-700 shadow-sm font-bold whitespace-nowrap cursor-pointer">Semua</button>
-              <button onclick="filterOrders('pending')" id="order-filter-pending" class="px-2.5 py-1 rounded-lg text-rose-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">Baru</button>
-              <button onclick="filterOrders('processing')" id="order-filter-processing" class="px-2.5 py-1 rounded-lg text-blue-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">Proses</button>
-              <button onclick="filterOrders('unpaid')" id="order-filter-unpaid" class="px-2.5 py-1 rounded-lg text-orange-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">Belum Bayar</button>
+            <div class="flex items-center gap-0.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold text-slate-500 shrink-0 self-start xl:self-auto">
+              <button onclick="filterOrders('all')" id="order-filter-all" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-slate-700 shadow-sm font-bold whitespace-nowrap cursor-pointer">Semua</button>
+              <button onclick="filterOrders('pending')" id="order-filter-pending" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-rose-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">
+                <span>Baru</span>
+                <span id="order-badge-pending" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-headline font-bold items-center justify-center leading-none tabular-nums">0</span>
+              </button>
+              <button onclick="filterOrders('processing')" id="order-filter-processing" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-blue-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">
+                <span>Proses</span>
+                <span id="order-badge-processing" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-blue-500 text-white text-[10px] font-headline font-bold items-center justify-center leading-none tabular-nums">0</span>
+              </button>
+              <button onclick="filterOrders('unpaid')" id="order-filter-unpaid" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-orange-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">
+                <span>Belum Bayar</span>
+                <span id="order-badge-unpaid" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-white text-[10px] font-headline font-bold items-center justify-center leading-none tabular-nums">0</span>
+              </button>
             </div>
           </div>
 
@@ -1024,6 +1056,223 @@
         <div id="activity-recent-feed" class="divide-y divide-border-subtle">
           <div class="p-4 text-xs text-text-muted text-center">Memuat aktivitas terbaru...</div>
         </div>
+      </div>
+    </div>
+
+    <!-- TAB 8: RIWAYAT NOTIFIKASI DORE POS -->
+    <div id="view-notifications" class="p-6 flex-1 hidden flex-col gap-5">
+      <!-- Page Header -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h2 class="font-headline font-bold text-xl text-on-surface">Riwayat Notifikasi</h2>
+            <span id="notif-realtime-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-headline font-bold">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Realtime Sync</span>
+            </span>
+          </div>
+          <p class="text-xs text-text-muted mt-0.5">Pusat riwayat notifikasi pesanan, pembayaran, stok, sistem, dan akun DORE POS sesuai hak akses Anda.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="loadNotificationsPage()" class="h-9 px-3 rounded-xl bg-white border border-border-subtle hover:border-primary hover:text-primary text-slate-700 font-headline font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[16px]">refresh</span>
+            <span>Segarkan</span>
+          </button>
+          <button type="button" onclick="markAllNotificationsRead()" class="h-9 px-3.5 rounded-xl bg-accent-light hover:bg-blue-100 text-primary border border-blue-200 font-headline font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[16px]">done_all</span>
+            <span>Tandai Semua Dibaca</span>
+          </button>
+          <button type="button" onclick="clearReadNotifications()" class="h-9 px-3.5 rounded-xl bg-white border border-border-subtle hover:border-red-300 hover:text-red-600 text-slate-600 font-headline font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[16px]">delete_sweep</span>
+            <span>Bersihkan yg Dibaca</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-text-muted">Total Notifikasi</span>
+            <div class="w-8 h-8 rounded-xl bg-blue-50 text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">notifications</span>
+            </div>
+          </div>
+          <div class="mt-2">
+            <span id="notif-kpi-total" class="font-headline font-extrabold text-2xl text-on-surface">0</span>
+          </div>
+        </div>
+
+        <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-text-muted">Belum Dibaca</span>
+            <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">mark_email_unread</span>
+            </div>
+          </div>
+          <div class="mt-2">
+            <span id="notif-kpi-unread" class="font-headline font-extrabold text-2xl text-rose-600">0</span>
+          </div>
+        </div>
+
+        <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-text-muted">Peringatan & Stok</span>
+            <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">warning</span>
+            </div>
+          </div>
+          <div class="mt-2">
+            <span id="notif-kpi-alerts" class="font-headline font-extrabold text-2xl text-amber-600">0</span>
+          </div>
+        </div>
+
+        <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-text-muted">Hari Ini (WIB)</span>
+            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">today</span>
+            </div>
+          </div>
+          <div class="mt-2">
+            <span id="notif-kpi-today" class="font-headline font-extrabold text-2xl text-on-surface">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Search & Filter Bar -->
+      <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm flex flex-col lg:flex-row gap-3">
+        <div class="relative flex-1">
+          <span class="material-symbols-outlined text-[18px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">search</span>
+          <input type="text" id="notif-page-search" oninput="debouncedLoadNotificationsPage()" placeholder="Cari judul, ID pesanan, nama menu, atau detail notifikasi..." class="w-full h-9 pl-9 pr-3 rounded-xl border border-border-subtle bg-slate-50 focus:bg-white focus:border-primary focus:outline-none text-xs text-slate-800"/>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="notif-page-filter-cat" onchange="resetNotifPageAndLoad()" class="h-9 px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+            <option value="all">Semua Kategori</option>
+            <option value="orders">Pesanan (Orders)</option>
+            <option value="payments">Pembayaran (Payments)</option>
+            <option value="inventory">Inventaris (Inventory)</option>
+            <option value="system">Sistem (System)</option>
+            <option value="feedback" data-owner-admin-only="1">Feedback Pelanggan</option>
+            <option value="accounts" data-owner-admin-only="1">Akun (Accounts)</option>
+            <option value="employee_activities" data-owner-admin-only="1">Aktivitas Karyawan</option>
+            <option value="security" data-owner-admin-only="1">Keamanan (Security)</option>
+          </select>
+          <select id="notif-page-filter-status" onchange="resetNotifPageAndLoad()" class="h-9 px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+            <option value="all">Semua Status</option>
+            <option value="unread">Belum Dibaca</option>
+            <option value="read">Sudah Dibaca</option>
+          </select>
+          <select id="notif-page-filter-sev" onchange="resetNotifPageAndLoad()" class="h-9 px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+            <option value="all">Semua Prioritas</option>
+            <option value="error">Penting / Kritis</option>
+            <option value="warning">Peringatan</option>
+            <option value="success">Sukses</option>
+            <option value="info">Informasi</option>
+          </select>
+          <label data-owner-only="1" class="hidden h-9 px-3 rounded-xl border border-purple-200 bg-purple-50 text-purple-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" id="notif-owner-include-cleared" onchange="resetNotifPageAndLoad()" class="rounded border-purple-300 text-primary focus:ring-primary cursor-pointer"/>
+            <span>Riwayat Global</span>
+          </label>
+          <button type="button" onclick="resetNotificationPageFilters()" class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[15px]">filter_alt_off</span>
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Notification History List Container -->
+      <div class="bg-surface-card rounded-2xl border border-border-subtle shadow-sm overflow-hidden">
+        <div id="notif-page-list" class="divide-y divide-border-subtle">
+          <div class="p-10 text-center text-xs text-text-muted">Memuat riwayat notifikasi DORE POS...</div>
+        </div>
+
+        <!-- Pagination Footer -->
+        <div class="px-4 py-3 border-t border-border-subtle bg-slate-50/60 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+          <span id="notif-page-info" class="text-text-muted font-medium">Menampilkan 0 notifikasi</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="notif-prev-page-btn" onclick="changeNotificationsPage(-1)" disabled class="h-8 px-3 rounded-lg bg-white border border-border-subtle hover:border-primary hover:text-primary text-slate-700 font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              <span class="material-symbols-outlined text-[16px]">chevron_left</span>
+              <span>Sebelumnya</span>
+            </button>
+            <span id="notif-page-indicator" class="px-3 py-1 rounded-lg bg-white border border-border-subtle font-headline font-bold text-slate-700">1 / 1</span>
+            <button type="button" id="notif-next-page-btn" onclick="changeNotificationsPage(1)" disabled class="h-8 px-3 rounded-lg bg-white border border-border-subtle hover:border-primary hover:text-primary text-slate-700 font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+              <span>Berikutnya</span>
+              <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 9: ULASAN & KRITIK SARAN PELANGGAN (Owner & Admin Only) -->
+    <div id="view-feedback" class="p-6 flex-1 hidden flex-col gap-5">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-headline font-bold text-xl text-on-surface">Ulasan & Kritik Saran Pelanggan</h2>
+          <p class="text-xs text-text-muted mt-0.5">Pantau feedback pelanggan DORE Coffee & Pastry yang masuk dari halaman meja customer.</p>
+        </div>
+        <button type="button" onclick="loadFeedbackTab()" class="h-9 px-3.5 rounded-xl bg-white border border-border-subtle hover:border-primary hover:text-primary text-slate-700 font-headline font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors self-start md:self-auto">
+          <span class="material-symbols-outlined text-[16px]">refresh</span>
+          <span>Segarkan</span>
+        </button>
+      </div>
+
+      <!-- Feedback KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-text-muted">Total Ulasan Masuk</span>
+            <div class="w-8 h-8 rounded-xl bg-blue-50 text-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">reviews</span>
+            </div>
+          </div>
+          <div class="mt-2">
+            <span id="fb-kpi-total" class="font-headline font-extrabold text-2xl text-on-surface">0</span>
+          </div>
+        </div>
+        <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-text-muted">Rata-Rata Rating</span>
+            <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">star</span>
+            </div>
+          </div>
+          <div class="mt-2 flex items-baseline gap-1.5">
+            <span id="fb-kpi-avg" class="font-headline font-extrabold text-2xl text-on-surface">0.0</span>
+            <span class="text-xs text-text-muted">/ 5.0</span>
+          </div>
+        </div>
+        <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-text-muted">Perlu Perhatian (≤ 3★)</span>
+            <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]">priority_high</span>
+            </div>
+          </div>
+          <div class="mt-2">
+            <span id="fb-kpi-low" class="font-headline font-extrabold text-2xl text-rose-600">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feedback Filter Bar -->
+      <div class="bg-surface-card p-3.5 rounded-2xl border border-border-subtle shadow-sm flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <span class="material-symbols-outlined text-[18px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">search</span>
+          <input type="text" id="fb-search-input" oninput="renderFeedbackList()" placeholder="Cari nama pelanggan, nomor meja, atau isi ulasan..." class="w-full h-9 pl-9 pr-3 rounded-xl border border-border-subtle bg-slate-50 focus:bg-white focus:border-primary focus:outline-none text-xs text-slate-800"/>
+        </div>
+        <select id="fb-rating-filter" onchange="renderFeedbackList()" class="h-9 px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+          <option value="all">Semua Rating</option>
+          <option value="5">5 Bintang</option>
+          <option value="4">4 Bintang</option>
+          <option value="low">≤ 3 Bintang (Perlu Perhatian)</option>
+        </select>
+      </div>
+
+      <!-- Feedback List -->
+      <div id="feedback-list-container" class="bg-surface-card rounded-2xl border border-border-subtle shadow-sm divide-y divide-border-subtle overflow-hidden">
+        <div class="p-10 text-center text-xs text-text-muted">Memuat ulasan pelanggan...</div>
       </div>
     </div>
 
@@ -1869,6 +2118,294 @@
     </div>
   </div>
 
+  <!-- CENTRALIZED NOTIFICATION DRAWER (Right-Side Slide-Over) -->
+  <div id="notification-drawer-backdrop" onclick="closeNotificationDrawer()" class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] hidden transition-opacity"></div>
+  <aside id="notification-drawer" aria-label="Pusat Notifikasi DORE POS" class="fixed top-0 right-0 z-50 h-screen w-full max-w-md bg-white border-l border-border-subtle shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+    <!-- Drawer Header -->
+    <div class="px-5 py-4 border-b border-border-subtle bg-slate-50/80 flex items-center justify-between gap-2 shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-primary text-white flex items-center justify-center shrink-0 shadow-xs">
+          <span class="material-symbols-outlined text-[20px]">notifications</span>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h3 class="font-headline font-bold text-sm text-on-surface">Pusat Notifikasi</h3>
+            <span id="notif-drawer-unread-pill" class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-headline font-bold">0 baru</span>
+          </div>
+          <span class="text-[11px] text-text-muted block truncate">DORE POS • Sinkronisasi real-time</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" id="drawer-audio-toggle-btn" onclick="toggleAudioAlertEnabled()" title="Aktifkan / Bisukan Suara Notifikasi" class="w-8 h-8 rounded-lg bg-white border border-border-subtle hover:border-primary text-emerald-600 flex items-center justify-center cursor-pointer transition-colors">
+          <span id="drawer-audio-toggle-icon" class="material-symbols-outlined text-[17px]">volume_up</span>
+        </button>
+        <button type="button" onclick="markAllNotificationsRead()" title="Tandai Semua Dibaca" class="w-8 h-8 rounded-lg bg-white border border-border-subtle hover:border-primary hover:text-primary text-slate-600 flex items-center justify-center cursor-pointer transition-colors">
+          <span class="material-symbols-outlined text-[17px]">done_all</span>
+        </button>
+        <button type="button" onclick="closeNotificationDrawer()" title="Tutup" class="w-8 h-8 rounded-lg bg-white border border-border-subtle hover:bg-slate-100 text-slate-500 flex items-center justify-center cursor-pointer transition-colors">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Drawer Quick Filter Pills -->
+    <div class="px-4 py-2.5 border-b border-border-subtle bg-white flex items-center gap-1.5 overflow-x-auto shrink-0">
+      <button type="button" onclick="setDrawerNotifFilter('all')" id="drawer-filter-all" class="px-2.5 py-1 rounded-lg text-[11px] font-headline font-bold bg-primary text-white whitespace-nowrap cursor-pointer transition-colors">Semua</button>
+      <button type="button" onclick="setDrawerNotifFilter('unread')" id="drawer-filter-unread" class="px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Belum Dibaca</button>
+      <button type="button" onclick="setDrawerNotifFilter('orders')" id="drawer-filter-orders" class="px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Pesanan</button>
+      <button type="button" onclick="setDrawerNotifFilter('payments')" id="drawer-filter-payments" class="px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Pembayaran</button>
+      <button type="button" onclick="setDrawerNotifFilter('inventory')" id="drawer-filter-inventory" class="px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Inventaris</button>
+      <button type="button" onclick="setDrawerNotifFilter('system')" id="drawer-filter-system" class="px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Sistem</button>
+      <button type="button" onclick="setDrawerNotifFilter('feedback')" id="drawer-filter-feedback" data-owner-admin-only="1" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Feedback</button>
+      <button type="button" onclick="setDrawerNotifFilter('accounts')" id="drawer-filter-accounts" data-owner-admin-only="1" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Akun</button>
+      <button type="button" onclick="setDrawerNotifFilter('employee_activities')" id="drawer-filter-employee_activities" data-owner-admin-only="1" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Aktivitas</button>
+      <button type="button" onclick="setDrawerNotifFilter('security')" id="drawer-filter-security" data-owner-admin-only="1" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Keamanan</button>
+    </div>
+
+    <!-- Drawer Notification Feed -->
+    <div id="notif-drawer-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 bg-white">
+      <div class="p-8 text-center text-xs text-text-muted">Memuat notifikasi DORE POS...</div>
+    </div>
+
+    <!-- Drawer Footer -->
+    <div class="p-3.5 border-t border-border-subtle bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+      <button type="button" onclick="clearReadNotifications()" class="h-9 px-3 rounded-xl bg-white border border-border-subtle hover:border-red-300 hover:text-red-600 text-slate-600 font-semibold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors">
+        <span class="material-symbols-outlined text-[15px]">delete_sweep</span>
+        <span>Bersihkan</span>
+      </button>
+      <button type="button" onclick="openNotificationsHistoryPage()" class="flex-1 h-9 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white font-headline font-bold text-xs inline-flex items-center justify-center gap-1.5 shadow-xs cursor-pointer transition-colors">
+        <span>Lihat Semua Riwayat Notifikasi</span>
+        <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MODAL DETAIL ULASAN PELANGGAN (Deep-Linked from Feedback Notifications) -->
+  <div id="feedback-detail-modal" class="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeFeedbackDetailModal()">
+    <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="p-4 border-b border-border-subtle bg-slate-50/80 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 border border-amber-200 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]">reviews</span>
+          </div>
+          <div class="min-w-0">
+            <h3 class="font-headline font-bold text-sm text-on-surface">Detail Feedback Pelanggan</h3>
+            <span id="fb-det-time" class="text-[11px] text-text-muted block">-</span>
+          </div>
+        </div>
+        <button type="button" onclick="closeFeedbackDetailModal()" class="w-8 h-8 rounded-full bg-white border border-border-subtle hover:bg-slate-100 flex items-center justify-center text-slate-500 cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-slate-50 border border-border-subtle">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400 block">Nama Pelanggan</span>
+            <span id="fb-det-name" class="font-headline font-bold text-on-surface mt-0.5 block">-</span>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-50 border border-border-subtle">
+            <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400 block">Meja & Rating</span>
+            <div class="mt-0.5 flex items-center gap-2 flex-wrap">
+              <span id="fb-det-table" class="px-2 py-0.5 rounded bg-blue-50 text-primary font-bold text-[11px]">Meja --</span>
+              <span id="fb-det-stars" class="font-bold text-amber-500">★★★★★</span>
+            </div>
+          </div>
+        </div>
+        <div class="p-4 rounded-xl bg-blue-50/50 border border-blue-100">
+          <span class="text-[10px] uppercase tracking-wider font-bold text-primary/70 block mb-1.5">Pesan Ulasan / Kritik & Saran</span>
+          <p id="fb-det-message" class="text-slate-800 text-xs leading-relaxed whitespace-pre-line">-</p>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-border-subtle bg-slate-50 flex justify-end">
+        <button type="button" onclick="closeFeedbackDetailModal()" class="h-9 px-4 rounded-xl bg-primary hover:bg-primary-dark text-white font-headline font-bold text-xs cursor-pointer">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KUSTOMISASI MENU KASIR (Walk-In POS — Seragam dengan User Page) -->
+  <div id="pos-customize-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closePosCustomizeModal()">
+    <div class="w-full max-w-md bg-surface-card rounded-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-border-subtle">
+      <!-- Header -->
+      <div class="px-5 py-3.5 flex items-center justify-between border-b border-border-subtle bg-white shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-primary text-[20px]">tune</span>
+          <h3 id="pos-cust-title" class="font-headline font-bold text-base text-on-surface">Kustomisasi Minuman</h3>
+        </div>
+        <button type="button" onclick="closePosCustomizeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 cursor-pointer transition-colors">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <!-- Scrollable Body -->
+      <div class="p-4 overflow-y-auto space-y-4 flex-1 bg-slate-50/40">
+        <!-- 1. Product Summary Card -->
+        <div class="bg-white rounded-2xl p-3 border border-border-subtle flex gap-3 shadow-xs">
+          <img id="pos-cust-img" src="/logo-dore.png?v=2" onerror="this.src='/logo-dore.png?v=2'" alt="Menu" class="w-20 h-20 rounded-xl object-cover shrink-0 bg-slate-100"/>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-1.5 mb-1">
+              <span id="pos-cust-tag" class="inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[10px] uppercase tracking-wider truncate">COFFEE</span>
+              <span id="pos-cust-stock" class="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px] shrink-0">Stok 25</span>
+            </div>
+            <h4 id="pos-cust-name" class="font-headline font-bold text-sm text-on-surface truncate">Americano</h4>
+            <p id="pos-cust-desc" class="text-[11px] text-text-muted line-clamp-2 mt-0.5"></p>
+            <span id="pos-cust-price" class="font-headline font-bold text-primary text-sm mt-1 block">Rp 15.000</span>
+          </div>
+        </div>
+
+        <!-- 2. Pilihan Suhu (Temperature) -->
+        <div id="pos-cust-temp-section">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-1.5">
+              <span class="font-headline font-bold text-xs text-on-surface">Pilihan Suhu</span>
+              <span class="px-2 py-0.5 rounded-full bg-primary text-white font-bold text-[9px] uppercase tracking-wider">Wajib</span>
+            </div>
+            <span class="text-[11px] text-text-muted">Pilih 1</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="selectPosCustTemp('Ice')" id="pos-temp-ice" class="py-2.5 px-3.5 rounded-2xl border-2 font-headline font-bold text-xs flex items-center justify-between transition-all bg-primary border-primary text-white shadow-sm cursor-pointer">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px]">ac_unit</span>
+                <span>Ice</span>
+              </div>
+              <span id="pos-temp-ice-icon" class="material-symbols-outlined text-[18px]">check_circle</span>
+            </button>
+            <button type="button" onclick="selectPosCustTemp('Hot')" id="pos-temp-hot" class="py-2.5 px-3.5 rounded-2xl border font-headline font-semibold text-xs flex items-center justify-between transition-all border-border-subtle bg-white text-slate-700 hover:bg-slate-50 cursor-pointer">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-[18px] text-amber-600">local_fire_department</span>
+                <span>Hot</span>
+              </div>
+              <span id="pos-temp-hot-icon" class="material-symbols-outlined text-[18px] text-slate-300">radio_button_unchecked</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Tingkat Gula (Sugar Level) -->
+        <div id="pos-cust-sugar-section">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-1.5">
+              <span class="font-headline font-bold text-xs text-on-surface">Tingkat Gula</span>
+              <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-[9px]">Pilih 1</span>
+            </div>
+            <span id="pos-cust-sugar-recipe" class="text-[11px] text-text-muted">Resep Barista</span>
+          </div>
+          <div class="space-y-2">
+            <div onclick="selectPosCustSugar('Normal (100%)')" id="pos-sugar-card-100" class="p-3 rounded-2xl border-2 border-primary bg-blue-50/40 flex items-center justify-between cursor-pointer transition-all">
+              <div class="flex items-center gap-2.5">
+                <span id="pos-sugar-radio-100" class="material-symbols-outlined text-primary text-[20px]">radio_button_checked</span>
+                <div>
+                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Normal (100%)</span>
+                  <span class="text-[10px] text-text-muted">Resep standar barista DORE</span>
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full border border-primary text-primary font-bold text-[10px] bg-white">Rekomendasi</span>
+            </div>
+
+            <div onclick="selectPosCustSugar('Less Sugar (50%)')" id="pos-sugar-card-50" class="p-3 rounded-2xl border border-border-subtle bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer transition-all">
+              <div class="flex items-center gap-2.5">
+                <span id="pos-sugar-radio-50" class="material-symbols-outlined text-slate-300 text-[20px]">radio_button_unchecked</span>
+                <div>
+                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Less Sugar (50%)</span>
+                  <span id="pos-sugar-less-desc" class="text-[10px] text-text-muted">Rasa kopi lebih dominan</span>
+                </div>
+              </div>
+              <span class="text-[11px] text-text-muted font-medium">Gratis</span>
+            </div>
+
+            <div onclick="selectPosCustSugar('No Sugar (0%)')" id="pos-sugar-card-0" class="p-3 rounded-2xl border border-border-subtle bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer transition-all">
+              <div class="flex items-center gap-2.5">
+                <span id="pos-sugar-radio-0" class="material-symbols-outlined text-slate-300 text-[20px]">radio_button_unchecked</span>
+                <div>
+                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">No Sugar (0%)</span>
+                  <span class="text-[10px] text-text-muted">Tanpa tambahan gula</span>
+                </div>
+              </div>
+              <span class="text-[11px] text-text-muted font-medium">Gratis</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Tambahan (Add-ons) -->
+        <div id="pos-cust-addons-section">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-1.5">
+              <span class="font-headline font-bold text-xs text-on-surface">Tambahan (Add-ons)</span>
+              <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-[9px]">Opsional</span>
+            </div>
+            <span class="text-[11px] text-text-muted">Bisa pilih &gt; 1</span>
+          </div>
+          <div class="space-y-2">
+            <label id="pos-addon-card-espresso" class="p-3 rounded-2xl border border-border-subtle bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer transition-all">
+              <div class="flex items-center gap-2.5">
+                <input type="checkbox" id="pos-addon-espresso" onchange="calcPosCustTotal()" class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary"/>
+                <div>
+                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">+ Extra Espresso Shot</span>
+                  <span class="text-[10px] text-text-muted">Ekstra kafein &amp; rasa pekat</span>
+                </div>
+              </div>
+              <span class="font-headline font-bold text-primary text-xs">+Rp 5.000</span>
+            </label>
+
+            <label id="pos-addon-card-syrup" class="p-3 rounded-2xl border border-border-subtle bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer transition-all">
+              <div class="flex items-center gap-2.5">
+                <input type="checkbox" id="pos-addon-syrup" onchange="calcPosCustTotal()" class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary"/>
+                <div>
+                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">+ Extra Gula Aren Syrup</span>
+                  <span class="text-[10px] text-text-muted">Ekstra legit manis alami</span>
+                </div>
+              </div>
+              <span class="font-headline font-bold text-primary text-xs">+Rp 5.000</span>
+            </label>
+
+            <label id="pos-addon-card-oatmilk" class="p-3 rounded-2xl border border-border-subtle bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer transition-all">
+              <div class="flex items-center gap-2.5">
+                <input type="checkbox" id="pos-addon-oatmilk" onchange="calcPosCustTotal()" class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary"/>
+                <div>
+                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Ganti Oat Milk (Plant-based)</span>
+                  <span class="text-[10px] text-text-muted">Oatside creamy barista blend</span>
+                </div>
+              </div>
+              <span class="font-headline font-bold text-primary text-xs">+Rp 8.000</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 5. Catatan Pesanan -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <label for="pos-cust-notes" class="flex items-center gap-1.5 text-on-surface">
+              <span class="material-symbols-outlined text-[16px] leading-none shrink-0">sticky_note_2</span>
+              <span class="font-headline font-bold text-xs leading-none">Catatan Pesanan</span>
+            </label>
+            <span class="text-[10px] text-text-muted leading-none" id="pos-cust-notes-count">0/100</span>
+          </div>
+          <textarea id="pos-cust-notes" maxlength="100" oninput="updatePosCustNotesCount(this.value)" rows="2" placeholder="Contoh: Sedotan kertas, es sedikit, sajikan duluan..." class="w-full text-xs leading-relaxed px-3.5 py-2.5 rounded-xl border border-border-subtle bg-white focus:outline-none focus:border-primary resize-none placeholder:text-slate-400"></textarea>
+        </div>
+
+        <!-- 6. Subtotal Breakdown Strip -->
+        <div class="bg-blue-50/70 border border-blue-100 rounded-xl p-3 flex items-center justify-between text-xs gap-2">
+          <div class="flex items-center gap-2 text-slate-700 min-w-0">
+            <span class="material-symbols-outlined text-primary text-[18px] shrink-0">calculate</span>
+            <span id="pos-cust-subtotal-text" class="text-[11px] text-slate-600 truncate">Subtotal item: Rp 15.000</span>
+          </div>
+          <span id="pos-cust-subtotal-price" class="font-headline font-bold text-primary text-xs shrink-0">Rp 15.000</span>
+        </div>
+      </div>
+
+      <!-- 7. Sticky Bottom Action Bar -->
+      <div class="p-4 border-t border-border-subtle bg-white flex items-center gap-3 shrink-0">
+        <div class="flex items-center gap-3 bg-slate-100 px-3 py-2 rounded-2xl shrink-0">
+          <button type="button" onclick="changePosCustQty(-1)" class="w-6 h-6 rounded-lg bg-white hover:bg-slate-50 flex items-center justify-center font-bold text-slate-700 shadow-xs cursor-pointer active:scale-90 transition-transform">-</button>
+          <span id="pos-cust-qty" class="font-headline font-bold text-sm w-5 text-center">1</span>
+          <button type="button" onclick="changePosCustQty(1)" class="w-6 h-6 rounded-lg bg-white hover:bg-slate-50 flex items-center justify-center font-bold text-slate-700 shadow-xs cursor-pointer active:scale-90 transition-transform">+</button>
+        </div>
+        <button type="button" onclick="confirmAddPosCustomizedItem()" class="flex-1 py-3 px-4 rounded-2xl bg-primary hover:bg-primary-dark text-white font-headline font-bold text-xs shadow-md active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">shopping_bag</span>
+          <span id="pos-cust-cta">Tambahkan ke Keranjang - Rp 15.000</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- PRINTABLE THERMAL RECEIPT CONTAINER (Hidden until print) -->
   <div id="printable-receipt" class="hidden text-black font-mono text-[12px] p-4 max-w-[280px] bg-white" style="color: #000; background: #fff; width: 280px;">
     <div style="text-align: center; padding-bottom: 8px; border-bottom: 1px dashed #000;">
@@ -1964,40 +2501,78 @@
     }
 
     function switchTab(tabId) {
-      const ownerAdminOnlyTabs = ['reports', 'history', 'accounts', 'activity'];
+      const ownerAdminOnlyTabs = ['reports', 'history', 'accounts', 'activity', 'feedback'];
       if (ownerAdminOnlyTabs.includes(tabId) && !isOwnerOrAdmin()) {
         showAdminToast('Akses ditolak: halaman ini khusus untuk Owner dan Admin.', 'amber');
         return;
       }
 
       const canSeeOwnerAdmin = isOwnerOrAdmin();
-      ['pos', 'tables', 'menu', 'reports', 'history', 'accounts', 'activity'].forEach(t => {
+      ['pos', 'tables', 'menu', 'notifications', 'reports', 'history', 'accounts', 'activity', 'feedback'].forEach(t => {
         const view = document.getElementById('view-' + t);
         const btn = document.getElementById('tab-btn-' + t);
         if (!view || !btn) return;
         const hiddenForRole = !canSeeOwnerAdmin && (t === 'reports' || t === 'history');
+        const layoutClass = t === 'notifications' ? 'justify-between gap-2' : 'gap-3';
         if (t === tabId) {
           view.classList.remove('hidden');
           view.classList.add('flex');
-          btn.className = `${hiddenForRole ? 'hidden ' : ''}w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors bg-primary text-white shadow-sm`;
+          btn.className = `${hiddenForRole ? 'hidden ' : ''}w-full flex items-center ${layoutClass} px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors bg-primary text-white shadow-sm`;
         } else {
           view.classList.add('hidden');
           view.classList.remove('flex');
-          btn.className = `${hiddenForRole ? 'hidden ' : ''}w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface`;
+          btn.className = `${hiddenForRole ? 'hidden ' : ''}w-full flex items-center ${layoutClass} px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface`;
         }
       });
 
       if (window.innerWidth < 1024) toggleSidebar(false);
       if (tabId === 'tables') renderTableCards();
       if (tabId === 'menu') renderAdminMenu();
+      if (tabId === 'notifications') loadNotificationsPage();
       if (tabId === 'reports') loadReports();
       if (tabId === 'history') renderSalesHistory();
       if (tabId === 'accounts') loadAccountsTab();
       if (tabId === 'activity') loadActivityTab();
+      if (tabId === 'feedback') loadFeedbackTab();
     }
 
-    // Audio Alert
-    function playBeep() {
+    // Audio Alert (preserves existing Web Audio API implementation + optional mute toggle)
+    function isAudioAlertEnabled() {
+      return localStorage.getItem('dore_audio_alert_enabled') !== '0';
+    }
+
+    function applyAudioToggleUI() {
+      const enabled = isAudioAlertEnabled();
+      const hdrBtn = document.getElementById('header-audio-toggle-btn');
+      const hdrIcon = document.getElementById('header-audio-toggle-icon');
+      const drwBtn = document.getElementById('drawer-audio-toggle-btn');
+      const drwIcon = document.getElementById('drawer-audio-toggle-icon');
+
+      if (hdrBtn && hdrIcon) {
+        hdrIcon.textContent = enabled ? 'notifications_active' : 'notifications_off';
+        hdrBtn.className = enabled
+          ? 'w-7 h-7 rounded-lg flex items-center justify-center text-emerald-600 hover:bg-white transition-colors cursor-pointer'
+          : 'w-7 h-7 rounded-lg flex items-center justify-center text-slate-400 hover:bg-white transition-colors cursor-pointer';
+        hdrBtn.title = enabled ? 'Suara Notifikasi Aktif (Klik untuk Bisukan)' : 'Suara Notifikasi Dibisukan (Klik untuk Aktifkan)';
+      }
+      if (drwBtn && drwIcon) {
+        drwIcon.textContent = enabled ? 'volume_up' : 'volume_off';
+        drwBtn.className = enabled
+          ? 'w-8 h-8 rounded-lg bg-white border border-border-subtle hover:border-primary text-emerald-600 flex items-center justify-center cursor-pointer transition-colors'
+          : 'w-8 h-8 rounded-lg bg-white border border-border-subtle hover:border-primary text-slate-400 flex items-center justify-center cursor-pointer transition-colors';
+      }
+    }
+
+    function toggleAudioAlertEnabled() {
+      const next = !isAudioAlertEnabled();
+      localStorage.setItem('dore_audio_alert_enabled', next ? '1' : '0');
+      applyAudioToggleUI();
+      if (next) playBeep(true);
+      showAdminToast(next ? 'Suara notifikasi DORE POS diaktifkan.' : 'Suara notifikasi DORE POS dibisukan.', next ? 'emerald' : 'blue');
+    }
+
+    function playBeep(force = false) {
+      if (!force && !isAudioAlertEnabled()) return;
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
         const osc = ctx.createOscillator();
@@ -2015,21 +2590,69 @@
     }
 
     function testSound() {
-      playBeep();
-      showAdminToast('🔔 Audio alert berfungsi dengan baik!', 'amber');
+      playBeep(true);
+      showAdminToast('Audio alert DORE POS berfungsi dengan baik!', 'emerald', { title: 'Audio Alert', icon: 'volume_up' });
     }
 
-    function showAdminToast(text, color = 'blue') {
+    // Subtle, non-intrusive toast notification system (backward compatible with all existing callers)
+    function showAdminToast(text, color = 'blue', opts = {}) {
       const container = document.getElementById('admin-toast-container');
       if (!container) return;
+
+      // Cap to max 3 visible toasts to keep POS uncluttered
+      while (container.children.length >= 3) {
+        container.firstElementChild.remove();
+      }
+
+      const accentMap = {
+        emerald: { border: 'border-l-emerald-500', iconBg: 'bg-emerald-50 text-emerald-600', icon: 'check_circle' },
+        success: { border: 'border-l-emerald-500', iconBg: 'bg-emerald-50 text-emerald-600', icon: 'check_circle' },
+        amber: { border: 'border-l-amber-500', iconBg: 'bg-amber-50 text-amber-600', icon: 'warning' },
+        warning: { border: 'border-l-amber-500', iconBg: 'bg-amber-50 text-amber-600', icon: 'warning' },
+        error: { border: 'border-l-rose-500', iconBg: 'bg-rose-50 text-rose-600', icon: 'error' },
+        blue: { border: 'border-l-primary', iconBg: 'bg-blue-50 text-primary', icon: 'notifications' },
+        info: { border: 'border-l-primary', iconBg: 'bg-blue-50 text-primary', icon: 'notifications' }
+      };
+      const style = accentMap[color] || accentMap.blue;
+      const iconName = opts.icon || style.icon;
+      const titleText = opts.title || '';
+
       const toast = document.createElement('div');
-      const bgClass = color === 'amber' ? 'bg-amber-600 text-white' : 'bg-primary text-white';
-      toast.className = `${bgClass} p-3.5 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2 pointer-events-auto transition-all`;
-      toast.innerHTML = `<span>${text}</span>`;
+      toast.className = `bg-white/95 backdrop-blur-md text-on-surface border border-border-subtle border-l-4 ${style.border} px-3.5 py-2.5 rounded-xl shadow-lg text-xs flex items-start gap-2.5 pointer-events-auto transition-all duration-200 max-w-sm ${opts.onClick ? 'cursor-pointer hover:bg-slate-50' : ''}`;
+      toast.innerHTML = `
+        <div class="w-7 h-7 rounded-lg ${style.iconBg} flex items-center justify-center shrink-0 mt-0.5">
+          <span class="material-symbols-outlined text-[16px]">${escHtml(iconName)}</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          ${titleText ? `<div class="font-headline font-bold text-xs text-on-surface leading-tight truncate">${escHtml(titleText)}</div>` : ''}
+          <div class="${titleText ? 'text-[11px] text-slate-600 mt-0.5' : 'font-semibold text-slate-700'} leading-snug line-clamp-2">${escHtml(text)}</div>
+        </div>
+        <button type="button" aria-label="Tutup" class="w-6 h-6 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0 cursor-pointer">
+          <span class="material-symbols-outlined text-[15px]">close</span>
+        </button>
+      `;
+
+      const closeBtn = toast.querySelector('button');
+      const dismiss = () => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateX(12px)';
+        setTimeout(() => toast.remove(), 180);
+      };
+      if (closeBtn) {
+        closeBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          dismiss();
+        });
+      }
+      if (typeof opts.onClick === 'function') {
+        toast.addEventListener('click', () => {
+          opts.onClick();
+          dismiss();
+        });
+      }
+
       container.appendChild(toast);
-      setTimeout(() => {
-        toast.remove();
-      }, 6000);
+      setTimeout(dismiss, opts.duration || 4500);
     }
 
     function getAuthToken() {
@@ -2037,6 +2660,9 @@
     }
 
     async function handleLogout(skipLog = false) {
+      if (typeof teardownNotificationRealtime === 'function') {
+        teardownNotificationRealtime();
+      }
       const token = getAuthToken();
       if (token && !skipLog) {
         try {
@@ -2084,6 +2710,14 @@
       if (posDailyHistWrap) {
         posDailyHistWrap.classList.toggle('hidden', !canSeeOwnerAdmin);
       }
+      document.querySelectorAll('[data-owner-admin-only="1"]').forEach((el) => {
+        el.classList.toggle('hidden', !canSeeOwnerAdmin);
+        if (el.tagName === 'OPTION') el.disabled = !canSeeOwnerAdmin;
+      });
+      document.querySelectorAll('[data-owner-only="1"]').forEach((el) => {
+        el.classList.toggle('hidden', role !== 'owner');
+      });
+      applyAudioToggleUI();
       if (avatarEl) {
         if (user.avatarUrl) {
           avatarEl.innerHTML = `<img src="${escapeAttr(user.avatarUrl)}" alt="${escapeAttr(displayName)}" onerror="this.parentElement.innerText='${escapeAttr(displayName.charAt(0).toUpperCase())}'" class="w-full h-full object-cover"/>`;
@@ -2140,8 +2774,9 @@
         renderLiveOrders();
         updateTopCounters();
 
-        // Connect SSE for local real-time + polling fallback for Vercel serverless
+        // Connect SSE for local real-time + Supabase Realtime Notification Center + polling fallback
         setupSSE();
+        initNotificationCenter();
         setInterval(refreshOrdersPolling, 8000);
       } catch (err) {
         console.error('Error init admin data:', err);
@@ -2179,6 +2814,7 @@
         updateTopCounters();
         scheduleReportsRefreshIfVisible();
         playBeep();
+        scheduleNotificationSync();
       });
 
       evtSource.addEventListener('order_updated', (e) => {
@@ -2188,21 +2824,35 @@
         renderLiveOrders();
         updateTopCounters();
         scheduleReportsRefreshIfVisible();
+        scheduleNotificationSync();
+      });
+
+      evtSource.addEventListener('order_paid', () => {
+        scheduleNotificationSync();
       });
 
       evtSource.addEventListener('waiter_called', (e) => {
         const alertData = JSON.parse(e.data);
         playBeep();
-        showAdminToast(`🛎️ Panggilan dari Meja ${alertData.table}: "${alertData.serviceType}" (${alertData.timeString})`, 'amber');
+        showAdminToast(`Meja ${alertData.table}: "${alertData.serviceType}" (${alertData.timeString})`, 'amber', {
+          title: 'Panggilan Pelayan',
+          icon: 'room_service',
+          onClick: () => openNotificationDrawer()
+        });
+        scheduleNotificationSync();
       });
 
-      evtSource.addEventListener('new_feedback', (e) => {
-        const feedback = JSON.parse(e.data);
-        showAdminToast(`💬 Feedback Baru dari ${feedback.customerName} (Meja ${feedback.table}): "${feedback.message}" ⭐${feedback.rating}/5`, 'blue');
+      evtSource.addEventListener('new_feedback', () => {
+        scheduleNotificationSync();
+        const fbView = document.getElementById('view-feedback');
+        if (isOwnerOrAdmin() && fbView && !fbView.classList.contains('hidden')) {
+          loadFeedbackTab();
+        }
       });
 
       evtSource.addEventListener('menu_updated', () => {
         refreshMenuData();
+        scheduleNotificationSync();
       });
     }
 
@@ -2228,15 +2878,36 @@
       }
     }
 
+    function setOrderFilterBadge(id, count) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (count > 0) {
+        el.textContent = count > 99 ? '99+' : String(count);
+        el.classList.remove('hidden');
+        el.classList.add('inline-flex');
+      } else {
+        el.textContent = '0';
+        el.classList.add('hidden');
+        el.classList.remove('inline-flex');
+      }
+    }
+
     function updateTopCounters() {
       const pending = orders.filter(o => o.status === 'pending').length;
       const processing = orders.filter(o => o.status === 'processing').length;
-      document.getElementById('top-pending-count').innerText = pending;
-      document.getElementById('top-processing-count').innerText = processing;
+      const unpaid = orders.filter(o => o.status !== 'completed' && o.status !== 'cancelled' && o.paymentStatus !== 'paid').length;
+      const topPending = document.getElementById('top-pending-count');
+      const topProcessing = document.getElementById('top-processing-count');
+      if (topPending) topPending.innerText = pending;
+      if (topProcessing) topProcessing.innerText = processing;
+      setOrderFilterBadge('order-badge-pending', pending);
+      setOrderFilterBadge('order-badge-processing', processing);
+      setOrderFilterBadge('order-badge-unpaid', unpaid);
     }
 
     // Render Live Orders Kanban
     function renderLiveOrders() {
+      updateTopCounters();
       const container = document.getElementById('live-orders-container');
       let filtered = orders.filter(o => o.status !== 'completed');
 
@@ -2681,9 +3352,9 @@
         const btn = document.getElementById('order-filter-' + s);
         if (btn) {
           if (s === status) {
-            btn.className = `px-2.5 py-1 rounded-lg bg-white ${activeColorMap[s]} shadow-sm font-bold whitespace-nowrap cursor-pointer`;
+            btn.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white ${activeColorMap[s]} shadow-sm font-bold whitespace-nowrap cursor-pointer`;
           } else {
-            btn.className = `px-2.5 py-1 rounded-lg ${colorMap[s]} hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer`;
+            btn.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${colorMap[s]} hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer`;
           }
         }
       });
@@ -2759,7 +3430,7 @@
               : `<span class="text-[9px] font-semibold text-slate-500">Stok ${info.stock}</span>`;
 
         return `
-          <div ${disabled ? '' : `onclick="addPosItem(${p.id})"`} class="p-2 border rounded-xl flex flex-col justify-between transition-all ${
+          <div ${disabled ? '' : `onclick="openPosCustomizeModal(${p.id})"`} class="p-2 border rounded-xl flex flex-col justify-between transition-all ${
             disabled
               ? 'bg-slate-100/80 border-slate-200 opacity-60 cursor-not-allowed'
               : 'bg-slate-50 border-border-subtle hover:border-primary cursor-pointer active:scale-95'
@@ -2777,8 +3448,51 @@
       }).join('');
     }
 
-    function addPosItem(productId) {
-      const item = menuData.products.find(p => p.id === productId);
+    // POS Menu Customization Modal Logic (Identical UX to Customer User Page)
+    let posCustItem = null;
+    let posCustTemp = 'Ice';
+    let posCustSugar = 'Normal (100%)';
+    let posCustQty = 1;
+    let posCustEditCartIdx = null;
+
+    function isPosDrinkProduct(item) {
+      if (!item) return false;
+      return item.isDrink !== false && !['snack', 'food', 'additional'].includes((item.category || '').toLowerCase());
+    }
+
+    function getPosDrinkAddonConfig(item) {
+      if (!isPosDrinkProduct(item)) {
+        return { espresso: false, syrup: false, oatmilk: false };
+      }
+      const cat = (item.category || '').toLowerCase();
+      const nameLower = (item.name || '').toLowerCase();
+      const nameAndDesc = `${nameLower} ${(item.description || '').toLowerCase()}`;
+
+      if (cat === 'coffee') {
+        const isBlackCoffee = /americano|cranberrycano|espresso/.test(nameLower);
+        return { espresso: true, syrup: true, oatmilk: !isBlackCoffee };
+      }
+      if (cat === 'matcha' || cat === 'non-coffee') {
+        return { espresso: false, syrup: false, oatmilk: true };
+      }
+      if (cat === 'tea') {
+        const isMilkTea = /tarik|milk|latte|susu/.test(nameAndDesc);
+        return { espresso: false, syrup: false, oatmilk: isMilkTea };
+      }
+      return { espresso: false, syrup: false, oatmilk: false };
+    }
+
+    function getPosCartQtyForProduct(productId, excludeCartIdx = null) {
+      return posCart.reduce((sum, item, idx) => {
+        if (excludeCartIdx !== null && idx === excludeCartIdx) return sum;
+        return item.productId === productId ? sum + Number(item.quantity || 0) : sum;
+      }, 0);
+    }
+
+    function openPosCustomizeModal(productId, editCartIdx = null) {
+      const item = menuData && Array.isArray(menuData.products)
+        ? menuData.products.find(p => p.id === productId)
+        : null;
       if (!item) return;
 
       const info = getProductStockInfo(item);
@@ -2787,28 +3501,262 @@
         return;
       }
 
-      const existing = posCart.find(i => i.productId === productId);
-      const currentQtyInCart = existing ? existing.quantity : 0;
-      if (currentQtyInCart + 1 > info.stock) {
-        showAdminToast(`Stok "${item.name}" hanya tersisa ${info.stock}!`, 'amber');
+      const usedQty = getPosCartQtyForProduct(item.id, editCartIdx);
+      if (usedQty >= info.stock) {
+        showAdminToast(`Stok "${item.name}" hanya tersisa ${info.stock} dan sudah semua di keranjang!`, 'amber');
         return;
       }
 
-      if (existing) {
-        existing.quantity += 1;
-      } else {
-        posCart.push({
-          productId: item.id,
-          name: item.name,
-          price: item.price,
-          quantity: 1,
-          temperature: item.isDrink !== false ? 'Ice' : '-',
-          sugar: item.isDrink !== false ? 'Normal Sugar (100%)' : '-',
-          addons: [],
-          notes: ''
-        });
+      const existingRow = editCartIdx !== null ? posCart[editCartIdx] : null;
+      posCustItem = item;
+      posCustEditCartIdx = editCartIdx;
+      posCustTemp = existingRow && existingRow.temperature && existingRow.temperature !== '-' ? existingRow.temperature : 'Ice';
+      posCustSugar = existingRow && existingRow.sugar && existingRow.sugar !== '-' ? existingRow.sugar : 'Normal (100%)';
+      posCustQty = existingRow ? Math.min(info.stock - usedQty, Math.max(1, existingRow.quantity)) : 1;
+
+      const isDrink = isPosDrinkProduct(item);
+      const isCoffee = (item.category || '').toLowerCase() === 'coffee';
+      const addonCfg = getPosDrinkAddonConfig(item);
+      const hasAnyAddon = addonCfg.espresso || addonCfg.syrup || addonCfg.oatmilk;
+
+      document.getElementById('pos-cust-title').innerText = existingRow
+        ? 'Edit Kustomisasi Menu'
+        : isDrink ? 'Kustomisasi Minuman' : 'Detail Menu';
+
+      const imgEl = document.getElementById('pos-cust-img');
+      imgEl.src = item.image || '/logo-dore.png?v=2';
+      document.getElementById('pos-cust-name').innerText = item.name;
+      document.getElementById('pos-cust-desc').innerText = item.description || 'Menu pilihan DORE Coffee & Pastry';
+      document.getElementById('pos-cust-price').innerText = formatRupiah(item.price);
+
+      const catLabel = getCategoryDisplayName(item.category).toUpperCase();
+      document.getElementById('pos-cust-tag').innerText = item.badge ? `${catLabel} • ${item.badge.toUpperCase()}` : catLabel;
+
+      const remainingForThis = Math.max(0, info.stock - usedQty);
+      const stockEl = document.getElementById('pos-cust-stock');
+      stockEl.innerText = `Tersisa ${remainingForThis}`;
+      stockEl.className = info.state === 'low'
+        ? 'inline-block px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold text-[10px] shrink-0'
+        : 'inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold text-[10px] shrink-0';
+
+      const notesEl = document.getElementById('pos-cust-notes');
+      notesEl.value = existingRow ? (existingRow.notes || '') : '';
+      updatePosCustNotesCount(notesEl.value);
+      document.getElementById('pos-cust-qty').innerText = String(posCustQty);
+
+      // Reset / hydrate add-ons
+      const existingAddons = existingRow && Array.isArray(existingRow.addons) ? existingRow.addons : [];
+      document.getElementById('pos-addon-espresso').checked = existingAddons.some(a => /espresso/i.test(a));
+      document.getElementById('pos-addon-syrup').checked = existingAddons.some(a => /gula aren|syrup/i.test(a));
+      document.getElementById('pos-addon-oatmilk').checked = existingAddons.some(a => /oat milk/i.test(a));
+
+      document.getElementById('pos-cust-temp-section').style.display = isDrink ? 'block' : 'none';
+      document.getElementById('pos-cust-sugar-section').style.display = isDrink ? 'block' : 'none';
+
+      const sugarRecipeEl = document.getElementById('pos-cust-sugar-recipe');
+      const sugarLessEl = document.getElementById('pos-sugar-less-desc');
+      if (sugarRecipeEl) sugarRecipeEl.innerText = isCoffee ? 'Resep Barista' : 'Standar DORE';
+      if (sugarLessEl) sugarLessEl.innerText = isCoffee ? 'Rasa kopi lebih dominan' : 'Manis lebih ringan';
+
+      document.getElementById('pos-cust-addons-section').style.display = hasAnyAddon ? 'block' : 'none';
+      document.getElementById('pos-addon-card-espresso').style.display = addonCfg.espresso ? 'flex' : 'none';
+      document.getElementById('pos-addon-card-syrup').style.display = addonCfg.syrup ? 'flex' : 'none';
+      document.getElementById('pos-addon-card-oatmilk').style.display = addonCfg.oatmilk ? 'flex' : 'none';
+
+      selectPosCustTemp(posCustTemp);
+      selectPosCustSugar(posCustSugar);
+      calcPosCustTotal();
+
+      const modal = document.getElementById('pos-customize-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closePosCustomizeModal() {
+      const modal = document.getElementById('pos-customize-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
       }
+      posCustItem = null;
+      posCustEditCartIdx = null;
+    }
+
+    function selectPosCustTemp(temp) {
+      posCustTemp = temp;
+      const iceBtn = document.getElementById('pos-temp-ice');
+      const hotBtn = document.getElementById('pos-temp-hot');
+      const iceIcon = document.getElementById('pos-temp-ice-icon');
+      const hotIcon = document.getElementById('pos-temp-hot-icon');
+
+      if (temp === 'Ice') {
+        iceBtn.className = 'py-2.5 px-3.5 rounded-2xl border-2 font-headline font-bold text-xs flex items-center justify-between transition-all bg-primary border-primary text-white shadow-sm cursor-pointer';
+        iceIcon.innerText = 'check_circle';
+        iceIcon.className = 'material-symbols-outlined text-[18px] text-white';
+
+        hotBtn.className = 'py-2.5 px-3.5 rounded-2xl border font-headline font-semibold text-xs flex items-center justify-between transition-all border-border-subtle bg-white text-slate-700 hover:bg-slate-50 cursor-pointer';
+        hotIcon.innerText = 'radio_button_unchecked';
+        hotIcon.className = 'material-symbols-outlined text-[18px] text-slate-300';
+      } else {
+        hotBtn.className = 'py-2.5 px-3.5 rounded-2xl border-2 font-headline font-bold text-xs flex items-center justify-between transition-all bg-primary border-primary text-white shadow-sm cursor-pointer';
+        hotIcon.innerText = 'check_circle';
+        hotIcon.className = 'material-symbols-outlined text-[18px] text-white';
+
+        iceBtn.className = 'py-2.5 px-3.5 rounded-2xl border font-headline font-semibold text-xs flex items-center justify-between transition-all border-border-subtle bg-white text-slate-700 hover:bg-slate-50 cursor-pointer';
+        iceIcon.innerText = 'radio_button_unchecked';
+        iceIcon.className = 'material-symbols-outlined text-[18px] text-slate-300';
+      }
+    }
+
+    function selectPosCustSugar(sugar) {
+      posCustSugar = sugar;
+      const cards = [
+        { id: '100', name: 'Normal (100%)' },
+        { id: '50', name: 'Less Sugar (50%)' },
+        { id: '0', name: 'No Sugar (0%)' }
+      ];
+      cards.forEach(c => {
+        const cardEl = document.getElementById('pos-sugar-card-' + c.id);
+        const radioEl = document.getElementById('pos-sugar-radio-' + c.id);
+        if (c.name === sugar) {
+          cardEl.className = 'p-3 rounded-2xl border-2 border-primary bg-blue-50/40 flex items-center justify-between cursor-pointer transition-all shadow-xs';
+          radioEl.innerText = 'radio_button_checked';
+          radioEl.className = 'material-symbols-outlined text-primary text-[20px]';
+        } else {
+          cardEl.className = 'p-3 rounded-2xl border border-border-subtle bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer transition-all';
+          radioEl.innerText = 'radio_button_unchecked';
+          radioEl.className = 'material-symbols-outlined text-slate-300 text-[20px]';
+        }
+      });
+    }
+
+    function updatePosCustNotesCount(val) {
+      const el = document.getElementById('pos-cust-notes-count');
+      if (el) el.innerText = `${(val || '').length}/100`;
+    }
+
+    function updatePosAddonCardStyle(cardId, isChecked) {
+      const el = document.getElementById(cardId);
+      if (!el) return;
+      el.className = isChecked
+        ? 'p-3 rounded-2xl border-2 border-primary bg-blue-50/40 flex items-center justify-between cursor-pointer transition-all shadow-xs'
+        : 'p-3 rounded-2xl border border-border-subtle bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer transition-all';
+    }
+
+    function changePosCustQty(delta) {
+      if (!posCustItem) return;
+      const info = getProductStockInfo(posCustItem);
+      const usedQty = getPosCartQtyForProduct(posCustItem.id, posCustEditCartIdx);
+      const maxAllowed = Math.max(1, info.stock - usedQty);
+      const nextQty = posCustQty + delta;
+      if (nextQty > maxAllowed) {
+        showAdminToast(`Stok "${posCustItem.name}" hanya tersisa ${info.stock}!`, 'amber');
+        return;
+      }
+      posCustQty = Math.min(maxAllowed, Math.max(1, nextQty));
+      document.getElementById('pos-cust-qty').innerText = String(posCustQty);
+      calcPosCustTotal();
+    }
+
+    function calcPosCustTotal() {
+      if (!posCustItem) return;
+      const addonCfg = getPosDrinkAddonConfig(posCustItem);
+      const espChecked = addonCfg.espresso && document.getElementById('pos-addon-espresso').checked;
+      const syrChecked = addonCfg.syrup && document.getElementById('pos-addon-syrup').checked;
+      const oatChecked = addonCfg.oatmilk && document.getElementById('pos-addon-oatmilk').checked;
+
+      updatePosAddonCardStyle('pos-addon-card-espresso', espChecked);
+      updatePosAddonCardStyle('pos-addon-card-syrup', syrChecked);
+      updatePosAddonCardStyle('pos-addon-card-oatmilk', oatChecked);
+
+      let addonSum = 0;
+      if (espChecked) addonSum += 5000;
+      if (syrChecked) addonSum += 5000;
+      if (oatChecked) addonSum += 8000;
+
+      const unitTotal = Number(posCustItem.price || 0) + addonSum;
+      const grandTotal = unitTotal * posCustQty;
+
+      document.getElementById('pos-cust-subtotal-text').innerText = addonSum > 0
+        ? `Subtotal item: ${formatRupiah(posCustItem.price)} + ${formatRupiah(addonSum)} (Tambahan)`
+        : `Subtotal item: ${formatRupiah(posCustItem.price)}`;
+      document.getElementById('pos-cust-subtotal-price').innerText = formatRupiah(unitTotal);
+      document.getElementById('pos-cust-cta').innerText = posCustEditCartIdx !== null
+        ? `Simpan Perubahan - ${formatRupiah(grandTotal)}`
+        : `Tambahkan ke Keranjang - ${formatRupiah(grandTotal)}`;
+    }
+
+    function confirmAddPosCustomizedItem() {
+      if (!posCustItem) return;
+      const info = getProductStockInfo(posCustItem);
+      if (!info.isOrderable) {
+        showAdminToast(`Menu "${posCustItem.name}" sedang habis atau tidak tersedia!`, 'amber');
+        closePosCustomizeModal();
+        return;
+      }
+
+      const usedQty = getPosCartQtyForProduct(posCustItem.id, posCustEditCartIdx);
+      if (usedQty + posCustQty > info.stock) {
+        showAdminToast(`Stok "${posCustItem.name}" hanya tersisa ${info.stock}!`, 'amber');
+        return;
+      }
+
+      const isDrink = isPosDrinkProduct(posCustItem);
+      const addonCfg = getPosDrinkAddonConfig(posCustItem);
+      const addons = [];
+      let addonsTotal = 0;
+
+      if (addonCfg.espresso && document.getElementById('pos-addon-espresso').checked) {
+        addons.push('Extra Espresso Shot (+5k)');
+        addonsTotal += 5000;
+      }
+      if (addonCfg.syrup && document.getElementById('pos-addon-syrup').checked) {
+        addons.push('Extra Gula Aren Syrup (+5k)');
+        addonsTotal += 5000;
+      }
+      if (addonCfg.oatmilk && document.getElementById('pos-addon-oatmilk').checked) {
+        addons.push('Ganti Oat Milk (+8k)');
+        addonsTotal += 8000;
+      }
+
+      const notes = (document.getElementById('pos-cust-notes').value || '').trim();
+      const newEntry = {
+        productId: posCustItem.id,
+        name: posCustItem.name,
+        price: Number(posCustItem.price || 0),
+        quantity: posCustQty,
+        temperature: isDrink ? posCustTemp : '-',
+        sugar: isDrink ? posCustSugar : '-',
+        addons,
+        addonsTotal,
+        notes
+      };
+
+      if (posCustEditCartIdx !== null && posCart[posCustEditCartIdx]) {
+        posCart[posCustEditCartIdx] = newEntry;
+      } else {
+        // Merge only when identical product + customization + notes
+        const addonSig = addons.slice().sort().join('|');
+        const match = posCart.find(c =>
+          c.productId === newEntry.productId &&
+          (c.temperature || '-') === newEntry.temperature &&
+          (c.sugar || '-') === newEntry.sugar &&
+          (Array.isArray(c.addons) ? c.addons.slice().sort().join('|') : '') === addonSig &&
+          (c.notes || '').trim() === newEntry.notes
+        );
+        if (match) {
+          match.quantity += newEntry.quantity;
+        } else {
+          posCart.push(newEntry);
+        }
+      }
+
       renderPosCart();
+      closePosCustomizeModal();
+    }
+
+    function addPosItem(productId) {
+      openPosCustomizeModal(productId);
     }
 
     function escapeAttr(str) {
@@ -2829,27 +3777,51 @@
         return;
       }
 
-      container.innerHTML = posCart.map((i, idx) => `
-        <div class="py-2 space-y-1.5">
-          <div class="flex items-center justify-between text-xs">
-            <div class="flex-1 min-w-0 pr-2">
-              <span class="font-semibold text-slate-800 block truncate">${i.name}</span>
-              <span class="text-text-muted block text-[10px]">${formatRupiah(i.price)} x ${i.quantity}</span>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button onclick="changePosQty(${idx}, -1)" class="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold flex items-center justify-center cursor-pointer">-</button>
-              <span class="font-bold w-4 text-center">${i.quantity}</span>
-              <button onclick="changePosQty(${idx}, 1)" class="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 font-bold flex items-center justify-center cursor-pointer">+</button>
-            </div>
-          </div>
-          <div class="relative flex items-center">
-            <span class="material-symbols-outlined absolute left-2 text-slate-400 text-[14px] pointer-events-none">edit_note</span>
-            <input type="text" value="${escapeAttr(i.notes)}" oninput="updatePosItemNote(${idx}, this.value)" placeholder="Catatan menu ini (misal: less ice, less sugar)..." class="w-full text-[11px] pl-6 pr-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-primary text-slate-700 placeholder:text-slate-400"/>
-          </div>
-        </div>
-      `).join('');
+      container.innerHTML = posCart.map((i, idx) => {
+        const unitPrice = Number(i.price || 0) + Number(i.addonsTotal || 0);
+        const lineTotal = unitPrice * Number(i.quantity || 1);
+        const detailChips = [];
+        if (i.temperature && i.temperature !== '-') {
+          const tempCls = i.temperature === 'Hot'
+            ? 'bg-amber-50 text-amber-700 border-amber-200'
+            : 'bg-blue-50 text-primary border-blue-200';
+          detailChips.push(`<span class="px-1.5 py-0.5 rounded border text-[9px] font-bold ${tempCls}">${escHtml(i.temperature)}</span>`);
+        }
+        if (i.sugar && i.sugar !== '-') {
+          detailChips.push(`<span class="px-1.5 py-0.5 rounded border border-slate-200 bg-slate-100 text-slate-600 text-[9px] font-semibold">${escHtml(i.sugar)}</span>`);
+        }
+        if (Array.isArray(i.addons) && i.addons.length) {
+          i.addons.forEach(a => {
+            detailChips.push(`<span class="px-1.5 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 text-[9px] font-semibold">${escHtml(a)}</span>`);
+          });
+        }
 
-      const subtotal = posCart.reduce((sum, i) => sum + (i.price * i.quantity), 0);
+        return `
+          <div class="py-2.5 space-y-1.5">
+            <div class="flex items-start justify-between gap-2 text-xs">
+              <div class="flex-1 min-w-0">
+                <span class="font-semibold text-slate-800 block truncate">${escHtml(i.name)}</span>
+                ${detailChips.length ? `<div class="flex flex-wrap gap-1 mt-1">${detailChips.join('')}</div>` : ''}
+                <span class="text-text-muted block text-[10px] mt-1">${formatRupiah(unitPrice)} x ${i.quantity} = <strong class="text-primary">${formatRupiah(lineTotal)}</strong></span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openPosCustomizeModal(${i.productId}, ${idx})" title="Ubah Kustomisasi" class="w-6 h-6 rounded bg-blue-50 hover:bg-blue-100 text-primary flex items-center justify-center cursor-pointer transition-colors">
+                  <span class="material-symbols-outlined text-[14px]">tune</span>
+                </button>
+                <button type="button" onclick="changePosQty(${idx}, -1)" class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 font-bold flex items-center justify-center cursor-pointer">-</button>
+                <span class="font-bold w-4 text-center">${i.quantity}</span>
+                <button type="button" onclick="changePosQty(${idx}, 1)" class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 font-bold flex items-center justify-center cursor-pointer">+</button>
+              </div>
+            </div>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-2 text-slate-400 text-[14px] pointer-events-none">edit_note</span>
+              <input type="text" value="${escapeAttr(i.notes)}" oninput="updatePosItemNote(${idx}, this.value)" placeholder="Catatan menu ini (misal: less ice, less sugar)..." class="w-full text-[11px] pl-6 pr-2.5 py-1 bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-primary text-slate-700 placeholder:text-slate-400"/>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const subtotal = posCart.reduce((sum, i) => sum + ((Number(i.price || 0) + Number(i.addonsTotal || 0)) * Number(i.quantity || 1)), 0);
       const tax = Math.round(subtotal * 0.10);
       const total = subtotal + tax;
       if (subtotalEl) subtotalEl.innerText = formatRupiah(subtotal);
@@ -2870,7 +3842,8 @@
         const prod = menuData.products.find(p => p.id === cartItem.productId);
         if (prod) {
           const info = getProductStockInfo(prod);
-          if (cartItem.quantity + delta > info.stock) {
+          const totalUsedForProduct = getPosCartQtyForProduct(cartItem.productId);
+          if (totalUsedForProduct + delta > info.stock) {
             showAdminToast(`Stok "${prod.name}" hanya tersisa ${info.stock}!`, 'amber');
             return;
           }
@@ -5742,11 +6715,12 @@
       }
     }
 
-    // Live Header Clock & Date (WIB)
+    // Live Header Clock & Date (WIB — Stacked Typographic)
     function updateHeaderClock() {
       const dateEl = document.getElementById('header-live-date');
-      const clockEl = document.getElementById('header-live-clock');
-      if (!dateEl && !clockEl) return;
+      const hmEl = document.getElementById('header-live-hm');
+      const secEl = document.getElementById('header-live-sec');
+      if (!dateEl && !hmEl) return;
       const now = new Date();
       if (dateEl) {
         dateEl.innerText = now.toLocaleDateString('id-ID', {
@@ -5757,15 +6731,16 @@
           timeZone: 'Asia/Jakarta'
         });
       }
-      if (clockEl) {
-        const timeStr = now.toLocaleTimeString('id-ID', {
+      if (hmEl) {
+        const parts = now.toLocaleTimeString('id-ID', {
           hour: '2-digit',
           minute: '2-digit',
           second: '2-digit',
           hour12: false,
           timeZone: 'Asia/Jakarta'
-        }).replace(/\./g, ':');
-        clockEl.innerText = `${timeStr} WIB`;
+        }).replace(/\./g, ':').split(':');
+        hmEl.innerText = `${parts[0] || '--'}:${parts[1] || '--'}`;
+        if (secEl) secEl.innerText = `:${parts[2] || '--'}`;
       }
     }
     updateHeaderClock();
@@ -6798,6 +7773,801 @@
 
     function closeActivityDetailModal() {
       const modal = document.getElementById('activity-detail-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // CENTRALIZED NOTIFICATION CENTER (DORE POS — Drawer, History & Realtime)
+    // =========================================================================
+    let notifRealtimeClient = null;
+    let notifRealtimeChannel = null;
+    let notifDrawerOpen = false;
+    let notifDrawerFilter = 'all';
+    let notifDrawerItems = [];
+    let notifPageItems = [];
+    let notifPageNum = 1;
+    let notifPageTotalPages = 1;
+    let notifPageTotalCount = 0;
+    let notifUnreadCount = 0;
+    let notifSearchTimer = null;
+    let notifSyncTimer = null;
+    const notifSeenIds = new Set();
+
+    const NOTIF_CATEGORY_META = {
+      orders: { label: 'Pesanan', icon: 'receipt_long', badge: 'bg-blue-50 text-primary border-blue-200' },
+      payments: { label: 'Pembayaran', icon: 'payments', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+      inventory: { label: 'Inventaris', icon: 'inventory_2', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+      system: { label: 'Sistem', icon: 'settings', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+      accounts: { label: 'Akun', icon: 'manage_accounts', badge: 'bg-purple-50 text-purple-700 border-purple-200' },
+      employee_activities: { label: 'Aktivitas Karyawan', icon: 'badge', badge: 'bg-sky-50 text-sky-700 border-sky-200' },
+      security: { label: 'Keamanan', icon: 'shield', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
+      feedback: { label: 'Feedback', icon: 'reviews', badge: 'bg-amber-50 text-amber-700 border-amber-200' }
+    };
+
+    const NOTIF_SEVERITY_META = {
+      error: { label: 'Penting', dot: 'bg-rose-500', iconWrap: 'bg-rose-50 text-rose-600 border-rose-200', toastColor: 'error' },
+      warning: { label: 'Peringatan', dot: 'bg-amber-500', iconWrap: 'bg-amber-50 text-amber-700 border-amber-200', toastColor: 'warning' },
+      success: { label: 'Sukses', dot: 'bg-emerald-500', iconWrap: 'bg-emerald-50 text-emerald-700 border-emerald-200', toastColor: 'success' },
+      info: { label: 'Info', dot: 'bg-primary', iconWrap: 'bg-blue-50 text-primary border-blue-200', toastColor: 'info' }
+    };
+
+    function formatRelativeTimeId(isoStr, fallbackWib) {
+      if (!isoStr) return fallbackWib || '-';
+      const dt = new Date(isoStr);
+      if (Number.isNaN(dt.getTime())) return fallbackWib || '-';
+      const diffSec = Math.max(0, Math.floor((Date.now() - dt.getTime()) / 1000));
+      if (diffSec < 45) return 'Baru saja';
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin} mnt lalu`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return `${diffHr} jam lalu`;
+      return fallbackWib || formatWibDateTimeClient(isoStr);
+    }
+
+    function updateNotificationBadges(count) {
+      notifUnreadCount = Math.max(0, Number(count || 0));
+      const label = notifUnreadCount > 99 ? '99+' : String(notifUnreadCount);
+
+      const bellBadge = document.getElementById('notif-bell-badge');
+      if (bellBadge) {
+        bellBadge.textContent = label;
+        bellBadge.classList.toggle('hidden', notifUnreadCount === 0);
+      }
+
+      const sideBadge = document.getElementById('sidebar-notif-badge');
+      if (sideBadge) {
+        sideBadge.textContent = label;
+        sideBadge.classList.toggle('hidden', notifUnreadCount === 0);
+      }
+
+      const drawerPill = document.getElementById('notif-drawer-unread-pill');
+      if (drawerPill) {
+        drawerPill.textContent = `${notifUnreadCount} baru`;
+        drawerPill.className = notifUnreadCount > 0
+          ? 'px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-headline font-bold'
+          : 'px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-headline font-bold';
+      }
+
+      const kpiUnread = document.getElementById('notif-kpi-unread');
+      if (kpiUnread) kpiUnread.textContent = String(notifUnreadCount);
+    }
+
+    function setRealtimeStatusBadge(connected) {
+      const pill = document.getElementById('notif-realtime-pill');
+      if (!pill) return;
+      if (connected) {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-headline font-bold';
+        pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>Supabase Realtime Aktif</span>';
+      } else {
+        pill.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-primary border border-blue-200 text-[10px] font-headline font-bold';
+        pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-primary"></span><span>Sync Otomatis</span>';
+      }
+    }
+
+    async function initNotificationCenter() {
+      applyAudioToggleUI();
+      await fetchNotificationDrawerData(true);
+      setupNotificationRealtime();
+      setInterval(() => {
+        refreshNotificationUnreadCount();
+      }, 25000);
+    }
+
+    async function refreshNotificationUnreadCount() {
+      try {
+        const res = await authFetch('/api/notifications/unread-count', { skipAuthRedirect: true });
+        if (!res.ok) return;
+        const data = await res.json();
+        updateNotificationBadges(data.unreadCount);
+      } catch (_) {}
+    }
+
+    function scheduleNotificationSync() {
+      clearTimeout(notifSyncTimer);
+      notifSyncTimer = setTimeout(async () => {
+        await fetchNotificationDrawerData(false);
+        const pageView = document.getElementById('view-notifications');
+        if (pageView && !pageView.classList.contains('hidden')) {
+          await loadNotificationsPage();
+        }
+      }, 450);
+    }
+
+    function teardownNotificationRealtime() {
+      try {
+        if (notifRealtimeClient && notifRealtimeChannel) {
+          notifRealtimeClient.removeChannel(notifRealtimeChannel);
+        }
+      } catch (_) {}
+      notifRealtimeChannel = null;
+      notifRealtimeClient = null;
+    }
+
+    async function setupNotificationRealtime() {
+      try {
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          setRealtimeStatusBadge(false);
+          return;
+        }
+        const cfgRes = await authFetch('/api/realtime-config', { skipAuthRedirect: true });
+        if (!cfgRes.ok) {
+          setRealtimeStatusBadge(false);
+          return;
+        }
+        const cfg = await cfgRes.json();
+        const token = getAuthToken();
+        if (!cfg.supabaseUrl || !cfg.supabasePublicKey || !token) {
+          setRealtimeStatusBadge(false);
+          return;
+        }
+
+        teardownNotificationRealtime();
+
+        notifRealtimeClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublicKey, {
+          global: { headers: { Authorization: 'Bearer ' + token } },
+          auth: { persistSession: false, autoRefreshToken: false }
+        });
+        await notifRealtimeClient.realtime.setAuth(token);
+
+        const uid = currentAdminUser?.id || '';
+        const channel = notifRealtimeClient.channel(`dore-pos-notifs-${uid || 'staff'}`);
+
+        channel.on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'notifications' },
+          (payload) => {
+            const row = payload?.new;
+            if (!row || !row.id) return;
+            handleIncomingRealtimeNotification(row);
+          }
+        );
+
+        if (uid) {
+          channel.on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'notification_user_states', filter: `user_id=eq.${uid}` },
+            () => {
+              scheduleNotificationSync();
+            }
+          );
+        }
+
+        channel.subscribe((status) => {
+          setRealtimeStatusBadge(status === 'SUBSCRIBED');
+        });
+
+        notifRealtimeChannel = channel;
+      } catch (err) {
+        console.warn('Notification Realtime fallback mode:', err);
+        setRealtimeStatusBadge(false);
+      }
+    }
+
+    function handleIncomingRealtimeNotification(row) {
+      if (notifSeenIds.has(row.id)) return;
+      const myRole = String(currentAdminUser?.role || '').toLowerCase();
+      const targetRoles = Array.isArray(row.target_roles) ? row.target_roles : ['owner', 'admin', 'kasir'];
+      if (myRole && myRole !== 'owner' && !targetRoles.includes(myRole)) return;
+
+      notifSeenIds.add(row.id);
+
+      const notif = {
+        id: row.id,
+        category: row.category,
+        severity: row.severity || 'info',
+        title: row.title || 'Notifikasi DORE POS',
+        message: row.message || '',
+        entityType: row.entity_type || null,
+        entityId: row.entity_id || null,
+        metadata: row.metadata || {},
+        isRead: false,
+        readAt: null,
+        createdAt: row.created_at || new Date().toISOString(),
+        timeWib: formatWibDateTimeClient(row.created_at || new Date().toISOString())
+      };
+
+      updateNotificationBadges(notifUnreadCount + 1);
+
+      // Show subtle clickable toast (skip duplicate toast for waiter_call already handled by SSE)
+      const isHandledBySseToast = row.entity_type === 'waiter_call';
+      if (!isHandledBySseToast) {
+        const catMeta = NOTIF_CATEGORY_META[notif.category] || NOTIF_CATEGORY_META.system;
+        const sevMeta = NOTIF_SEVERITY_META[notif.severity] || NOTIF_SEVERITY_META.info;
+        showAdminToast(notif.message, sevMeta.toastColor, {
+          title: notif.title,
+          icon: catMeta.icon,
+          onClick: () => handleNotificationCardClick(notif.id, notif.category, false, notif.entityId)
+        });
+      }
+
+      // Optional audio cue for inventory, security, or feedback alerts (orders/waiter_call already beep via SSE)
+      if (
+        notif.category === 'inventory' ||
+        notif.category === 'feedback' ||
+        ((notif.category === 'security' || notif.category === 'accounts') && notif.severity === 'warning')
+      ) {
+        playBeep();
+      }
+
+      if (notifDrawerOpen) {
+        fetchNotificationDrawerData(false);
+      }
+      const pageView = document.getElementById('view-notifications');
+      if (pageView && !pageView.classList.contains('hidden')) {
+        loadNotificationsPage();
+      }
+      if (notif.category === 'feedback') {
+        const fbView = document.getElementById('view-feedback');
+        if (fbView && !fbView.classList.contains('hidden')) {
+          loadFeedbackTab();
+        }
+      }
+    }
+
+    // ---------- DRAWER CONTROLS ----------
+    function toggleNotificationDrawer() {
+      if (notifDrawerOpen) {
+        closeNotificationDrawer();
+      } else {
+        openNotificationDrawer();
+      }
+    }
+
+    function openNotificationDrawer() {
+      notifDrawerOpen = true;
+      const drawer = document.getElementById('notification-drawer');
+      const backdrop = document.getElementById('notification-drawer-backdrop');
+      if (backdrop) backdrop.classList.remove('hidden');
+      if (drawer) drawer.classList.remove('translate-x-full');
+      fetchNotificationDrawerData(false);
+    }
+
+    function closeNotificationDrawer() {
+      notifDrawerOpen = false;
+      const drawer = document.getElementById('notification-drawer');
+      const backdrop = document.getElementById('notification-drawer-backdrop');
+      if (drawer) drawer.classList.add('translate-x-full');
+      if (backdrop) backdrop.classList.add('hidden');
+    }
+
+    function openNotificationsHistoryPage() {
+      closeNotificationDrawer();
+      switchTab('notifications');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (notifDrawerOpen) closeNotificationDrawer();
+        if (posCustItem) closePosCustomizeModal();
+      }
+    });
+
+    function setDrawerNotifFilter(filterKey) {
+      notifDrawerFilter = filterKey;
+      const ownerAdminCats = new Set(['feedback', 'accounts', 'employee_activities', 'security']);
+      const keys = ['all', 'unread', 'orders', 'payments', 'inventory', 'system', 'feedback', 'accounts', 'employee_activities', 'security'];
+      keys.forEach((k) => {
+        const btn = document.getElementById('drawer-filter-' + k);
+        if (!btn) return;
+        const hiddenForRole = !isOwnerOrAdmin() && ownerAdminCats.has(k);
+        btn.className = `${hiddenForRole ? 'hidden ' : ''}px-2.5 py-1 rounded-lg text-[11px] font-headline ${
+          k === filterKey
+            ? 'font-bold bg-primary text-white shadow-xs'
+            : 'font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200'
+        } whitespace-nowrap cursor-pointer transition-colors`;
+      });
+      fetchNotificationDrawerData(false);
+    }
+
+    async function fetchNotificationDrawerData(isInitialLoad = false) {
+      try {
+        const params = new URLSearchParams({ limit: '30', page: '1' });
+        if (notifDrawerFilter === 'unread') {
+          params.set('status', 'unread');
+        } else if (notifDrawerFilter !== 'all') {
+          params.set('category', notifDrawerFilter);
+        }
+
+        const res = await authFetch('/api/notifications?' + params.toString(), { skipAuthRedirect: true });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        notifDrawerItems = data.items || [];
+        notifDrawerItems.forEach((n) => notifSeenIds.add(n.id));
+        updateNotificationBadges(data.unreadCount);
+
+        if (!isInitialLoad || notifDrawerOpen) {
+          renderNotificationDrawerList();
+        }
+      } catch (err) {
+        console.error('fetchNotificationDrawerData error:', err);
+      }
+    }
+
+    function renderNotificationDrawerList() {
+      const container = document.getElementById('notif-drawer-list');
+      if (!container) return;
+
+      if (!notifDrawerItems.length) {
+        container.innerHTML = `
+          <div class="p-10 text-center flex flex-col items-center gap-2 text-text-muted">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]">notifications_none</span>
+            </div>
+            <span class="font-headline font-bold text-xs text-slate-600">Tidak ada notifikasi</span>
+            <span class="text-[11px]">Notifikasi terbaru DORE POS akan muncul otomatis di sini.</span>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = notifDrawerItems.map((n) => {
+        const catMeta = NOTIF_CATEGORY_META[n.category] || NOTIF_CATEGORY_META.system;
+        const sevMeta = NOTIF_SEVERITY_META[n.severity] || NOTIF_SEVERITY_META.info;
+        const relTime = formatRelativeTimeId(n.createdAt, n.timeWib);
+
+        return `
+          <div onclick="handleNotificationCardClick('${escapeAttr(n.id)}', '${escapeAttr(n.category)}', ${n.isRead ? 'true' : 'false'}, '${escapeAttr(n.entityId || '')}')" class="group px-4 py-3.5 ${n.isRead ? 'bg-white hover:bg-slate-50' : 'bg-blue-50/40 hover:bg-blue-50/70'} transition-colors cursor-pointer flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl border ${sevMeta.iconWrap} flex items-center justify-center shrink-0 mt-0.5">
+              <span class="material-symbols-outlined text-[18px]">${escHtml(catMeta.icon)}</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <span class="font-headline ${n.isRead ? 'font-semibold text-slate-700' : 'font-bold text-on-surface'} text-xs leading-snug">${escHtml(n.title)}</span>
+                ${!n.isRead ? '<span class="w-2 h-2 rounded-full bg-primary shrink-0 mt-1"></span>' : ''}
+              </div>
+              <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed line-clamp-2">${escHtml(n.message)}</p>
+              <div class="flex items-center justify-between gap-2 mt-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded border text-[9px] font-headline font-bold ${catMeta.badge}">${escHtml(catMeta.label)}</span>
+                  ${n.isOwnerOnly ? '<span class="px-1.5 py-0.5 rounded border border-purple-200 bg-purple-50 text-purple-700 text-[9px] font-bold">Owner</span>' : ''}
+                  <span class="text-[10px] text-text-muted">${escHtml(relTime)}</span>
+                </div>
+                <div class="flex items-center gap-1 opacity-80 group-hover:opacity-100">
+                  <button type="button" onclick="event.stopPropagation(); toggleNotificationRead('${escapeAttr(n.id)}', ${n.isRead ? 'false' : 'true'})" title="${n.isRead ? 'Tandai Belum Dibaca' : 'Tandai Dibaca'}" class="w-6 h-6 rounded-md bg-white border border-border-subtle hover:border-primary hover:text-primary text-slate-500 flex items-center justify-center cursor-pointer transition-colors">
+                    <span class="material-symbols-outlined text-[14px]">${n.isRead ? 'mark_email_unread' : 'done'}</span>
+                  </button>
+                  <button type="button" onclick="event.stopPropagation(); deleteNotificationItem('${escapeAttr(n.id)}')" title="Hapus Notifikasi" class="w-6 h-6 rounded-md bg-white border border-border-subtle hover:border-red-300 hover:text-red-600 text-slate-500 flex items-center justify-center cursor-pointer transition-colors">
+                    <span class="material-symbols-outlined text-[14px]">delete</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ---------- NOTIFICATION HISTORY PAGE ----------
+    function resetNotifPageAndLoad() {
+      notifPageNum = 1;
+      loadNotificationsPage();
+    }
+
+    function debouncedLoadNotificationsPage() {
+      clearTimeout(notifSearchTimer);
+      notifSearchTimer = setTimeout(() => {
+        notifPageNum = 1;
+        loadNotificationsPage();
+      }, 250);
+    }
+
+    function resetNotificationPageFilters() {
+      const ids = {
+        'notif-page-search': '',
+        'notif-page-filter-cat': 'all',
+        'notif-page-filter-status': 'all',
+        'notif-page-filter-sev': 'all'
+      };
+      Object.entries(ids).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      });
+      const cb = document.getElementById('notif-owner-include-cleared');
+      if (cb) cb.checked = false;
+      notifPageNum = 1;
+      loadNotificationsPage();
+    }
+
+    function changeNotificationsPage(delta) {
+      const next = notifPageNum + delta;
+      if (next < 1 || next > notifPageTotalPages) return;
+      notifPageNum = next;
+      loadNotificationsPage();
+    }
+
+    async function loadNotificationsPage() {
+      const listEl = document.getElementById('notif-page-list');
+      if (listEl) {
+        listEl.innerHTML = '<div class="p-10 text-center text-xs text-text-muted">Memuat riwayat notifikasi DORE POS...</div>';
+      }
+      try {
+        const params = new URLSearchParams({ page: String(notifPageNum), limit: '20' });
+        const search = String(document.getElementById('notif-page-search')?.value || '').trim();
+        const cat = document.getElementById('notif-page-filter-cat')?.value || 'all';
+        const status = document.getElementById('notif-page-filter-status')?.value || 'all';
+        const sev = document.getElementById('notif-page-filter-sev')?.value || 'all';
+        const includeCleared = Boolean(document.getElementById('notif-owner-include-cleared')?.checked);
+
+        if (search) params.set('search', search);
+        if (cat !== 'all') params.set('category', cat);
+        if (status !== 'all') params.set('status', status);
+        if (sev !== 'all') params.set('severity', sev);
+        if (includeCleared) params.set('includeCleared', 'true');
+
+        const res = await authFetch('/api/notifications?' + params.toString(), { skipAuthRedirect: true });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal memuat notifikasi');
+
+        notifPageItems = data.items || [];
+        notifPageNum = data.page || 1;
+        notifPageTotalPages = data.totalPages || 1;
+        notifPageTotalCount = data.total || 0;
+        notifPageItems.forEach((n) => notifSeenIds.add(n.id));
+
+        updateNotificationBadges(data.unreadCount);
+        const s = data.summary || {};
+        const kpiTotal = document.getElementById('notif-kpi-total');
+        const kpiAlerts = document.getElementById('notif-kpi-alerts');
+        const kpiToday = document.getElementById('notif-kpi-today');
+        if (kpiTotal) kpiTotal.textContent = String(s.total ?? 0);
+        if (kpiAlerts) kpiAlerts.textContent = String(s.alerts ?? 0);
+        if (kpiToday) kpiToday.textContent = String(s.today ?? 0);
+
+        renderNotificationsHistoryList();
+      } catch (err) {
+        if (listEl) {
+          listEl.innerHTML = `<div class="p-10 text-center text-xs text-red-600 font-medium">${escHtml(err.message)}</div>`;
+        }
+      }
+    }
+
+    function renderNotificationsHistoryList() {
+      const listEl = document.getElementById('notif-page-list');
+      const infoEl = document.getElementById('notif-page-info');
+      const pageEl = document.getElementById('notif-page-indicator');
+      const prevBtn = document.getElementById('notif-prev-page-btn');
+      const nextBtn = document.getElementById('notif-next-page-btn');
+
+      if (!notifPageItems.length) {
+        listEl.innerHTML = `
+          <div class="p-12 text-center flex flex-col items-center gap-2 text-text-muted">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]">notifications_off</span>
+            </div>
+            <span class="font-headline font-bold text-sm text-slate-600">Tidak ada notifikasi yang sesuai filter</span>
+            <span class="text-xs">Coba ubah filter pencarian atau tunggu aktivitas DORE POS berikutnya.</span>
+          </div>
+        `;
+        infoEl.textContent = 'Menampilkan 0 notifikasi';
+        pageEl.textContent = '1 / 1';
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        return;
+      }
+
+      listEl.innerHTML = notifPageItems.map((n) => {
+        const catMeta = NOTIF_CATEGORY_META[n.category] || NOTIF_CATEGORY_META.system;
+        const sevMeta = NOTIF_SEVERITY_META[n.severity] || NOTIF_SEVERITY_META.info;
+        return `
+          <div onclick="handleNotificationCardClick('${escapeAttr(n.id)}', '${escapeAttr(n.category)}', ${n.isRead ? 'true' : 'false'}, '${escapeAttr(n.entityId || '')}')" class="px-5 py-4 ${n.isRead ? 'bg-white hover:bg-slate-50' : 'bg-blue-50/35 hover:bg-blue-50/60'} transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl border ${sevMeta.iconWrap} flex items-center justify-center shrink-0 mt-0.5">
+                <span class="material-symbols-outlined text-[20px]">${escHtml(catMeta.icon)}</span>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  ${!n.isRead && !n.isCleared ? '<span class="w-2 h-2 rounded-full bg-primary shrink-0"></span>' : ''}
+                  <span class="font-headline ${n.isRead ? 'font-semibold text-slate-700' : 'font-bold text-on-surface'} text-xs sm:text-sm">${escHtml(n.title)}</span>
+                  <span class="px-2 py-0.5 rounded-md border text-[10px] font-headline font-bold ${catMeta.badge}">${escHtml(catMeta.label)}</span>
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600">${escHtml(sevMeta.label)}</span>
+                  ${n.isOwnerOnly ? '<span class="px-2 py-0.5 rounded-md border border-purple-200 bg-purple-50 text-purple-700 text-[10px] font-bold">Khusus Owner</span>' : ''}
+                  ${n.isCleared ? '<span class="px-2 py-0.5 rounded-md bg-slate-200 text-slate-600 text-[10px] font-semibold">Diarsipkan</span>' : ''}
+                </div>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed">${escHtml(n.message)}</p>
+                <span class="text-[11px] text-text-muted mt-1.5 block">${escHtml(n.timeWib)} • ${escHtml(formatRelativeTimeId(n.createdAt, n.timeWib))}</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+              <button type="button" onclick="event.stopPropagation(); toggleNotificationRead('${escapeAttr(n.id)}', ${n.isRead ? 'false' : 'true'})" class="h-8 px-2.5 rounded-lg bg-white border border-border-subtle hover:border-primary hover:text-primary text-slate-600 font-semibold text-[11px] inline-flex items-center gap-1 cursor-pointer transition-colors">
+                <span class="material-symbols-outlined text-[15px]">${n.isRead ? 'mark_email_unread' : 'done'}</span>
+                <span>${n.isRead ? 'Belum Dibaca' : 'Tandai Dibaca'}</span>
+              </button>
+              <button type="button" onclick="event.stopPropagation(); deleteNotificationItem('${escapeAttr(n.id)}')" title="Hapus Notifikasi" class="h-8 w-8 rounded-lg bg-white border border-border-subtle hover:border-red-300 hover:text-red-600 text-slate-500 inline-flex items-center justify-center cursor-pointer transition-colors">
+                <span class="material-symbols-outlined text-[16px]">delete</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const startIdx = (notifPageNum - 1) * 20 + 1;
+      const endIdx = Math.min(notifPageTotalCount, startIdx + notifPageItems.length - 1);
+      infoEl.textContent = `Menampilkan ${startIdx}–${endIdx} dari ${notifPageTotalCount} notifikasi`;
+      pageEl.textContent = `${notifPageNum} / ${notifPageTotalPages}`;
+      prevBtn.disabled = notifPageNum <= 1;
+      nextBtn.disabled = notifPageNum >= notifPageTotalPages;
+    }
+
+    // ---------- NOTIFICATION ACTIONS ----------
+    async function handleNotificationCardClick(notifId, category, isAlreadyRead, entityId = '') {
+      if (!isAlreadyRead) {
+        await toggleNotificationRead(notifId, true, true);
+      }
+      closeNotificationDrawer();
+      if (category === 'orders' || category === 'payments') {
+        switchTab('pos');
+      } else if (category === 'inventory') {
+        switchTab('menu');
+      } else if (category === 'feedback' && isOwnerOrAdmin()) {
+        switchTab('feedback');
+        if (entityId) {
+          await openFeedbackById(entityId);
+        }
+      } else if (category === 'accounts' && isOwnerOrAdmin()) {
+        switchTab('accounts');
+      } else if ((category === 'system' || category === 'employee_activities' || category === 'security') && isOwnerOrAdmin()) {
+        switchTab('activity');
+      }
+    }
+
+    async function toggleNotificationRead(notifId, nextIsRead, silent = false) {
+      try {
+        const res = await authFetch(`/api/notifications/${encodeURIComponent(notifId)}/read`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          skipAuthRedirect: true,
+          body: JSON.stringify({ isRead: nextIsRead })
+        });
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          throw new Error(d.error || 'Gagal memperbarui status baca');
+        }
+        await fetchNotificationDrawerData(false);
+        const pageView = document.getElementById('view-notifications');
+        if (pageView && !pageView.classList.contains('hidden')) {
+          await loadNotificationsPage();
+        }
+        if (!silent) {
+          showAdminToast(nextIsRead ? 'Notifikasi ditandai sudah dibaca.' : 'Notifikasi ditandai belum dibaca.', 'blue');
+        }
+      } catch (err) {
+        showAdminToast(err.message, 'amber');
+      }
+    }
+
+    async function markAllNotificationsRead() {
+      try {
+        const cat = notifDrawerOpen && notifDrawerFilter !== 'all' && notifDrawerFilter !== 'unread'
+          ? notifDrawerFilter
+          : null;
+        const res = await authFetch('/api/notifications/mark-all-read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          skipAuthRedirect: true,
+          body: JSON.stringify({ category: cat })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal menandai semua dibaca');
+        await fetchNotificationDrawerData(false);
+        const pageView = document.getElementById('view-notifications');
+        if (pageView && !pageView.classList.contains('hidden')) {
+          await loadNotificationsPage();
+        }
+        showAdminToast(
+          data.updatedCount > 0
+            ? `${data.updatedCount} notifikasi ditandai sudah dibaca.`
+            : 'Semua notifikasi sudah berstatus dibaca.',
+          'emerald'
+        );
+      } catch (err) {
+        showAdminToast(err.message, 'amber');
+      }
+    }
+
+    async function deleteNotificationItem(notifId) {
+      try {
+        const res = await authFetch(`/api/notifications/${encodeURIComponent(notifId)}`, {
+          method: 'DELETE',
+          skipAuthRedirect: true
+        });
+        if (!res.ok) {
+          const d = await res.json().catch(() => ({}));
+          throw new Error(d.error || 'Gagal menghapus notifikasi');
+        }
+        await fetchNotificationDrawerData(false);
+        const pageView = document.getElementById('view-notifications');
+        if (pageView && !pageView.classList.contains('hidden')) {
+          await loadNotificationsPage();
+        }
+        showAdminToast('Notifikasi dihapus dari daftar Anda.', 'blue');
+      } catch (err) {
+        showAdminToast(err.message, 'amber');
+      }
+    }
+
+    async function clearReadNotifications() {
+      if (!confirm('Bersihkan semua notifikasi yang sudah dibaca dari tampilan Anda?\n\nTindakan ini hanya menyembunyikan notifikasi untuk akun Anda dan tidak menghapus riwayat milik Owner, Admin, atau karyawan lain.')) return;
+      try {
+        const res = await authFetch('/api/notifications/clear-read', {
+          method: 'POST',
+          skipAuthRedirect: true
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal membersihkan notifikasi');
+        await fetchNotificationDrawerData(false);
+        const pageView = document.getElementById('view-notifications');
+        if (pageView && !pageView.classList.contains('hidden')) {
+          await loadNotificationsPage();
+        }
+        showAdminToast(
+          data.clearedCount > 0
+            ? `${data.clearedCount} notifikasi dibaca dibersihkan dari tampilan Anda.`
+            : 'Tidak ada notifikasi dibaca untuk dibersihkan.',
+          'emerald'
+        );
+      } catch (err) {
+        showAdminToast(err.message, 'amber');
+      }
+    }
+
+    // =========================================================================
+    // CUSTOMER FEEDBACK MANAGEMENT & DEEP-LINKING (Owner & Admin Only)
+    // =========================================================================
+    let customerFeedbackList = [];
+
+    function renderStarText(rating) {
+      const r = Math.max(1, Math.min(5, Number(rating || 5)));
+      return '★'.repeat(r) + '☆'.repeat(5 - r);
+    }
+
+    async function loadFeedbackTab() {
+      if (!isOwnerOrAdmin()) return;
+      const container = document.getElementById('feedback-list-container');
+      if (container) {
+        container.innerHTML = '<div class="p-10 text-center text-xs text-text-muted">Memuat ulasan pelanggan...</div>';
+      }
+      try {
+        const res = await authFetch('/api/feedback', { skipAuthRedirect: true });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Gagal memuat ulasan pelanggan');
+        customerFeedbackList = Array.isArray(data) ? data : [];
+        renderFeedbackList();
+      } catch (err) {
+        if (container) {
+          container.innerHTML = `<div class="p-10 text-center text-xs text-red-600 font-medium">${escHtml(err.message)}</div>`;
+        }
+      }
+    }
+
+    function renderFeedbackList() {
+      const container = document.getElementById('feedback-list-container');
+      if (!container) return;
+
+      const total = customerFeedbackList.length;
+      const avg = total > 0
+        ? (customerFeedbackList.reduce((s, f) => s + Number(f.rating || 5), 0) / total).toFixed(1)
+        : '0.0';
+      const lowCount = customerFeedbackList.filter((f) => Number(f.rating || 5) <= 3).length;
+
+      const kpiTotal = document.getElementById('fb-kpi-total');
+      const kpiAvg = document.getElementById('fb-kpi-avg');
+      const kpiLow = document.getElementById('fb-kpi-low');
+      if (kpiTotal) kpiTotal.textContent = String(total);
+      if (kpiAvg) kpiAvg.textContent = avg;
+      if (kpiLow) kpiLow.textContent = String(lowCount);
+
+      const q = String(document.getElementById('fb-search-input')?.value || '').trim().toLowerCase();
+      const ratingFilter = document.getElementById('fb-rating-filter')?.value || 'all';
+
+      const filtered = customerFeedbackList.filter((f) => {
+        const r = Number(f.rating || 5);
+        if (ratingFilter === '5' && r !== 5) return false;
+        if (ratingFilter === '4' && r !== 4) return false;
+        if (ratingFilter === 'low' && r > 3) return false;
+        if (q) {
+          const hay = `${f.customerName || ''} meja ${f.table || ''} ${f.message || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = `
+          <div class="p-12 text-center flex flex-col items-center gap-2 text-text-muted">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+              <span class="material-symbols-outlined text-[24px]">reviews</span>
+            </div>
+            <span class="font-headline font-bold text-sm text-slate-600">Belum ada ulasan yang sesuai</span>
+            <span class="text-xs">Kritik, saran, dan ulasan dari pelanggan akan muncul otomatis di sini.</span>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map((f) => {
+        const r = Number(f.rating || 5);
+        const badgeCls = r <= 3
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : r === 4
+            ? 'bg-blue-50 text-primary border-blue-200'
+            : 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        const timeStr = f.timeWib || formatWibDateTimeClient(f.createdAt);
+        return `
+          <div onclick="openFeedbackDetailModal(${Number(f.id)})" class="px-5 py-4 hover:bg-slate-50 transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-headline font-bold text-xs sm:text-sm text-on-surface">${escHtml(f.customerName || 'Pelanggan')}</span>
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">Meja ${escHtml(f.table || '00')}</span>
+                <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${badgeCls}">${escHtml(renderStarText(r))} (${r}/5)</span>
+              </div>
+              <p class="text-xs text-slate-600 mt-1.5 line-clamp-2 leading-relaxed">${escHtml(f.message || '-')}</p>
+              <span class="text-[11px] text-text-muted mt-1.5 block">${escHtml(timeStr)}</span>
+            </div>
+            <button type="button" onclick="event.stopPropagation(); openFeedbackDetailModal(${Number(f.id)})" class="h-8 px-3 rounded-lg bg-slate-100 hover:bg-primary hover:text-white text-slate-700 font-headline font-bold text-[11px] inline-flex items-center gap-1 shrink-0 self-end sm:self-center cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-[15px]">visibility</span>
+              <span>Detail</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showFeedbackInModal(f) {
+      if (!f) return;
+      const r = Number(f.rating || 5);
+      document.getElementById('fb-det-name').textContent = f.customerName || 'Pelanggan';
+      document.getElementById('fb-det-table').textContent = f.table && f.table !== '00' ? `Meja ${f.table}` : 'Take Away / Umum';
+      document.getElementById('fb-det-stars').textContent = `${renderStarText(r)} (${r}/5)`;
+      document.getElementById('fb-det-time').textContent = f.timeWib || formatWibDateTimeClient(f.createdAt);
+      document.getElementById('fb-det-message').textContent = f.message || '-';
+      const modal = document.getElementById('feedback-detail-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openFeedbackDetailModal(feedbackId) {
+      const found = customerFeedbackList.find((f) => String(f.id) === String(feedbackId));
+      if (found) {
+        showFeedbackInModal(found);
+      } else {
+        openFeedbackById(feedbackId);
+      }
+    }
+
+    async function openFeedbackById(feedbackId) {
+      if (!isOwnerOrAdmin() || !feedbackId) return;
+      try {
+        const res = await authFetch(`/api/feedback/${encodeURIComponent(feedbackId)}`, { skipAuthRedirect: true });
+        if (!res.ok) return;
+        const data = await res.json();
+        showFeedbackInModal(data);
+      } catch (_) {}
+    }
+
+    function closeFeedbackDetailModal() {
+      const modal = document.getElementById('feedback-detail-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
     }

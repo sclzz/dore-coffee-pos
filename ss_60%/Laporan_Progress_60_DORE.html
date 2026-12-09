@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3.1 External Interface Requirements (Progres 60%) — DORE Coffee & Pastry</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 22mm 20mm 22mm 20mm;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Times New Roman", Times, Georgia, serif;
+      font-size: 11.5pt;
+      line-height: 1.55;
+      color: #111827;
+      background: #f3f4f6;
+      margin: 0;
+      padding: 24px 0;
+    }
+
+    .sheet {
+      width: 210mm;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 20mm;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .print-bar {
+      width: 210mm;
+      margin: 0 auto 14px auto;
+      background: #1e3a8a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+    }
+
+    .print-btn {
+      background: #ffffff;
+      color: #1e3a8a;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .print-btn:hover {
+      background: #dbeafe;
+    }
+
+    h1 {
+      font-size: 15pt;
+      margin: 0 0 10px 0;
+      color: #0f172a;
+      border-bottom: 2px solid #1e3a8a;
+      padding-bottom: 6px;
+    }
+
+    h2 {
+      font-size: 13pt;
+      margin: 20px 0 8px 0;
+      color: #1e3a8a;
+      page-break-after: avoid;
+    }
+
+    h3 {
+      font-size: 11.5pt;
+      margin: 14px 0 6px 0;
+      color: #0f172a;
+      page-break-after: avoid;
+    }
+
+    h4 {
+      font-size: 11pt;
+      margin: 12px 0 4px 0;
+      color: #111827;
+      page-break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 10px 0;
+      text-align: justify;
+    }
+
+    ul, ol {
+      margin: 4px 0 12px 0;
+      padding-left: 22px;
+    }
+
+    li {
+      margin-bottom: 5px;
+      text-align: justify;
+    }
+
+    code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 9.8pt;
+      background: #f1f5f9;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    figure {
+      margin: 10px 0 18px 0;
+      text-align: center;
+      page-break-inside: avoid;
+    }
+
+    figure img {
+      max-width: 100%;
+      max-height: 125mm;
+      width: auto;
+      height: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    figcaption {
+      margin-top: 6px;
+      font-size: 10pt;
+      font-style: italic;
+      color: #475569;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 16px 0;
+      font-size: 10.5pt;
+      page-break-inside: avoid;
+    }
+
+    th, td {
+      border: 1px solid #94a3b8;
+      padding: 7px 9px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    th {
+      background: #1e3a8a;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    .placeholder {
+      border: 1.5px dashed #94a3b8;
+      background: #f8fafc;
+      color: #475569;
+      padding: 14px;
+      margin: 8px 0 14px 0;
+      text-align: center;
+      font-style: italic;
+      font-size: 10pt;
+      border-radius: 4px;
+      page-break-inside: avoid;
+    }
+
+    .page-break {
+      page-break-before: always;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .print-bar {
+        display: none !important;
+      }
+      .sheet {
+        width: auto;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="print-bar">
+    <span><strong>Siap Ekspor PDF (A4):</strong> Klik tombol di kanan lalu pilih <em>Save as PDF</em>.</span>
+    <button class="print-btn" onclick="window.print()">Simpan sebagai PDF (Ctrl+P)</button>
+  </div>
+
+  <div class="sheet">
+    <h1>3.1 External Interface Requirements (Progres Implementasi 60%)</h1>
+    <p>
+      Bagian ini mendokumentasikan kebutuhan antarmuka eksternal serta bukti implementasi program
+      <strong>DORE Coffee &amp; Pastry (Sistem Point of Sale &amp; Table Self-Order)</strong> pada tahap
+      progres <strong>60%</strong> sebagai bagian dari dokumen <em>Software Requirements Specification (SRS)</em>.
+    </p>
+
+    <h2>3.1.1 User Interfaces</h2>
+    <p>
+      Antarmuka pengguna (<em>User Interface</em>) pada sistem DORE Coffee &amp; Pastry terbagi menjadi dua sisi
+      utama, yaitu <strong>Antarmuka Pelanggan (Self-Order Meja)</strong> yang diakses melalui pemindaian QR Code
+      meja tanpa autentikasi, serta <strong>Antarmuka Staff (Login &amp; Dashboard Admin/Kasir POS)</strong> yang
+      dilindungi autentikasi berbasis peran (<em>Role-Based Access Control</em>).
+    </p>
+
+    <h3>A. Antarmuka Pelanggan (Self-Order Meja)</h3>
+
+    <h4>1. Halaman Utama Menu Pelanggan (<code>/</code>)</h4>
+    <p>
+      Halaman utama pelanggan menampilkan identitas gerai DORE Coffee &amp; Pastry, indikator nomor meja aktif
+      (contoh: <code>Meja 04</code>), kolom pencarian menu, banner sambutan, filter kategori horizontal
+      (<em>Semua, Coffee, Matcha, Non Coffee, Tea, Snack, Food, Additional</em>), daftar kartu menu
+      (<code>41 Menu Tersedia</code>) lengkap dengan foto, kategori, deskripsi singkat, harga, serta navigasi
+      bawah (<em>Menu, Pesanan, Bantuan</em>).
+    </p>
+    <figure>
+      <img src="./ui/06-User-Menu-Utama.png" alt="Halaman Menu Utama Pelanggan" />
+      <figcaption>Gambar 3.1 — Antarmuka Halaman Utama Menu Pelanggan (Self-Order Meja)</figcaption>
+    </figure>
+
+    <h4>2. Modal Kustomisasi Minuman / Detail Pesanan</h4>
+    <p>
+      Saat pelanggan memilih salah satu item menu, sistem menampilkan modal kustomisasi yang memungkinkan
+      pemilihan <strong>Pilihan Suhu</strong> (<em>Ice/Hot</em>), <strong>Tingkat Gula</strong>
+      (<em>Normal 100%, Less Sugar 50%, No Sugar 0%</em>), <strong>Tambahan (Add-ons)</strong> seperti
+      <em>Extra Espresso Shot</em> dan <em>Extra Gula Aren Syrup</em>, kolom <strong>Catatan Pesanan</strong>,
+      pengatur jumlah item, serta kalkulasi subtotal secara otomatis sebelum ditambahkan ke keranjang.
+    </p>
+    <figure>
+      <img src="./ui/07-User-Kustomisasi-Minuman.png" alt="Modal Kustomisasi Minuman" />
+      <figcaption>Gambar 3.2 — Antarmuka Modal Kustomisasi Minuman &amp; Detail Pesanan</figcaption>
+    </figure>
+
+    <h4>3. Tab Status &amp; Riwayat Pesanan (<code>Pesanan</code>)</h4>
+    <p>
+      Tab ini menampilkan status dan riwayat pesanan yang dilakukan dari meja aktif secara <em>real-time</em>.
+      Apabila belum terdapat pesanan pada sesi meja tersebut, sistem menampilkan tampilan <em>empty state</em>
+      yang mengarahkan pelanggan untuk mulai memilih menu.
+    </p>
+    <figure>
+      <img src="./ui/08-User-Pesanan.png" alt="Tab Status dan Riwayat Pesanan" />
+      <figcaption>Gambar 3.3 — Antarmuka Tab Status &amp; Riwayat Pesanan Meja</figcaption>
+    </figure>
+
+    <h4>4. Tab Pusat Bantuan &amp; Layanan Meja (<code>Bantuan</code>)</h4>
+    <p>
+      Tab bantuan menyediakan layanan cepat bagi pelanggan di meja, meliputi tombol <strong>Panggil Pelayan</strong>,
+      informasi <strong>WiFi Pengunjung DORE</strong> beserta tombol salin kata sandi, informasi jam operasional
+      dan sertifikasi halal, serta formulir <strong>Kritik, Saran &amp; Ulasan</strong> dengan rating bintang.
+    </p>
+    <figure>
+      <img src="./ui/09-User-Bantuan.png" alt="Tab Pusat Bantuan dan Layanan Meja" />
+      <figcaption>Gambar 3.4 — Antarmuka Pusat Bantuan &amp; Layanan Meja</figcaption>
+    </figure>
+
+    <div class="page-break"></div>
+    <h3>B. Antarmuka Staff (Login &amp; Dashboard Kasir/Admin POS)</h3>
+
+    <h4>5. Halaman Login Kasir &amp; Admin (<code>/login.html</code>)</h4>
+    <p>
+      Halaman autentikasi staff menampilkan formulir login berbasis <strong>Email Admin / Kasir</strong> dan
+      <strong>Password</strong>. Sistem memverifikasi kredensial melalui Supabase Auth dan memeriksa peran staff
+      (<code>owner</code>, <code>admin</code>, atau <code>kasir</code>) sebelum mengarahkan pengguna ke dashboard.
+    </p>
+    <figure>
+      <img src="./ui/01-Login-Kasir.png" alt="Halaman Login Kasir" />
+      <figcaption>Gambar 3.5 — Antarmuka Halaman Login Kasir &amp; Admin</figcaption>
+    </figure>
+
+    <h4>6. Dashboard POS &amp; Live Kitchen (<code>/admin.html</code>)</h4>
+    <p>
+      Halaman utama dashboard kasir menggabungkan empat modul operasional secara langsung:
+      <strong>Pesanan Meja Masuk (Live Kitchen)</strong> dengan filter status dan <em>Audio Alert</em>,
+      <strong>Riwayat Penjualan Perhari</strong> dengan fitur ekspor <em>CSV</em>,
+      <strong>Kasir Langsung (Walk-In)</strong> untuk transaksi <em>Take Away</em> atau <em>Dine In</em>, serta
+      <strong>Keranjang Kasir</strong> dengan perhitungan otomatis <strong>Pajak PB1 (10%)</strong> dan cetak struk.
+    </p>
+    <figure>
+      <img src="./ui/02-Admin-POS-Live-Kitchen.png" alt="Dashboard POS dan Live Kitchen" />
+      <figcaption>Gambar 3.6 — Antarmuka Dashboard POS &amp; Live Kitchen</figcaption>
+    </figure>
+
+    <h4>7. Manajemen Meja &amp; QR Code</h4>
+    <p>
+      Halaman ini menghasilkan kartu QR Code secara otomatis untuk 12 meja (<code>Meja 01</code> hingga
+      <code>Meja 12</code>) yang mengarah ke URL self-order masing-masing meja (<code>/?table=01</code> s.d.
+      <code>12</code>). Staff dapat melihat riwayat pesanan per meja, mengunduh QR satuan, atau mencetak seluruh
+      kartu meja sekaligus.
+    </p>
+    <figure>
+      <img src="./ui/03-Admin-Manajemen-Meja-QR.png" alt="Manajemen Meja dan QR Code" />
+      <figcaption>Gambar 3.7 — Antarmuka Manajemen Meja &amp; Generator QR Code</figcaption>
+    </figure>
+
+    <h4>8. Manajemen Menu &amp; Stok</h4>
+    <p>
+      Halaman pengelolaan produk menampilkan ringkasan total produk (<code>41 Produk</code>), indikator stok
+      menipis dan habis, fitur pencarian serta filter kategori/status stok, dan tabel seluruh menu lengkap dengan
+      foto, kategori, badge, harga, kontrol stok cepat (<code>-</code>/<code>+</code>), modal atur stok, serta
+      tombol tambah dan edit menu.
+    </p>
+    <figure>
+      <img src="./ui/04-Admin-Manajemen-Menu.png" alt="Manajemen Menu dan Stok" />
+      <figcaption>Gambar 3.8 — Antarmuka Manajemen Menu &amp; Stok</figcaption>
+    </figure>
+
+    <h4>9. Laporan &amp; Analisis Penjualan</h4>
+    <p>
+      Halaman analitik (khusus peran <em>Owner</em> dan <em>Admin</em>) menyediakan filter periode
+      (<em>Hari Ini, 7 Hari Terakhir, 30 Hari Terakhir, Custom</em>), 4 kartu KPI utama (<em>Total Pendapatan,
+      Total Transaksi, Total Transaksi QRIS, Total Transaksi Cash</em>), 4 grafik berbasis <strong>Chart.js</strong>
+      (<em>Tren Pendapatan Harian, Penjualan per Kategori, Tren Jumlah Transaksi, Analisis Jam Ramai</em>), serta
+      peringkat <strong>Menu Paling Laris (Top 5)</strong>.
+    </p>
+    <figure>
+      <img src="./ui/05-Admin-Laporan-Penjualan.png" alt="Laporan dan Analisis Penjualan" />
+      <figcaption>Gambar 3.9 — Antarmuka Laporan &amp; Analisis Penjualan</figcaption>
+    </figure>
+
+    <div class="page-break"></div>
+
+    <h2>3.1.2 Hardware Interfaces</h2>
+    <p>
+      Sistem DORE Coffee &amp; Pastry merupakan aplikasi berbasis web responsif yang berjalan melalui web browser
+      sehingga tidak memerlukan perangkat keras khusus. Perangkat keras yang berinteraksi dengan sistem meliputi:
+    </p>
+    <ol>
+      <li><strong>Perangkat Kasir / Admin (Laptop, PC, atau Tablet):</strong> dilengkapi perangkat input (keyboard, mouse, atau layar sentuh) dan monitor untuk mengoperasikan dashboard POS, memantau antrean dapur, mengelola menu/stok, serta mengakses laporan penjualan.</li>
+      <li><strong>Perangkat Pelanggan (Smartphone / Perangkat Mobile):</strong> dilengkapi kamera untuk memindai QR Code meja serta layar sentuh untuk memilih menu dan melakukan pembayaran mandiri.</li>
+      <li><strong>Printer Thermal 58mm (Opsional):</strong> digunakan pada sisi kasir untuk mencetak struk pembayaran fisik secara langsung melalui dukungan <code>@media print</code> berukuran <code>58mm auto</code>.</li>
+    </ol>
+
+    <h2>3.1.3 Software Interfaces</h2>
+    <p>
+      Pada tahap progres implementasi 60%, sistem DORE Coffee &amp; Pastry dibangun menggunakan kombinasi
+      perangkat lunak dan layanan berikut:
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 22%;">Komponen</th>
+          <th style="width: 30%;">Teknologi / File</th>
+          <th>Peran dalam Sistem</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Backend Server</strong></td>
+          <td>Node.js &amp; Express.js (<code>server.js</code>)</td>
+          <td>Menangani REST API, autentikasi JWT, validasi stok &amp; pesanan, analitik laporan, serta <em>Server-Sent Events</em> (SSE).</td>
+        </tr>
+        <tr>
+          <td><strong>Frontend Web</strong></td>
+          <td>HTML5, Tailwind CSS, Vanilla JS, Chart.js (<code>public/index.html</code>, <code>public/admin.html</code>, <code>public/login.html</code>)</td>
+          <td>Menyajikan antarmuka Self-Order pelanggan, halaman login kasir, dan dashboard POS/Admin interaktif.</td>
+        </tr>
+        <tr>
+          <td><strong>Database &amp; Backend Service</strong></td>
+          <td>Supabase (PostgreSQL, Auth, Storage, Realtime)</td>
+          <td>Menyimpan tabel <code>products</code>, <code>categories</code>, <code>addons</code>, <code>store_settings</code>, <code>cafe_tables</code>, <code>orders</code>, <code>waiter_calls</code>, <code>feedback</code>, autentikasi RBAC, serta penyimpanan foto menu (<code>menu-images</code>).</td>
+        </tr>
+        <tr>
+          <td><strong>Pengembangan &amp; Hosting</strong></td>
+          <td>Visual Studio Code &amp; Vercel</td>
+          <td>Editor kode sumber dan platform <em>deployment</em> aplikasi web (<code>https://dore-coffee-pos.vercel.app</code>).</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Dokumentasi Implementasi Kode Program (60%)</h3>
+
+    <h4>A. Implementasi Kode Backend (<code>server.js</code>)</h4>
+    <p>
+      File <code>server.js</code> menangani seluruh REST API backend yang terhubung ke Supabase, meliputi
+      endpoint Menu &amp; Produk (<code>/api/menu</code>, <code>/api/admin/menu</code>, <code>PUT /api/products/:id</code>),
+      endpoint Orders &amp; Pembayaran termasuk pengurangan stok atomik (<code>deduct_order_stock</code>),
+      endpoint Analitik Laporan (<code>/api/reports/daily</code> &amp; <code>/api/reports/analytics</code>),
+      serta endpoint Autentikasi Staff (<code>/api/auth/login</code>, <code>/logout</code>, <code>/me</code>).
+    </p>
+    <figure>
+      <img src="./code/server.js/Screenshot%202026-12-08%20213142.png" alt="Kode server.js Bagian 1" />
+      <figcaption>Gambar 3.10 — Implementasi Kode Backend <code>server.js</code> (Bagian 1)</figcaption>
+    </figure>
+    <figure>
+      <img src="./code/server.js/Screenshot%202026-12-08%20213310.png" alt="Kode server.js Bagian 2" />
+      <figcaption>Gambar 3.11 — Implementasi Kode Backend <code>server.js</code> (Bagian 2)</figcaption>
+    </figure>
+    <figure>
+      <img src="./code/server.js/Screenshot%202026-12-08%20213339.png" alt="Kode server.js Bagian 3" />
+      <figcaption>Gambar 3.12 — Implementasi Kode Backend <code>server.js</code> (Bagian 3)</figcaption>
+    </figure>
+
+    <div class="page-break"></div>
+    <h4>B. Implementasi Kode Dashboard Admin &amp; Kasir (<code>public/admin.html</code>)</h4>
+    <p>
+      File <code>public/admin.html</code> mengimplementasikan logika antarmuka operasional kasir dan admin,
+      meliputi POS &amp; Live Kitchen, generator kartu QR meja (<code>renderTableCards</code>),
+      manajemen menu &amp; kontrol stok cepat (<code>renderAdminMenu</code>, <code>adjustStockInline</code>,
+      <code>saveQuickStock</code>), serta visualisasi grafik laporan penjualan berbasis <code>Chart.js</code>.
+    </p>
+    <figure>
+      <img src="./code/public_admin.html/Screenshot%202026-12-08%20214508.png" alt="Kode public/admin.html Bagian 1" />
+      <figcaption>Gambar 3.13 — Implementasi Kode Dashboard Admin <code>public/admin.html</code> (Bagian 1)</figcaption>
+    </figure>
+    <figure>
+      <img src="./code/public_admin.html/Screenshot%202026-12-08%20214528.png" alt="Kode public/admin.html Bagian 2" />
+      <figcaption>Gambar 3.14 — Implementasi Kode Dashboard Admin <code>public/admin.html</code> (Bagian 2)</figcaption>
+    </figure>
+    <figure>
+      <img src="./code/public_admin.html/Screenshot%202026-12-08%20214733.png" alt="Kode public/admin.html Bagian 3" />
+      <figcaption>Gambar 3.15 — Implementasi Kode Dashboard Admin <code>public/admin.html</code> (Bagian 3)</figcaption>
+    </figure>
+    <figure>
+      <img src="./code/public_admin.html/Screenshot%202026-12-08%20214751.png" alt="Kode public/admin.html Bagian 4" />
+      <figcaption>Gambar 3.16 — Implementasi Kode Dashboard Admin <code>public/admin.html</code> (Bagian 4)</figcaption>
+    </figure>
+
+    <div class="page-break"></div>
+    <h4>C. Implementasi Kode Halaman Pelanggan (<code>public/index.html</code>)</h4>
+    <p>
+      File <code>public/index.html</code> mengimplementasikan alur Self-Order Meja pelanggan, meliputi
+      pemuatan dan penyaringan katalog menu (<code>loadMenu</code>, <code>renderCategories</code>,
+      <code>renderProducts</code>), modal kustomisasi minuman (<code>openCustomizeModal</code>,
+      <code>selectTemp</code>, <code>selectSugar</code>, <code>calcModalTotal</code>), serta pengelolaan
+      keranjang dan proses checkout QRIS/Cash.
+    </p>
+    <figure>
+      <img src="./code/index.html/Screenshot%202026-12-08%20215230.png" alt="Kode public/index.html Bagian 1" />
+      <figcaption>Gambar 3.17 — Implementasi Kode Halaman Pelanggan <code>public/index.html</code> (Bagian 1)</figcaption>
+    </figure>
+    <figure>
+      <img src="./code/index.html/Screenshot%202026-12-08%20215242.png" alt="Kode public/index.html Bagian 2" />
+      <figcaption>Gambar 3.18 — Implementasi Kode Halaman Pelanggan <code>public/index.html</code> (Bagian 2)</figcaption>
+    </figure>
+    <figure>
+      <img src="./code/index.html/Screenshot%202026-12-08%20215255.png" alt="Kode public/index.html Bagian 3" />
+      <figcaption>Gambar 3.19 — Implementasi Kode Halaman Pelanggan <code>public/index.html</code> (Bagian 3)</figcaption>
+    </figure>
+    <figure>
+      <img src="./code/index.html/Screenshot%202026-12-08%20215313.png" alt="Kode public/index.html Bagian 4" />
+      <figcaption>Gambar 3.20 — Implementasi Kode Halaman Pelanggan <code>public/index.html</code> (Bagian 4)</figcaption>
+    </figure>
+
+    <h4>D. Implementasi Kode Halaman Login Kasir (<code>public/login.html</code>)</h4>
+    <p>
+      File <code>public/login.html</code> menangani antarmuka formulir login staff serta fungsi
+      <code>handleLogin()</code> yang mengirimkan kredensial ke endpoint <code>/api/auth/login</code> dan
+      memverifikasi token sesi melalui <code>/api/auth/me</code>.
+    </p>
+    <figure>
+      <img src="./code/login.html/Screenshot%202026-12-08%20215932.png" alt="Kode public/login.html" />
+      <figcaption>Gambar 3.21 — Implementasi Kode Halaman Login <code>public/login.html</code></figcaption>
+    </figure>
+
+    <h2>3.1.4 Communications Interfaces</h2>
+    <p>
+      Komunikasi data pada sistem DORE Coffee &amp; Pastry berjalan melalui arsitektur <em>client-server</em>
+      berbasis web dengan tiga mekanisme utama:
+    </p>
+    <ol>
+      <li><strong>Protokol HTTP/HTTPS &amp; REST API (JSON):</strong> Browser pada perangkat pelanggan dan kasir berkomunikasi dengan server Express.js (lokal <code>http://localhost:3000</code> maupun produksi HTTPS <code>https://dore-coffee-pos.vercel.app</code>) menggunakan metode HTTP standar (<code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>) berformat JSON.</li>
+      <li><strong>Autentikasi &amp; Keamanan Akses (Bearer JWT &amp; RLS):</strong> Setiap permintaan endpoint admin/kasir menyertakan header <code>Authorization: Bearer &lt;token&gt;</code> yang diverifikasi ke Supabase Auth sehingga kebijakan <em>Row Level Security</em> (RLS) selalu ditegakkan pada setiap query database.</li>
+      <li><strong>Sinkronisasi Real-Time (SSE &amp; WebSocket):</strong> Pembaruan pesanan masuk (<code>new_order</code>), perubahan status (<code>order_updated</code>), pembayaran (<code>order_paid</code>), pembaruan stok (<code>menu_updated</code>), dan panggilan pelayan (<code>waiter_called</code>) disiarkan secara langsung melalui <em>Server-Sent Events</em> (<code>/api/events</code>) dan koneksi WebSocket Supabase.</li>
+    </ol>
+
+    <h2>Ringkasan Pencapaian Progres 60%</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 7%; text-align: center;">No.</th>
+          <th style="width: 38%;">Modul / Fitur</th>
+          <th style="width: 20%;">Status</th>
+          <th>Keterangan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="text-align: center;">1</td>
+          <td>Self-Order Menu Pelanggan</td>
+          <td><strong>Selesai</strong></td>
+          <td>Pencarian, filter kategori, 41 menu, integrasi <code>/api/menu</code> &amp; stok</td>
+        </tr>
+        <tr>
+          <td style="text-align: center;">2</td>
+          <td>Kustomisasi Minuman &amp; Checkout</td>
+          <td><strong>Selesai</strong></td>
+          <td>Suhu, gula, add-ons, catatan, PB1 10%, pembayaran QRIS/Cash</td>
+        </tr>
+        <tr>
+          <td style="text-align: center;">3</td>
+          <td>Tab Pesanan &amp; Pusat Bantuan Meja</td>
+          <td><strong>Selesai</strong></td>
+          <td>Status pesanan meja, panggil pelayan, info WiFi, &amp; ulasan</td>
+        </tr>
+        <tr>
+          <td style="text-align: center;">4</td>
+          <td>Autentikasi Staff (Login Kasir/Admin)</td>
+          <td><strong>Selesai</strong></td>
+          <td>Verifikasi Supabase Auth &amp; RBAC (<code>owner/admin/kasir</code>)</td>
+        </tr>
+        <tr>
+          <td style="text-align: center;">5</td>
+          <td>Dashboard POS &amp; Live Kitchen</td>
+          <td><strong>Selesai</strong></td>
+          <td>Antrean live, kasir walk-in, bayar Tunai/QRIS, struk 58mm &amp; CSV</td>
+        </tr>
+        <tr>
+          <td style="text-align: center;">6</td>
+          <td>Manajemen Meja &amp; QR Code</td>
+          <td><strong>Selesai</strong></td>
+          <td>Generate, unduh, print QR 12 meja &amp; riwayat transaksi meja</td>
+        </tr>
+        <tr>
+          <td style="text-align: center;">7</td>
+          <td>Manajemen Menu &amp; Stok</td>
+          <td><strong>Selesai</strong></td>
+          <td>Tabel 41 produk, kontrol stok cepat, tambah &amp; edit menu</td>
+        </tr>
+        <tr>
+          <td style="text-align: center;">8</td>
+          <td>Laporan &amp; Analisis Penjualan</td>
+          <td><strong>Selesai</strong></td>
+          <td>KPI &amp; 4 grafik Chart.js berdasarkan filter periode WIB</td>
+        </tr>
+        <tr>
+          <td style="text-align: center;">9</td>
+          <td>Modul Lanjutan (Kelola Akun, Riwayat Aktivitas, Pengujian Akhir)</td>
+          <td>Tahap Berikutnya (40%)</td>
+          <td>Disiapkan untuk penyempurnaan menuju progres 100%</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</body>
+</html>

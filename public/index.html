@@ -298,20 +298,34 @@
         </div>
 
         <!-- SECTION 3: TENTANG DORE COFFEE & PASTRY -->
-        <div class="bg-white rounded-2xl border border-border-subtle p-4 shadow-sm space-y-2">
-          <h4 class="font-headline font-bold text-xs text-on-surface">Tentang DORE Coffee & Pastry</h4>
+        <div class="bg-white rounded-2xl border border-border-subtle p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="font-headline font-bold text-xs text-on-surface">Tentang DORE Coffee & Pastry</h4>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[10px] shrink-0">
+              <span class="material-symbols-outlined text-[13px]">verified</span>
+              <span>100% Halal</span>
+            </span>
+          </div>
+
           <p class="text-[11px] text-text-muted leading-relaxed">
             Kami memanggang biji kopi artisan pilihan dan membuat pastry segar setiap pagi. Jika ada masukan rasa atau preferensi seduhan, beri tahu barista kami.
           </p>
-          <div class="flex items-center justify-between pt-2 border-t border-slate-100 text-[10px] font-semibold text-text-muted">
-            <span class="flex items-center gap-1">
+
+          <div class="bg-bg-canvas border border-border-subtle rounded-xl px-3 py-2.5 space-y-1.5">
+            <div class="flex items-center gap-1.5 text-[10px] font-bold text-text-muted uppercase tracking-wider">
               <span class="material-symbols-outlined text-[14px] text-slate-400">schedule</span>
-              Buka Setiap Hari: 08:00 - 22:00
-            </span>
-            <span class="text-emerald-700 font-bold flex items-center gap-1">
-              <span class="material-symbols-outlined text-[14px]">verified</span>
-              100% Halal Certified
-            </span>
+              <span>Jam Operasional</span>
+            </div>
+            <div class="space-y-1 text-[11px]">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-text-muted">Senin – Jumat</span>
+                <span class="font-semibold text-on-surface tabular-nums">06:30 – 22:00</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-text-muted">Weekend & Tanggal Merah</span>
+                <span class="font-semibold text-on-surface tabular-nums">06:30 – 03:00</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -381,15 +395,17 @@
       <div class="p-4 overflow-y-auto space-y-4 flex-1">
         
         <!-- 1. Product Summary Card -->
-        <div class="bg-white rounded-2xl p-3 border border-border-subtle flex gap-3 shadow-xs">
+        <div class="bg-white rounded-2xl p-3.5 border border-border-subtle flex items-center gap-3.5 shadow-xs">
           <img id="modal-item-img" src="" alt="Item" class="w-20 h-20 rounded-xl object-cover shrink-0 bg-slate-100"/>
           <div class="flex-1 min-w-0">
-            <span id="modal-item-tag" class="inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[10px] uppercase tracking-wider mb-1">
-              COFFEE • FAVORIT
-            </span>
-            <h4 id="modal-item-name" class="font-headline font-bold text-sm text-on-surface truncate">Kopi Susu Aren</h4>
-            <p id="modal-item-desc" class="text-[11px] text-text-muted line-clamp-1 mt-0.5">Gula aren organik asli dengan susu segar lembut.</p>
-            <span id="modal-item-price" class="font-headline font-bold text-primary text-sm mt-1 block">Rp 23.000</span>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span id="modal-item-tag" class="inline-block px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[10px] uppercase tracking-wider truncate">
+                COFFEE • FAVORIT
+              </span>
+              <span id="modal-item-price" class="font-headline font-bold text-primary text-sm shrink-0 whitespace-nowrap">Rp 23.000</span>
+            </div>
+            <h4 id="modal-item-name" class="font-headline font-bold text-sm text-on-surface leading-snug">Kopi Susu Aren</h4>
+            <p id="modal-item-desc" class="text-[11px] text-text-muted leading-snug mt-0.5">Gula aren organik asli dengan susu segar lembut.</p>
           </div>
         </div>
 
@@ -690,11 +706,11 @@
   </div>
 
   <!-- QRIS Payment & Verification Modal -->
-  <div id="qris-modal" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl relative overflow-hidden transition-all">
+  <div id="qris-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-surface-card rounded-2xl border border-border-subtle p-6 shadow-xl relative overflow-hidden transition-all">
       
       <!-- Close button -->
-      <button onclick="closeQrisModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors">
+      <button type="button" onclick="closeQrisModal()" aria-label="Tutup" class="absolute top-4 right-4 w-8 h-8 rounded-lg text-text-muted hover:text-on-surface hover:bg-slate-100 flex items-center justify-center transition-colors">
         <span class="material-symbols-outlined text-[18px]">close</span>
       </button>
 
@@ -741,29 +757,26 @@
         </button>
       </div>
 
-      <!-- Success Celebration View (Shown after payment verified) -->
-      <div id="qris-success-view" class="hidden text-center py-6 space-y-4">
-        <!-- Animated Checkmark with Ripple -->
-        <div class="relative w-24 h-24 mx-auto flex items-center justify-center">
+      <!-- Payment Success View (Shown after payment verified) -->
+      <div id="qris-success-view" class="hidden text-center pt-5 pb-1 space-y-5">
+        <!-- Animated Checkmark with Ripple (animations preserved) -->
+        <div class="relative w-14 h-14 mx-auto flex items-center justify-center">
           <div class="absolute inset-0 rounded-full bg-emerald-100 animate-pulse-ring"></div>
-          <div class="w-20 h-20 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg shadow-emerald-200 animate-pop-in z-10">
-            <span class="material-symbols-outlined text-[44px]">check</span>
+          <div class="w-12 h-12 rounded-full bg-status-ready text-white flex items-center justify-center animate-pop-in z-10">
+            <span class="material-symbols-outlined text-[24px]">check</span>
           </div>
         </div>
 
-        <div class="space-y-1">
-          <span class="inline-block px-3 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-headline font-bold text-[11px] uppercase tracking-wider">
-            LUNAS • VERIFIKASI INSTAN
-          </span>
-          <h3 class="font-headline font-extrabold text-xl text-slate-900">Pembayaran Diterima! 🎉</h3>
-          <p class="text-xs text-slate-500 max-w-[240px] mx-auto">
-            Terima kasih! Pembayaran QRIS <span id="qris-success-amount" class="font-bold text-slate-800">Rp 0</span> berhasil diverifikasi oleh sistem.
+        <div class="space-y-1.5">
+          <h3 class="font-headline font-semibold text-lg tracking-tight text-on-surface">Pembayaran berhasil</h3>
+          <p class="text-sm text-text-muted leading-relaxed max-w-[272px] mx-auto">
+            Pembayaran QRIS sebesar <span id="qris-success-amount" class="font-medium text-on-surface whitespace-nowrap">Rp 0</span> telah berhasil diverifikasi.
           </p>
         </div>
 
-        <div class="p-3 bg-emerald-50/70 border border-emerald-100 rounded-2xl text-xs text-emerald-800 flex items-center justify-center gap-2">
-          <span class="material-symbols-outlined text-[18px] text-emerald-600 animate-spin">sync</span>
-          <span>Mengalihkan ke status pesanan meja...</span>
+        <div class="px-3.5 py-2.5 bg-bg-canvas border border-border-subtle rounded-xl text-xs text-text-muted flex items-center justify-center gap-2">
+          <span class="material-symbols-outlined text-[16px] text-text-muted animate-spin">sync</span>
+          <span>Mengalihkan ke status pesanan...</span>
         </div>
       </div>
 
@@ -939,8 +952,8 @@
           <div class="p-3 flex flex-col flex-1 justify-between">
             <div>
               <span class="text-[10px] font-bold text-text-muted uppercase tracking-wider block">${getCustomerCategoryName(p.category)}</span>
-              <h3 class="font-headline font-bold text-sm text-on-surface mt-0.5 truncate">${p.name}</h3>
-              <p class="text-[11px] text-text-muted line-clamp-2 mt-0.5 leading-snug">${p.description || ''}</p>
+              <h3 class="font-headline font-bold text-sm text-on-surface mt-0.5 leading-snug">${p.name}</h3>
+              <p class="text-[11px] text-text-muted mt-0.5 leading-snug">${p.description || ''}</p>
             </div>
             <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100">
               <span class="font-headline font-bold ${orderable ? 'text-primary' : 'text-slate-400'} text-sm">${formatRupiah(p.price)}</span>

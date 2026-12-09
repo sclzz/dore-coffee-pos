@@ -1966,7 +1966,7 @@ app.post('/api/feedback', async (req, res) => {
   }
 });
 
-app.get('/api/feedback', requireAdmin, async (req, res) => {
+app.get('/api/feedback', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
   try {
     const { data, error } = await req.db
       .from('feedback')
@@ -1981,10 +1981,39 @@ app.get('/api/feedback', requireAdmin, async (req, res) => {
         rating: f.rating,
         message: f.message,
         createdAt: f.created_at,
+        timeWib: formatWibDateTime(f.created_at),
       }))
     );
   } catch (err) {
     res.status(500).json({ error: 'Gagal memuat ulasan' });
+  }
+});
+
+app.get('/api/feedback/:id', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const feedbackId = Number(req.params.id);
+    if (!Number.isInteger(feedbackId) || feedbackId <= 0) {
+      return res.status(400).json({ error: 'ID ulasan tidak valid' });
+    }
+    const { data, error } = await req.db
+      .from('feedback')
+      .select('*')
+      .eq('id', feedbackId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return res.status(404).json({ error: 'Ulasan tidak ditemukan' });
+    res.json({
+      id: data.id,
+      table: data.table_number,
+      customerName: data.customer_name,
+      rating: data.rating,
+      message: data.message,
+      createdAt: data.created_at,
+      timeWib: formatWibDateTime(data.created_at),
+    });
+  } catch (err) {
+    console.error('GET /api/feedback/:id error:', err);
+    res.status(500).json({ error: 'Gagal memuat detail ulasan' });
   }
 });
 
@@ -2922,6 +2951,281 @@ app.get('/api/activity-logs', requireAdmin, requireOwnerOrAdmin, async (req, res
   } catch (err) {
     console.error('GET /api/activity-logs error:', err);
     res.status(500).json({ error: 'Gagal memuat riwayat aktivitas karyawan' });
+  }
+});
+
+// =========================================================================
+// Centralized Notification Center API (DORE POS — Role-Scoped & Per-User State)
+// =========================================================================
+const NOTIFICATION_CATEGORIES_OWNER_ADMIN = [
+  'orders',
+  'payments',
+  'inventory',
+  'system',
+  'accounts',
+  'employee_activities',
+  'security',
+  'feedback',
+];
+const NOTIFICATION_CATEGORIES_KASIR = ['orders', 'payments', 'inventory', 'system'];
+const NOTIFICATION_SEVERITIES = new Set(['info', 'success', 'warning', 'error']);
+
+function getAllowedNotificationCategories(role) {
+  return OWNER_ADMIN_ROLES.has(role)
+    ? NOTIFICATION_CATEGORIES_OWNER_ADMIN
+    : NOTIFICATION_CATEGORIES_KASIR;
+}
+
+function mapNotificationRow(row, stateRow) {
+  const roles = Array.isArray(row.target_roles) ? row.target_roles : ['owner', 'admin', 'kasir'];
+  return {
+    id: row.id,
+    category: row.category,
+    severity: row.severity || 'info',
+    title: row.title || 'Notifikasi DORE POS',
+    message: row.message || '',
+    entityType: row.entity_type || null,
+    entityId: row.entity_id || null,
+    targetRoles: roles,
+    isOwnerOnly: roles.length === 1 && roles[0] === 'owner',
+    metadata: row.metadata || {},
+    isRead: Boolean(stateRow?.is_read),
+    readAt: stateRow?.read_at || null,
+    isCleared: Boolean(stateRow?.is_deleted),
+    createdAt: row.created_at,
+    timeWib: formatWibDateTime(row.created_at),
+  };
+}
+
+// Public-safe Realtime client config for authenticated staff (NEVER exposes service role key)
+app.get('/api/realtime-config', requireAdmin, (req, res) => {
+  res.json({
+    supabaseUrl: SUPABASE_URL,
+    supabasePublicKey: SUPABASE_PUBLIC_KEY,
+  });
+});
+
+// Helper: fetch role-visible notifications + current user's personal read/clear state (RLS enforced)
+async function fetchUserNotificationsWithState(authClient, userId, { maxRows = 500, includeCleared = false } = {}) {
+  const [notifRes, stateRes] = await Promise.all([
+    authClient
+      .from('notifications')
+      .select('id, category, severity, title, message, entity_type, entity_id, target_roles, metadata, created_at')
+      .order('created_at', { ascending: false })
+      .limit(maxRows),
+    authClient
+      .from('notification_user_states')
+      .select('notification_id, is_read, read_at, is_deleted')
+      .eq('user_id', userId),
+  ]);
+
+  if (notifRes.error) throw notifRes.error;
+  if (stateRes.error) throw stateRes.error;
+
+  const stateByNotifId = new Map();
+  (stateRes.data || []).forEach((s) => {
+    stateByNotifId.set(s.notification_id, s);
+  });
+
+  const visible = [];
+  (notifRes.data || []).forEach((row) => {
+    const st = stateByNotifId.get(row.id);
+    if (!includeCleared && st && st.is_deleted) return;
+    visible.push(mapNotificationRow(row, st));
+  });
+
+  return visible;
+}
+
+app.get('/api/notifications/unread-count', requireAdmin, async (req, res) => {
+  try {
+    const visible = await fetchUserNotificationsWithState(req.authClient, req.adminUser.id, { maxRows: 500, includeCleared: false });
+    const unreadCount = visible.filter((n) => !n.isRead).length;
+    res.json({ unreadCount });
+  } catch (err) {
+    console.error('GET /api/notifications/unread-count error:', err);
+    res.status(500).json({ error: 'Gagal memuat jumlah notifikasi belum dibaca' });
+  }
+});
+
+app.get('/api/notifications', requireAdmin, async (req, res) => {
+  try {
+    const allowedCategories = getAllowedNotificationCategories(req.adminRole);
+    const category = String(req.query.category || 'all').trim().toLowerCase();
+    const status = String(req.query.status || 'all').trim().toLowerCase();
+    const severity = String(req.query.severity || 'all').trim().toLowerCase();
+    const search = String(req.query.search || '').trim().toLowerCase();
+    const includeCleared = req.adminRole === 'owner' && String(req.query.includeCleared || '').toLowerCase() === 'true';
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+
+    // Strict backend role enforcement: reject direct API access to unauthorized categories
+    if (category !== 'all' && !allowedCategories.includes(category)) {
+      return res.status(403).json({
+        error: `Akses ditolak: kategori notifikasi "${category}" tidak diizinkan untuk role ${formatRoleLabel(req.adminRole)}.`,
+      });
+    }
+
+    const visible = await fetchUserNotificationsWithState(req.authClient, req.adminUser.id, {
+      maxRows: 500,
+      includeCleared,
+    });
+    const todayKey = toWibDateKey(new Date());
+
+    const activeNonCleared = visible.filter((n) => !n.isCleared);
+    const unreadCount = activeNonCleared.filter((n) => !n.isRead).length;
+    const alertsCount = visible.filter((n) => n.severity === 'warning' || n.severity === 'error').length;
+    const todayCount = visible.filter((n) => toWibDateKey(n.createdAt) === todayKey).length;
+
+    let filtered = visible;
+    if (category !== 'all') {
+      filtered = filtered.filter((n) => n.category === category);
+    }
+    if (status === 'unread') {
+      filtered = filtered.filter((n) => !n.isRead && !n.isCleared);
+    } else if (status === 'read') {
+      filtered = filtered.filter((n) => n.isRead);
+    }
+    if (severity !== 'all' && NOTIFICATION_SEVERITIES.has(severity)) {
+      filtered = filtered.filter((n) => n.severity === severity);
+    }
+    if (search) {
+      filtered = filtered.filter((n) => {
+        const hay = `${n.title} ${n.message} ${n.entityId || ''} ${n.category} ${n.metadata?.customerName || ''}`.toLowerCase();
+        return hay.includes(search);
+      });
+    }
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const startIdx = (safePage - 1) * limit;
+    const items = filtered.slice(startIdx, startIdx + limit);
+
+    res.json({
+      items,
+      total,
+      unreadCount,
+      summary: {
+        total: visible.length,
+        unread: unreadCount,
+        alerts: alertsCount,
+        today: todayCount,
+      },
+      page: safePage,
+      limit,
+      totalPages,
+      allowedCategories,
+      canViewGlobalArchive: req.adminRole === 'owner',
+    });
+  } catch (err) {
+    console.error('GET /api/notifications error:', err);
+    res.status(500).json({ error: 'Gagal memuat notifikasi DORE POS' });
+  }
+});
+
+app.patch('/api/notifications/:id/read', requireAdmin, async (req, res) => {
+  try {
+    const notifId = String(req.params.id || '').trim();
+    if (!/^[0-9a-f-]{36}$/i.test(notifId)) {
+      return res.status(400).json({ error: 'ID notifikasi tidak valid' });
+    }
+    const isRead = req.body?.isRead !== undefined ? Boolean(req.body.isRead) : true;
+    const nowIso = new Date().toISOString();
+
+    const { error } = await req.authClient
+      .from('notification_user_states')
+      .upsert(
+        {
+          notification_id: notifId,
+          user_id: req.adminUser.id,
+          is_read: isRead,
+          read_at: isRead ? nowIso : null,
+          is_deleted: false,
+          updated_at: nowIso,
+        },
+        { onConflict: 'notification_id,user_id' }
+      );
+
+    if (error) {
+      if (error.code === '42501') {
+        return res.status(403).json({ error: 'Notifikasi tidak dapat diakses oleh role Anda' });
+      }
+      if (error.code === '23503') {
+        return res.status(404).json({ error: 'Notifikasi tidak ditemukan' });
+      }
+      throw error;
+    }
+
+    res.json({ success: true, id: notifId, isRead });
+  } catch (err) {
+    console.error('PATCH /api/notifications/:id/read error:', err);
+    res.status(500).json({ error: 'Gagal memperbarui status baca notifikasi' });
+  }
+});
+
+app.post('/api/notifications/mark-all-read', requireAdmin, async (req, res) => {
+  try {
+    const category = req.body?.category ? String(req.body.category).trim().toLowerCase() : null;
+    const { data, error } = await req.authClient.rpc('notif_mark_all_read', {
+      p_category: category && category !== 'all' ? category : null,
+    });
+    if (error) throw error;
+    res.json({ success: true, updatedCount: Number(data || 0) });
+  } catch (err) {
+    console.error('POST /api/notifications/mark-all-read error:', err);
+    res.status(500).json({ error: 'Gagal menandai semua notifikasi sebagai dibaca' });
+  }
+});
+
+app.delete('/api/notifications/:id', requireAdmin, async (req, res) => {
+  try {
+    const notifId = String(req.params.id || '').trim();
+    if (!/^[0-9a-f-]{36}$/i.test(notifId)) {
+      return res.status(400).json({ error: 'ID notifikasi tidak valid' });
+    }
+    const nowIso = new Date().toISOString();
+
+    const { error } = await req.authClient
+      .from('notification_user_states')
+      .upsert(
+        {
+          notification_id: notifId,
+          user_id: req.adminUser.id,
+          is_read: true,
+          read_at: nowIso,
+          is_deleted: true,
+          deleted_at: nowIso,
+          updated_at: nowIso,
+        },
+        { onConflict: 'notification_id,user_id' }
+      );
+
+    if (error) {
+      if (error.code === '42501') {
+        return res.status(403).json({ error: 'Notifikasi tidak dapat dihapus oleh role Anda' });
+      }
+      if (error.code === '23503') {
+        return res.status(404).json({ error: 'Notifikasi tidak ditemukan' });
+      }
+      throw error;
+    }
+
+    res.json({ success: true, id: notifId });
+  } catch (err) {
+    console.error('DELETE /api/notifications/:id error:', err);
+    res.status(500).json({ error: 'Gagal menghapus notifikasi' });
+  }
+});
+
+app.post('/api/notifications/clear-read', requireAdmin, async (req, res) => {
+  try {
+    const { data, error } = await req.authClient.rpc('notif_clear_read');
+    if (error) throw error;
+    res.json({ success: true, clearedCount: Number(data || 0) });
+  } catch (err) {
+    console.error('POST /api/notifications/clear-read error:', err);
+    res.status(500).json({ error: 'Gagal membersihkan notifikasi yang sudah dibaca' });
   }
 });
 
