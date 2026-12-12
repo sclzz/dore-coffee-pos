@@ -98,6 +98,7 @@
       body:not(.printing-receipt) #notification-drawer-backdrop,
       body:not(.printing-receipt) #payment-modal,
       body:not(.printing-receipt) #table-history-modal,
+      body:not(.printing-receipt) #table-manage-modal,
       body:not(.printing-receipt) #edit-menu-modal,
       body:not(.printing-receipt) #quick-stock-modal,
       body:not(.printing-receipt) #manage-categories-modal,
@@ -113,6 +114,10 @@
       body:not(.printing-receipt) #view-tables {
         display: block !important;
         width: 100% !important;
+      }
+      body:not(.printing-receipt) .print-hide,
+      body:not(.printing-receipt) .table-card-inactive {
+        display: none !important;
       }
     }
   </style>
@@ -317,8 +322,8 @@
             <!-- Order cards injected by JS -->
           </div>
 
-          <!-- Pemisah Visual antara Antrean Aktif & Riwayat Penjualan (Khusus Owner & Admin) -->
-          <div id="pos-daily-sales-history-wrap" class="hidden space-y-4">
+          <!-- Pemisah Visual antara Antrean Aktif & Riwayat Penjualan Perhari (Owner, Admin & Kasir) -->
+          <div id="pos-daily-sales-history-wrap" class="space-y-4">
           <div class="flex items-center gap-3 pt-4 pb-1">
             <div class="h-px flex-1 border-t border-dashed border-slate-300"></div>
             <span class="text-[10px] font-headline font-bold uppercase tracking-widest text-slate-400">Riwayat Selesai</span>
@@ -386,12 +391,7 @@
               <div class="flex gap-2">
                 <select id="pos-table-select" class="text-xs bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700">
                   <option value="Take Away">Take Away (Bungkus)</option>
-                  <option value="01">Meja 01</option>
-                  <option value="02">Meja 02</option>
-                  <option value="03">Meja 03</option>
-                  <option value="04">Meja 04</option>
-                  <option value="05">Meja 05</option>
-                  <option value="06">Meja 06</option>
+                  <!-- Active tables synced dynamically from database -->
                 </select>
               </div>
             </div>
@@ -457,20 +457,45 @@
     </div>
 
     <!-- TAB 2: MANAJEMEN MEJA & QR -->
-    <div id="view-tables" class="p-6 flex-1 hidden flex-col gap-6">
-      <div class="flex items-center justify-between">
+    <div id="view-tables" class="p-6 flex-1 hidden flex-col gap-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 print-hide">
         <div>
           <h2 class="font-headline font-bold text-xl text-on-surface">Manajemen Meja & QR Code</h2>
-          <p class="text-xs text-text-muted mt-0.5">Generate dan cetak kartu QR Code untuk ditempel di meja kafe DORE.</p>
+          <p class="text-xs text-text-muted mt-0.5">Kelola daftar meja kafe, generate QR Code otomatis, dan cetak kartu meja DORE.</p>
         </div>
-        <button onclick="window.print()" class="px-4 py-2 bg-primary text-white rounded-xl font-headline font-bold text-xs shadow-sm flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-[18px]">print</span>
-          <span>Print Semua Kartu Meja</span>
-        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="openAddTableModal()" data-owner-admin-only="1" class="hidden px-4 py-2 bg-white border border-primary text-primary hover:bg-blue-50 rounded-xl font-headline font-bold text-xs shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]">add_circle</span>
+            <span>Tambah Meja</span>
+          </button>
+          <button type="button" onclick="window.print()" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white rounded-xl font-headline font-bold text-xs shadow-sm flex items-center gap-1.5 transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-[18px]">print</span>
+            <span>Print Semua Kartu Meja</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter & Ringkasan Meja -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface-card p-3 rounded-2xl border border-border-subtle shadow-sm print-hide">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" onclick="setTableStatusFilter('all')" id="table-filter-all" class="px-3 py-1.5 rounded-xl bg-primary text-white font-headline font-bold text-xs cursor-pointer transition-colors">
+            Semua (<span id="table-count-all">0</span>)
+          </button>
+          <button type="button" onclick="setTableStatusFilter('active')" id="table-filter-active" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 font-headline font-semibold text-xs cursor-pointer transition-colors">
+            Aktif (<span id="table-count-active">0</span>)
+          </button>
+          <button type="button" onclick="setTableStatusFilter('inactive')" id="table-filter-inactive" class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 font-headline font-semibold text-xs cursor-pointer transition-colors">
+            Nonaktif (<span id="table-count-inactive">0</span>)
+          </button>
+        </div>
+        <div class="relative w-full sm:w-64">
+          <span class="material-symbols-outlined absolute left-3 top-2 text-text-muted text-[17px]">search</span>
+          <input type="text" id="table-search-input" autocomplete="off" oninput="renderTableCards()" placeholder="Cari nomor atau area meja..." class="w-full text-xs pl-9 pr-3 py-1.5 bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary"/>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" id="table-cards-grid">
-        <!-- Tables 01 - 12 injected by JS -->
+        <!-- Dynamic tables from database injected by JS -->
       </div>
     </div>
 
@@ -1386,6 +1411,105 @@
     </div>
   </div>
 
+  <!-- TABLE MANAGE MODAL (Tambah 1 / Tambah Massal / Edit Meja) -->
+  <div id="table-manage-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeTableManageModal()">
+    <div class="bg-surface-card w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]" id="table-modal-icon">qr_code_2</span>
+          </div>
+          <div>
+            <h3 class="font-headline font-bold text-base text-on-surface" id="table-modal-title">Tambah Meja Baru</h3>
+            <p class="text-[11px] text-text-muted" id="table-modal-subtitle">QR Code akan otomatis dibuat setelah disimpan</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeTableManageModal()" class="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <form id="table-manage-form" onsubmit="submitTableManageForm(event)" class="p-4 space-y-4 overflow-y-auto">
+        <!-- Mode Switcher (Hidden on Edit Mode) -->
+        <div id="table-mode-switcher" class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+          <button type="button" id="table-mode-btn-single" onclick="setTableModalMode('single')" class="py-1.5 px-3 rounded-lg bg-white text-primary font-headline font-bold text-xs shadow-sm transition-all cursor-pointer">
+            Tambah 1 Meja
+          </button>
+          <button type="button" id="table-mode-btn-bulk" onclick="setTableModalMode('bulk')" class="py-1.5 px-3 rounded-lg text-slate-600 hover:text-on-surface font-headline font-semibold text-xs transition-all cursor-pointer">
+            Tambah Massal
+          </button>
+        </div>
+
+        <!-- Single / Edit Fields -->
+        <div id="table-single-fields" class="space-y-3.5">
+          <div>
+            <label for="table-input-number" class="block text-xs font-headline font-bold text-slate-700 mb-1">Nomor / Kode Meja <span class="text-rose-500">*</span></label>
+            <input type="text" id="table-input-number" oninput="updateTableModalPreview()" maxlength="16" placeholder="Misal: 13 atau VIP-1" class="w-full px-3 py-2 text-sm bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white font-semibold"/>
+            <p class="text-[11px] text-text-muted mt-1" id="table-input-number-hint">Angka 1–9 otomatis diformat 2 digit (misal 13 → Meja 13). Bisa juga pakai kode seperti VIP-1.</p>
+          </div>
+        </div>
+
+        <!-- Bulk Fields -->
+        <div id="table-bulk-fields" class="hidden space-y-3.5">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="table-bulk-start" class="block text-xs font-headline font-bold text-slate-700 mb-1">Mulai Nomor <span class="text-rose-500">*</span></label>
+              <input type="number" id="table-bulk-start" min="1" max="999" oninput="updateTableModalPreview()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white font-semibold"/>
+            </div>
+            <div>
+              <label for="table-bulk-count" class="block text-xs font-headline font-bold text-slate-700 mb-1">Jumlah Meja <span class="text-rose-500">*</span></label>
+              <input type="number" id="table-bulk-count" min="1" max="50" value="4" oninput="updateTableModalPreview()" class="w-full px-3 py-2 text-sm bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white font-semibold"/>
+            </div>
+          </div>
+          <p class="text-[11px] text-text-muted -mt-1">Maksimal 50 meja sekaligus. Nomor yang sudah ada akan otomatis dilewati.</p>
+        </div>
+
+        <!-- Shared: Label / Area -->
+        <div>
+          <label for="table-input-label" class="block text-xs font-headline font-bold text-slate-700 mb-1">Label / Area Meja <span class="font-normal text-text-muted">(opsional)</span></label>
+          <input type="text" id="table-input-label" maxlength="60" placeholder="Misal: Indoor, Outdoor, Lantai 2, VIP" class="w-full px-3 py-2 text-sm bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white"/>
+        </div>
+
+        <!-- Shared: Active Toggle -->
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-border-subtle">
+          <div>
+            <p class="text-xs font-headline font-bold text-slate-800">Status Meja Aktif</p>
+            <p class="text-[11px] text-text-muted leading-snug mt-0.5">Meja nonaktif tidak tampil di Kasir Walk-In & tidak menerima pesanan QR baru.</p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="table-input-active" checked class="sr-only peer"/>
+            <div class="w-10 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+          </label>
+        </div>
+
+        <!-- Live Preview -->
+        <div id="table-modal-preview" class="p-3 rounded-xl bg-blue-50/70 border border-blue-100 space-y-1.5">
+          <!-- Preview populated by JS -->
+        </div>
+
+        <!-- Inline Error -->
+        <div id="table-modal-error" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+
+        <!-- Footer Actions -->
+        <div class="pt-1 flex items-center justify-between gap-2">
+          <button type="button" id="table-modal-delete-btn" onclick="deleteEditingTable()" class="hidden px-3 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 font-headline font-bold text-xs flex items-center gap-1 cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[16px]">delete</span>
+            <span>Hapus</span>
+          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeTableManageModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-headline font-bold text-xs cursor-pointer transition-colors">
+              Batal
+            </button>
+            <button type="submit" id="table-modal-submit-btn" class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-hover text-white font-headline font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-[16px]">check</span>
+              <span id="table-modal-submit-label">Simpan Meja</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- TABLE ORDER HISTORY MODAL -->
   <div id="table-history-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeTableHistoryModal()">
     <div class="bg-surface-card w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
@@ -2148,18 +2272,48 @@
       </div>
     </div>
 
-    <!-- Drawer Quick Filter Pills -->
-    <div class="px-4 py-2.5 border-b border-border-subtle bg-white flex items-center gap-1.5 overflow-x-auto shrink-0">
-      <button type="button" onclick="setDrawerNotifFilter('all')" id="drawer-filter-all" class="px-2.5 py-1 rounded-lg text-[11px] font-headline font-bold bg-primary text-white whitespace-nowrap cursor-pointer transition-colors">Semua</button>
-      <button type="button" onclick="setDrawerNotifFilter('unread')" id="drawer-filter-unread" class="px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Belum Dibaca</button>
-      <button type="button" onclick="setDrawerNotifFilter('orders')" id="drawer-filter-orders" class="px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Pesanan</button>
-      <button type="button" onclick="setDrawerNotifFilter('payments')" id="drawer-filter-payments" class="px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Pembayaran</button>
-      <button type="button" onclick="setDrawerNotifFilter('inventory')" id="drawer-filter-inventory" class="px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Inventaris</button>
-      <button type="button" onclick="setDrawerNotifFilter('system')" id="drawer-filter-system" class="px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Sistem</button>
-      <button type="button" onclick="setDrawerNotifFilter('feedback')" id="drawer-filter-feedback" data-owner-admin-only="1" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Feedback</button>
-      <button type="button" onclick="setDrawerNotifFilter('accounts')" id="drawer-filter-accounts" data-owner-admin-only="1" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Akun</button>
-      <button type="button" onclick="setDrawerNotifFilter('employee_activities')" id="drawer-filter-employee_activities" data-owner-admin-only="1" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Aktivitas</button>
-      <button type="button" onclick="setDrawerNotifFilter('security')" id="drawer-filter-security" data-owner-admin-only="1" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-headline font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap cursor-pointer transition-colors">Keamanan</button>
+    <!-- Drawer Filter Bar (Baris 1: Status Baca, Baris 2: Kategori Esensial + Lainnya) -->
+    <div class="px-4 py-2.5 border-b border-border-subtle bg-white space-y-2 shrink-0">
+      <!-- Baris 1: Status Baca + Reset -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="inline-flex items-center p-0.5 bg-slate-100 rounded-xl">
+          <button type="button" onclick="setDrawerNotifStatus('all')" id="drawer-status-all" class="px-2.5 py-1 rounded-lg bg-white text-primary shadow-xs text-[11px] font-headline font-bold whitespace-nowrap cursor-pointer transition-all">
+            Semua
+          </button>
+          <button type="button" onclick="setDrawerNotifStatus('unread')" id="drawer-status-unread" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-slate-600 hover:text-on-surface text-[11px] font-headline font-semibold whitespace-nowrap cursor-pointer transition-all">
+            <span>Belum Dibaca</span>
+            <span id="drawer-status-unread-badge" class="hidden min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-headline font-bold items-center justify-center leading-none tabular-nums">0</span>
+          </button>
+        </div>
+        <button type="button" id="drawer-filter-reset-btn" onclick="resetDrawerNotifFilters()" class="hidden text-[11px] font-headline font-semibold text-primary hover:underline px-1.5 py-1 cursor-pointer">
+          Reset
+        </button>
+      </div>
+
+      <!-- Baris 2: Kategori Esensial (1-klik) + Dropdown Lainnya -->
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="setDrawerNotifCategory('all')" id="drawer-cat-all" class="px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-headline font-bold whitespace-nowrap cursor-pointer transition-colors">
+          Semua
+        </button>
+        <button type="button" onclick="setDrawerNotifCategory('orders')" id="drawer-cat-orders" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 text-[11px] font-headline font-semibold whitespace-nowrap cursor-pointer transition-colors">
+          Pesanan
+        </button>
+        <button type="button" onclick="setDrawerNotifCategory('payments')" id="drawer-cat-payments" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 text-[11px] font-headline font-semibold whitespace-nowrap cursor-pointer transition-colors">
+          Pembayaran
+        </button>
+        <div class="relative ml-auto min-w-[118px] max-w-[155px] flex-1">
+          <select id="drawer-category-select" onchange="setDrawerNotifCategory(this.value)" aria-label="Kategori Notifikasi Lainnya" class="w-full appearance-none pl-2.5 pr-6 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-transparent focus:border-primary focus:bg-white focus:outline-none text-[11px] font-headline font-semibold text-slate-600 cursor-pointer transition-colors">
+            <option value="all">Lainnya</option>
+            <option value="inventory">Inventaris</option>
+            <option value="system">Sistem</option>
+            <option value="feedback" data-owner-admin-only="1" class="hidden">Feedback</option>
+            <option value="accounts" data-owner-admin-only="1" class="hidden">Akun</option>
+            <option value="employee_activities" data-owner-admin-only="1" class="hidden">Aktivitas</option>
+            <option value="security" data-owner-admin-only="1" class="hidden">Keamanan</option>
+          </select>
+          <span class="material-symbols-outlined text-[15px] text-slate-400 pointer-events-none absolute right-1.5 top-1/2 -translate-y-1/2">expand_more</span>
+        </div>
+      </div>
     </div>
 
     <!-- Drawer Notification Feed -->
@@ -2445,6 +2599,8 @@
     // State
     let orders = [];
     let menuData = null;
+    let cafeTables = [];
+    let tableStatusFilter = 'all';
     let posCart = [];
     let currentFilter = 'all';
     let activePayOrder = null;
@@ -2453,6 +2609,15 @@
 
     function formatRupiah(num) {
       return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     // Tab Switching
@@ -2526,7 +2691,10 @@
       });
 
       if (window.innerWidth < 1024) toggleSidebar(false);
-      if (tabId === 'tables') renderTableCards();
+      if (tabId === 'tables') {
+        renderTableCards();
+        refreshTablesData();
+      }
       if (tabId === 'menu') renderAdminMenu();
       if (tabId === 'notifications') loadNotificationsPage();
       if (tabId === 'reports') loadReports();
@@ -2706,10 +2874,6 @@
       if (historyBtn) {
         historyBtn.classList.toggle('hidden', !canSeeOwnerAdmin);
       }
-      const posDailyHistWrap = document.getElementById('pos-daily-sales-history-wrap');
-      if (posDailyHistWrap) {
-        posDailyHistWrap.classList.toggle('hidden', !canSeeOwnerAdmin);
-      }
       document.querySelectorAll('[data-owner-admin-only="1"]').forEach((el) => {
         el.classList.toggle('hidden', !canSeeOwnerAdmin);
         if (el.tagName === 'OPTION') el.disabled = !canSeeOwnerAdmin;
@@ -2762,13 +2926,17 @@
           applyAdminUserUI(meData.user);
         }
 
-        const [menuRes, ordersRes] = await Promise.all([
+        const [menuRes, ordersRes, tablesRes] = await Promise.all([
           authFetch('/api/admin/menu'),
-          authFetch('/api/orders')
+          authFetch('/api/orders'),
+          fetch('/api/tables')
         ]);
         menuData = await menuRes.json();
         orders = await ordersRes.json();
+        const tablesData = tablesRes.ok ? await tablesRes.json() : [];
+        cafeTables = Array.isArray(tablesData) ? tablesData : [];
         
+        renderPosTableSelect();
         renderPosCategories();
         renderPosCatalog();
         renderLiveOrders();
@@ -2854,6 +3022,45 @@
         refreshMenuData();
         scheduleNotificationSync();
       });
+
+      evtSource.addEventListener('tables_updated', () => {
+        refreshTablesData();
+      });
+    }
+
+    async function refreshTablesData() {
+      try {
+        const res = await fetch('/api/tables');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          cafeTables = data;
+          renderPosTableSelect();
+          const tablesView = document.getElementById('view-tables');
+          if (tablesView && !tablesView.classList.contains('hidden')) {
+            renderTableCards();
+          }
+        }
+      } catch (err) {
+        console.error('Error refreshTablesData:', err);
+      }
+    }
+
+    function renderPosTableSelect() {
+      const sel = document.getElementById('pos-table-select');
+      if (!sel) return;
+      const prevVal = sel.value || 'Take Away';
+      const activeTables = cafeTables.filter(t => t.isActive !== false);
+      const optionsHtml = [
+        '<option value="Take Away">Take Away (Bungkus)</option>',
+        ...activeTables.map(t => {
+          const suffix = t.label ? ` — ${escapeHtml(t.label)}` : '';
+          return `<option value="${escapeAttr(t.number)}">Meja ${escapeHtml(t.number)}${suffix}</option>`;
+        })
+      ].join('');
+      sel.innerHTML = optionsHtml;
+      const stillValid = prevVal === 'Take Away' || activeTables.some(t => t.number === prevVal);
+      sel.value = stillValid ? prevVal : 'Take Away';
     }
 
     async function refreshMenuData() {
@@ -4190,37 +4397,96 @@
       const daysWindow = getLast7DaysWindow();
       const minDateKey = daysWindow[daysWindow.length - 1].key;
       const maxDateKey = daysWindow[0].key;
+      const canManage = isOwnerOrAdmin();
+      const searchQ = (document.getElementById('table-search-input')?.value || '').trim().toLowerCase();
+
+      const totalCount = cafeTables.length;
+      const activeCount = cafeTables.filter(t => t.isActive !== false).length;
+      const inactiveCount = totalCount - activeCount;
+
+      const countAllEl = document.getElementById('table-count-all');
+      const countActiveEl = document.getElementById('table-count-active');
+      const countInactiveEl = document.getElementById('table-count-inactive');
+      if (countAllEl) countAllEl.textContent = totalCount;
+      if (countActiveEl) countActiveEl.textContent = activeCount;
+      if (countInactiveEl) countInactiveEl.textContent = inactiveCount;
+
+      let filteredTables = cafeTables.filter(t => {
+        const isActive = t.isActive !== false;
+        if (tableStatusFilter === 'active' && !isActive) return false;
+        if (tableStatusFilter === 'inactive' && isActive) return false;
+        if (searchQ) {
+          const haystack = `meja ${t.number} ${t.label || ''}`.toLowerCase();
+          if (!haystack.includes(searchQ)) return false;
+        }
+        return true;
+      });
+
+      if (!filteredTables.length) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-2xl border border-border-subtle p-10 text-center">
+            <span class="material-symbols-outlined text-[40px] text-slate-300 mb-2">table_restaurant</span>
+            <p class="font-headline font-bold text-sm text-slate-700">${cafeTables.length === 0 ? 'Belum ada meja terdaftar' : 'Tidak ada meja yang cocok dengan filter'}</p>
+            <p class="text-xs text-text-muted mt-1">${canManage && cafeTables.length === 0 ? 'Klik tombol "Tambah Meja" di kanan atas untuk mulai menambahkan meja & QR Code.' : 'Coba ubah kata kunci pencarian atau pilih filter "Semua".'}</p>
+          </div>
+        `;
+        return;
+      }
+
       let html = '';
-      for (let i = 1; i <= 12; i++) {
-        const num = String(i).padStart(2, '0');
+      for (const tbl of filteredTables) {
+        const num = String(tbl.number);
+        const isActive = tbl.isActive !== false;
+        const labelText = (tbl.label || '').trim();
         const tableOrders = orders.filter(o => {
-          if (String(o.table || '').padStart(2, '0') !== num) return false;
+          const ordTbl = String(o.table || '');
+          const normOrd = /^\d+$/.test(ordTbl) ? ordTbl.padStart(2, '0') : ordTbl;
+          if (normOrd !== num) return false;
           const k = getLocalDateKey(o.createdAt);
           return k >= minDateKey && k <= maxDateKey;
         });
-        const qrUrl = window.location.origin + '/?table=' + num;
-        const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(qrUrl)}`;
+        const qrUrl = window.location.origin + '/?table=' + encodeURIComponent(num);
+        const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(qrUrl)}`;
+        const safeNumJs = escapeAttr(num);
 
         html += `
-          <div class="bg-white rounded-2xl border border-border-subtle p-4 shadow-sm flex flex-col items-center text-center">
-            <div class="flex items-center justify-center gap-2 w-full mb-2">
+          <div class="relative bg-white rounded-2xl border ${isActive ? 'border-border-subtle' : 'border-rose-200 bg-slate-50/70 table-card-inactive'} p-4 shadow-sm flex flex-col items-center text-center transition-all">
+            ${!isActive ? `
+              <span class="absolute top-3 left-3 px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 font-headline font-bold text-[10px] print-hide">Nonaktif</span>
+            ` : ''}
+            ${canManage ? `
+              <div class="absolute top-2.5 right-2.5 flex items-center gap-1 print-hide">
+                <button type="button" onclick="openEditTableModal('${safeNumJs}')" title="Edit Meja & Status" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-500 hover:text-primary flex items-center justify-center transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[15px]">edit</span>
+                </button>
+                <button type="button" onclick="confirmDeleteTable('${safeNumJs}')" title="Hapus Meja" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[15px]">delete</span>
+                </button>
+              </div>
+            ` : ''}
+
+            <div class="flex items-center justify-center gap-2 w-full ${canManage || !isActive ? 'mt-3' : ''} mb-1">
               <img src="/logo-dore.png?v=2" alt="Logo DORE" class="w-6 h-6 object-contain shrink-0"/>
-              <span class="font-headline font-bold text-sm text-primary">Meja ${num}</span>
+              <span class="font-headline font-bold text-sm ${isActive ? 'text-primary' : 'text-slate-500'}">Meja ${escapeHtml(num)}</span>
             </div>
+
+            ${labelText ? `
+              <span class="inline-block mb-2 px-2 py-0.5 rounded-full bg-blue-50 text-primary font-semibold text-[10px] max-w-full truncate">${escapeHtml(labelText)}</span>
+            ` : '<div class="mb-1.5"></div>'}
 
             <!-- QR Display -->
-            <div class="w-32 h-32 p-1.5 bg-white border border-slate-200 rounded-xl mb-2">
-              <img src="${qrImg}" alt="QR Meja ${num}" class="w-full h-full object-contain"/>
+            <div class="w-32 h-32 p-1.5 bg-white border border-slate-200 rounded-xl mb-2 ${isActive ? '' : 'opacity-45 grayscale'}">
+              <img src="${qrImg}" alt="QR Meja ${escapeAttr(num)}" class="w-full h-full object-contain"/>
             </div>
 
-            <p class="text-[10px] text-text-muted mb-3 font-mono break-all">${qrUrl}</p>
+            <p class="text-[10px] text-text-muted mb-3 font-mono break-all">${escapeHtml(qrUrl)}</p>
 
-            <div class="flex gap-2 w-full">
-              <button onclick="openTableHistoryModal('${num}')" class="flex-1 py-1.5 px-2 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] hover:bg-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer">
+            <div class="flex gap-2 w-full print-hide mt-auto">
+              <button type="button" onclick="openTableHistoryModal('${safeNumJs}')" class="flex-1 py-1.5 px-2 rounded-lg bg-slate-100 text-slate-700 font-semibold text-[11px] hover:bg-slate-200 transition-colors flex items-center justify-center gap-1 cursor-pointer">
                 <span class="material-symbols-outlined text-[14px]">history</span>
                 <span>Riwayat${tableOrders.length > 0 ? ` (${tableOrders.length})` : ''}</span>
               </button>
-              <button onclick="window.open('${qrImg}', '_blank')" class="px-2.5 py-1.5 rounded-lg bg-primary text-white text-[11px] font-semibold cursor-pointer">
+              <button type="button" onclick="window.open('${qrImg}', '_blank')" class="px-2.5 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-white text-[11px] font-semibold cursor-pointer transition-colors">
                 Unduh QR
               </button>
             </div>
@@ -4228,6 +4494,307 @@
         `;
       }
       grid.innerHTML = html;
+    }
+
+    function setTableStatusFilter(filter) {
+      tableStatusFilter = filter;
+      ['all', 'active', 'inactive'].forEach(key => {
+        const btn = document.getElementById('table-filter-' + key);
+        if (!btn) return;
+        if (key === filter) {
+          btn.className = 'px-3 py-1.5 rounded-xl bg-primary text-white font-headline font-bold text-xs cursor-pointer transition-colors';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 font-headline font-semibold text-xs cursor-pointer transition-colors';
+        }
+      });
+      renderTableCards();
+    }
+
+    let tableModalMode = 'single'; // 'single' | 'bulk' | 'edit'
+    let editingTableNumber = null;
+
+    function getSuggestedNextTableNumber() {
+      const nums = cafeTables
+        .map(t => (/^\d+$/.test(String(t.number)) ? parseInt(t.number, 10) : 0))
+        .filter(n => n > 0);
+      const maxNum = nums.length ? Math.max(...nums) : 0;
+      return maxNum + 1;
+    }
+
+    function openAddTableModal() {
+      if (!isOwnerOrAdmin()) return;
+      editingTableNumber = null;
+      const nextNum = getSuggestedNextTableNumber();
+      document.getElementById('table-modal-title').textContent = 'Tambah Meja Baru';
+      document.getElementById('table-modal-subtitle').textContent = 'QR Code akan otomatis dibuat setelah disimpan';
+      document.getElementById('table-modal-icon').textContent = 'qr_code_2';
+      document.getElementById('table-mode-switcher').classList.remove('hidden');
+      document.getElementById('table-modal-delete-btn').classList.add('hidden');
+
+      const numInput = document.getElementById('table-input-number');
+      numInput.disabled = false;
+      numInput.classList.remove('opacity-60', 'cursor-not-allowed');
+      numInput.value = String(nextNum).padStart(2, '0');
+
+      document.getElementById('table-bulk-start').value = nextNum;
+      document.getElementById('table-bulk-count').value = 4;
+      document.getElementById('table-input-label').value = '';
+      document.getElementById('table-input-active').checked = true;
+      hideTableModalError();
+
+      setTableModalMode('single');
+      const modal = document.getElementById('table-manage-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      setTimeout(() => numInput.focus(), 50);
+    }
+
+    function openEditTableModal(tableNum) {
+      if (!isOwnerOrAdmin()) return;
+      const tbl = cafeTables.find(t => String(t.number) === String(tableNum));
+      if (!tbl) return;
+      editingTableNumber = String(tbl.number);
+      tableModalMode = 'edit';
+
+      document.getElementById('table-modal-title').textContent = `Edit Meja ${tbl.number}`;
+      document.getElementById('table-modal-subtitle').textContent = 'Ubah label area atau status aktif meja';
+      document.getElementById('table-modal-icon').textContent = 'edit_square';
+      document.getElementById('table-mode-switcher').classList.add('hidden');
+      document.getElementById('table-single-fields').classList.remove('hidden');
+      document.getElementById('table-bulk-fields').classList.add('hidden');
+      document.getElementById('table-modal-delete-btn').classList.remove('hidden');
+      document.getElementById('table-modal-submit-label').textContent = 'Simpan Perubahan';
+
+      const numInput = document.getElementById('table-input-number');
+      numInput.value = tbl.number;
+      numInput.disabled = true;
+      numInput.classList.add('opacity-60', 'cursor-not-allowed');
+      document.getElementById('table-input-number-hint').textContent = 'Nomor meja tetap dipertahankan agar QR cetak & riwayat pesanan tidak berubah.';
+
+      document.getElementById('table-input-label').value = tbl.label || '';
+      document.getElementById('table-input-active').checked = tbl.isActive !== false;
+      hideTableModalError();
+      updateTableModalPreview();
+
+      const modal = document.getElementById('table-manage-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTableManageModal() {
+      const modal = document.getElementById('table-manage-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setTableModalMode(mode) {
+      tableModalMode = mode;
+      const isSingle = mode === 'single';
+      const btnSingle = document.getElementById('table-mode-btn-single');
+      const btnBulk = document.getElementById('table-mode-btn-bulk');
+      document.getElementById('table-single-fields').classList.toggle('hidden', !isSingle);
+      document.getElementById('table-bulk-fields').classList.toggle('hidden', isSingle);
+      document.getElementById('table-input-number-hint').textContent = 'Angka 1–9 otomatis diformat 2 digit (misal 13 → Meja 13). Bisa juga pakai kode seperti VIP-1.';
+      document.getElementById('table-modal-submit-label').textContent = isSingle ? 'Tambah Meja' : 'Buat Meja Sekaligus';
+
+      if (isSingle) {
+        btnSingle.className = 'py-1.5 px-3 rounded-lg bg-white text-primary font-headline font-bold text-xs shadow-sm transition-all cursor-pointer';
+        btnBulk.className = 'py-1.5 px-3 rounded-lg text-slate-600 hover:text-on-surface font-headline font-semibold text-xs transition-all cursor-pointer';
+      } else {
+        btnBulk.className = 'py-1.5 px-3 rounded-lg bg-white text-primary font-headline font-bold text-xs shadow-sm transition-all cursor-pointer';
+        btnSingle.className = 'py-1.5 px-3 rounded-lg text-slate-600 hover:text-on-surface font-headline font-semibold text-xs transition-all cursor-pointer';
+      }
+      hideTableModalError();
+      updateTableModalPreview();
+    }
+
+    function normalizeTableInputClient(raw) {
+      let s = String(raw ?? '').trim().replace(/^meja\s*/i, '').trim();
+      if (!s) return null;
+      if (/^\d+$/.test(s)) {
+        const n = parseInt(s, 10);
+        if (!Number.isFinite(n) || n < 1 || n > 9999) return null;
+        return String(n).padStart(2, '0');
+      }
+      const upper = s.toUpperCase().replace(/\s+/g, '-');
+      if (!/^[A-Z0-9][A-Z0-9_-]{0,15}$/.test(upper)) return null;
+      if (upper === '00' || upper === 'TAKE-AWAY' || upper === 'TAKEAWAY') return null;
+      return upper;
+    }
+
+    function updateTableModalPreview() {
+      const box = document.getElementById('table-modal-preview');
+      if (!box) return;
+      const existingSet = new Set(cafeTables.map(t => String(t.number)));
+
+      if (tableModalMode === 'bulk') {
+        const start = parseInt(document.getElementById('table-bulk-start')?.value, 10);
+        const count = parseInt(document.getElementById('table-bulk-count')?.value, 10);
+        if (!Number.isFinite(start) || start < 1 || !Number.isFinite(count) || count < 1 || count > 50) {
+          box.innerHTML = `<p class="text-[11px] text-slate-500">Masukkan nomor awal (1–999) dan jumlah meja (1–50) untuk melihat preview.</p>`;
+          return;
+        }
+        const candidates = [];
+        for (let i = 0; i < count; i++) {
+          const n = start + i;
+          if (n > 9999) break;
+          candidates.push(String(n).padStart(2, '0'));
+        }
+        const toCreate = candidates.filter(n => !existingSet.has(n));
+        const skipped = candidates.filter(n => existingSet.has(n));
+        const previewChips = candidates.slice(0, 14).map(n => {
+          const isDup = existingSet.has(n);
+          return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${isDup ? 'bg-amber-100 text-amber-800 line-through' : 'bg-white text-primary border border-blue-200'}">Meja ${escapeHtml(n)}</span>`;
+        }).join('');
+        const extraNote = candidates.length > 14 ? `<span class="text-[10px] text-slate-500 font-semibold">+${candidates.length - 14} lainnya</span>` : '';
+
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-headline font-bold text-primary">Preview (${toCreate.length} meja baru)</span>
+            ${skipped.length > 0 ? `<span class="text-[10px] font-semibold text-amber-700">${skipped.length} sudah ada (dilewati)</span>` : ''}
+          </div>
+          <div class="flex flex-wrap gap-1 pt-0.5">${previewChips}${extraNote}</div>
+        `;
+        return;
+      }
+
+      const rawNum = tableModalMode === 'edit' ? editingTableNumber : document.getElementById('table-input-number')?.value;
+      const norm = tableModalMode === 'edit' ? editingTableNumber : normalizeTableInputClient(rawNum);
+      if (!norm) {
+        box.innerHTML = `<p class="text-[11px] text-slate-500">Ketik nomor atau kode meja untuk melihat link QR Code otomatis.</p>`;
+        return;
+      }
+      const isDup = tableModalMode === 'single' && existingSet.has(norm);
+      const url = window.location.origin + '/?table=' + encodeURIComponent(norm);
+      box.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-headline font-bold ${isDup ? 'text-rose-600' : 'text-primary'}">
+            ${isDup ? `Meja ${escapeHtml(norm)} sudah terdaftar` : `Link QR: Meja ${escapeHtml(norm)}`}
+          </span>
+          <span class="text-[10px] font-semibold text-slate-500">Auto-QR</span>
+        </div>
+        <p class="text-[11px] font-mono text-slate-600 break-all">${escapeHtml(url)}</p>
+      `;
+    }
+
+    function showTableModalError(msg) {
+      const el = document.getElementById('table-modal-error');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function hideTableModalError() {
+      const el = document.getElementById('table-modal-error');
+      if (!el) return;
+      el.textContent = '';
+      el.classList.add('hidden');
+    }
+
+    async function submitTableManageForm(e) {
+      e.preventDefault();
+      hideTableModalError();
+      const submitBtn = document.getElementById('table-modal-submit-btn');
+      const label = (document.getElementById('table-input-label')?.value || '').trim();
+      const isActive = Boolean(document.getElementById('table-input-active')?.checked);
+
+      try {
+        if (submitBtn) submitBtn.disabled = true;
+
+        if (tableModalMode === 'edit' && editingTableNumber) {
+          const res = await authFetch(`/api/tables/${encodeURIComponent(editingTableNumber)}`, {
+            method: 'PATCH',
+            skipAuthRedirect: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ label, isActive })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showTableModalError(data.error || 'Gagal menyimpan perubahan meja');
+            return;
+          }
+          await refreshTablesData();
+          closeTableManageModal();
+          showAdminToast(`Meja ${editingTableNumber} berhasil diperbarui.`, 'emerald', { title: 'Meja Diperbarui', icon: 'check_circle' });
+          return;
+        }
+
+        if (tableModalMode === 'bulk') {
+          const startNumber = parseInt(document.getElementById('table-bulk-start')?.value, 10);
+          const count = parseInt(document.getElementById('table-bulk-count')?.value, 10);
+          const res = await authFetch('/api/tables/bulk', {
+            method: 'POST',
+            skipAuthRedirect: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ startNumber, count, label, isActive })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            showTableModalError(data.error || 'Gagal menambahkan meja sekaligus');
+            return;
+          }
+          await refreshTablesData();
+          closeTableManageModal();
+          const createdCount = Array.isArray(data.created) ? data.created.length : 0;
+          const skippedCount = Array.isArray(data.skipped) ? data.skipped.length : 0;
+          const msg = skippedCount > 0
+            ? `${createdCount} meja baru & QR dibuat (${skippedCount} nomor dilewati karena sudah ada).`
+            : `${createdCount} meja baru & QR Code otomatis berhasil dibuat.`;
+          showAdminToast(msg, 'emerald', { title: 'Meja Massal Ditambahkan', icon: 'qr_code_2' });
+          return;
+        }
+
+        const number = (document.getElementById('table-input-number')?.value || '').trim();
+        const res = await authFetch('/api/tables', {
+          method: 'POST',
+          skipAuthRedirect: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ number, label, isActive })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showTableModalError(data.error || 'Gagal menambahkan meja baru');
+          return;
+        }
+        await refreshTablesData();
+        closeTableManageModal();
+        showAdminToast(`Meja ${data.number} & QR Code berhasil ditambahkan.`, 'emerald', { title: 'Meja Baru Dibuat', icon: 'qr_code_2' });
+      } catch (err) {
+        console.error('submitTableManageForm error:', err);
+        showTableModalError('Terjadi gangguan koneksi saat menyimpan meja.');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    }
+
+    async function confirmDeleteTable(tableNum) {
+      if (!isOwnerOrAdmin()) return;
+      const ok = confirm(`Hapus Meja ${tableNum} dari daftar meja & QR?\n\nRiwayat pesanan lama dari Meja ${tableNum} TIDAK akan terhapus.`);
+      if (!ok) return;
+
+      try {
+        const res = await authFetch(`/api/tables/${encodeURIComponent(tableNum)}`, {
+          method: 'DELETE',
+          skipAuthRedirect: true
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showAdminToast(data.error || 'Gagal menghapus meja', 'rose', { title: 'Gagal Menghapus Meja', icon: 'error' });
+          return;
+        }
+        await refreshTablesData();
+        showAdminToast(`Meja ${tableNum} berhasil dihapus. Riwayat pesanan lama tetap aman.`, 'emerald', { title: 'Meja Dihapus', icon: 'delete' });
+      } catch (err) {
+        console.error('confirmDeleteTable error:', err);
+        showAdminToast('Terjadi kesalahan koneksi saat menghapus meja.', 'rose');
+      }
+    }
+
+    async function deleteEditingTable() {
+      if (!editingTableNumber) return;
+      const target = editingTableNumber;
+      closeTableManageModal();
+      await confirmDeleteTable(target);
     }
 
     function openTableHistoryModal(tableNum) {
@@ -6837,7 +7404,12 @@
       account_deactivated: { label: 'Nonaktifkan Akun', category: 'account', icon: 'person_off' },
       account_activated: { label: 'Aktifkan Akun', category: 'account', icon: 'how_to_reg' },
       account_deleted: { label: 'Hapus Akun Karyawan', category: 'account', icon: 'person_remove' },
-      store_settings_updated: { label: 'Pengaturan Toko', category: 'system', icon: 'storefront' }
+      store_settings_updated: { label: 'Pengaturan Toko', category: 'system', icon: 'storefront' },
+      table_created: { label: 'Tambah Meja & QR', category: 'system', icon: 'qr_code_2' },
+      table_bulk_created: { label: 'Tambah Meja Massal', category: 'system', icon: 'grid_view' },
+      table_updated: { label: 'Edit Meja', category: 'system', icon: 'table_restaurant' },
+      table_status_changed: { label: 'Status Meja', category: 'system', icon: 'toggle_on' },
+      table_deleted: { label: 'Hapus Meja', category: 'system', icon: 'delete' }
     };
 
     const DIFF_FIELD_LABELS = {
@@ -7783,7 +8355,8 @@
     let notifRealtimeClient = null;
     let notifRealtimeChannel = null;
     let notifDrawerOpen = false;
-    let notifDrawerFilter = 'all';
+    let notifDrawerStatus = 'all';
+    let notifDrawerCategory = 'all';
     let notifDrawerItems = [];
     let notifPageItems = [];
     let notifPageNum = 1;
@@ -7847,6 +8420,19 @@
         drawerPill.className = notifUnreadCount > 0
           ? 'px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-headline font-bold'
           : 'px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-headline font-bold';
+      }
+
+      const drawerTabBadge = document.getElementById('drawer-status-unread-badge');
+      if (drawerTabBadge) {
+        if (notifUnreadCount > 0) {
+          drawerTabBadge.textContent = label;
+          drawerTabBadge.classList.remove('hidden');
+          drawerTabBadge.classList.add('inline-flex');
+        } else {
+          drawerTabBadge.textContent = '0';
+          drawerTabBadge.classList.add('hidden');
+          drawerTabBadge.classList.remove('inline-flex');
+        }
       }
 
       const kpiUnread = document.getElementById('notif-kpi-unread');
@@ -8063,30 +8649,78 @@
       }
     });
 
-    function setDrawerNotifFilter(filterKey) {
-      notifDrawerFilter = filterKey;
-      const ownerAdminCats = new Set(['feedback', 'accounts', 'employee_activities', 'security']);
-      const keys = ['all', 'unread', 'orders', 'payments', 'inventory', 'system', 'feedback', 'accounts', 'employee_activities', 'security'];
-      keys.forEach((k) => {
-        const btn = document.getElementById('drawer-filter-' + k);
-        if (!btn) return;
-        const hiddenForRole = !isOwnerOrAdmin() && ownerAdminCats.has(k);
-        btn.className = `${hiddenForRole ? 'hidden ' : ''}px-2.5 py-1 rounded-lg text-[11px] font-headline ${
-          k === filterKey
-            ? 'font-bold bg-primary text-white shadow-xs'
-            : 'font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200'
-        } whitespace-nowrap cursor-pointer transition-colors`;
-      });
+    function syncDrawerFilterResetVisibility() {
+      const resetBtn = document.getElementById('drawer-filter-reset-btn');
+      if (!resetBtn) return;
+      const hasActiveFilter = notifDrawerStatus !== 'all' || notifDrawerCategory !== 'all';
+      resetBtn.classList.toggle('hidden', !hasActiveFilter);
+    }
+
+    function resetDrawerNotifFilters() {
+      notifDrawerStatus = 'all';
+      notifDrawerCategory = 'all';
+      setDrawerNotifStatus('all', true);
+      setDrawerNotifCategory('all', true);
       fetchNotificationDrawerData(false);
+    }
+
+    function setDrawerNotifStatus(statusKey, skipFetch = false) {
+      notifDrawerStatus = statusKey === 'unread' ? 'unread' : 'all';
+      const allBtn = document.getElementById('drawer-status-all');
+      const unreadBtn = document.getElementById('drawer-status-unread');
+      if (allBtn) {
+        allBtn.className = notifDrawerStatus === 'all'
+          ? 'px-2.5 py-1 rounded-lg bg-white text-primary shadow-xs text-[11px] font-headline font-bold whitespace-nowrap cursor-pointer transition-all'
+          : 'px-2.5 py-1 rounded-lg text-slate-600 hover:text-on-surface text-[11px] font-headline font-semibold whitespace-nowrap cursor-pointer transition-all';
+      }
+      if (unreadBtn) {
+        unreadBtn.className = notifDrawerStatus === 'unread'
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-primary shadow-xs text-[11px] font-headline font-bold whitespace-nowrap cursor-pointer transition-all'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-slate-600 hover:text-on-surface text-[11px] font-headline font-semibold whitespace-nowrap cursor-pointer transition-all';
+      }
+      syncDrawerFilterResetVisibility();
+      if (!skipFetch) fetchNotificationDrawerData(false);
+    }
+
+    function setDrawerNotifCategory(categoryKey, skipFetch = false) {
+      const ownerAdminCats = new Set(['feedback', 'accounts', 'employee_activities', 'security']);
+      const essentialCats = new Set(['all', 'orders', 'payments']);
+      let nextCat = categoryKey || 'all';
+      if (!isOwnerOrAdmin() && ownerAdminCats.has(nextCat)) {
+        nextCat = 'all';
+      }
+      notifDrawerCategory = nextCat;
+
+      ['all', 'orders', 'payments'].forEach((key) => {
+        const btn = document.getElementById('drawer-cat-' + key);
+        if (!btn) return;
+        const isActive = nextCat === key;
+        btn.className = isActive
+          ? 'px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-headline font-bold whitespace-nowrap cursor-pointer transition-colors'
+          : 'px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 text-[11px] font-headline font-semibold whitespace-nowrap cursor-pointer transition-colors';
+      });
+
+      const sel = document.getElementById('drawer-category-select');
+      const isDropdownActive = !essentialCats.has(nextCat);
+      if (sel) {
+        sel.value = isDropdownActive ? nextCat : 'all';
+        sel.className = isDropdownActive
+          ? 'w-full appearance-none pl-2.5 pr-6 py-1 rounded-lg bg-blue-50 text-primary border border-primary/40 focus:border-primary focus:outline-none text-[11px] font-headline font-bold cursor-pointer transition-colors'
+          : 'w-full appearance-none pl-2.5 pr-6 py-1 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-transparent focus:border-primary focus:bg-white focus:outline-none text-[11px] font-headline font-semibold text-slate-600 cursor-pointer transition-colors';
+      }
+
+      syncDrawerFilterResetVisibility();
+      if (!skipFetch) fetchNotificationDrawerData(false);
     }
 
     async function fetchNotificationDrawerData(isInitialLoad = false) {
       try {
         const params = new URLSearchParams({ limit: '30', page: '1' });
-        if (notifDrawerFilter === 'unread') {
+        if (notifDrawerStatus === 'unread') {
           params.set('status', 'unread');
-        } else if (notifDrawerFilter !== 'all') {
-          params.set('category', notifDrawerFilter);
+        }
+        if (notifDrawerCategory !== 'all') {
+          params.set('category', notifDrawerCategory);
         }
 
         const res = await authFetch('/api/notifications?' + params.toString(), { skipAuthRedirect: true });
@@ -8359,8 +8993,8 @@
 
     async function markAllNotificationsRead() {
       try {
-        const cat = notifDrawerOpen && notifDrawerFilter !== 'all' && notifDrawerFilter !== 'unread'
-          ? notifDrawerFilter
+        const cat = notifDrawerOpen && notifDrawerCategory !== 'all'
+          ? notifDrawerCategory
           : null;
         const res = await authFetch('/api/notifications/mark-all-read', {
           method: 'POST',

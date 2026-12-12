@@ -98,8 +98,8 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent-light text-primary font-semibold text-xs border border-blue-200 shadow-sm">
-          <span class="w-2 h-2 rounded-full bg-status-ready animate-pulse"></span>
+        <div id="current-table-pill" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent-light text-primary font-semibold text-xs border border-blue-200 shadow-sm">
+          <span id="current-table-dot" class="w-2 h-2 rounded-full bg-status-ready animate-pulse"></span>
           <span id="current-table-label">Meja 04</span>
         </div>
       </div>
@@ -129,6 +129,15 @@
         </div>
       </div>
       <div class="absolute -right-8 -bottom-8 w-28 h-28 rounded-full bg-blue-500/20 blur-xl pointer-events-none"></div>
+    </div>
+
+    <!-- Inactive Table Notice Banner (Hidden unless table is deactivated) -->
+    <div id="inactive-table-banner" class="hidden mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex items-start gap-2.5 shadow-sm">
+      <span class="material-symbols-outlined text-[20px] text-amber-600 shrink-0 mt-0.5">info</span>
+      <div class="text-xs leading-relaxed">
+        <p class="font-headline font-bold text-amber-950" id="inactive-table-title">Meja sedang tidak aktif</p>
+        <p class="text-amber-800/90 mt-0.5">Meja ini sedang dinonaktifkan sementara untuk pemesanan QR. Silakan hubungi kasir atau pindah ke meja lain yang tersedia.</p>
+      </div>
     </div>
 
     <!-- Category Filter Pills -->
@@ -786,6 +795,7 @@
   <script>
     // State
     let currentTable = '04';
+    let isCurrentTableInactive = false;
     let allProducts = [];
     let activeCategory = 'all';
     let cart = [];
@@ -804,11 +814,51 @@
       const urlParams = new URLSearchParams(window.location.search);
       const tableParam = urlParams.get('table') || urlParams.get('meja');
       if (tableParam) {
-        currentTable = String(tableParam).padStart(2, '0');
+        const clean = String(tableParam).trim();
+        currentTable = /^\d+$/.test(clean) ? clean.padStart(2, '0') : clean.toUpperCase();
       }
       document.getElementById('current-table-label').innerText = 'Meja ' + currentTable;
       document.getElementById('welcome-table-label').innerText = 'Meja ' + currentTable;
       document.getElementById('cart-table-sub').innerText = 'Meja ' + currentTable;
+      checkCurrentTableStatus();
+    }
+
+    async function checkCurrentTableStatus() {
+      try {
+        const res = await fetch('/api/tables');
+        if (!res.ok) return;
+        const list = await res.json();
+        if (!Array.isArray(list)) return;
+        const found = list.find(t => String(t.number).toUpperCase() === String(currentTable).toUpperCase());
+        if (!found) return;
+
+        const displayLabel = found.label ? `Meja ${found.number} • ${found.label}` : `Meja ${found.number}`;
+        const labelEl = document.getElementById('current-table-label');
+        const welcomeEl = document.getElementById('welcome-table-label');
+        const cartSubEl = document.getElementById('cart-table-sub');
+        if (labelEl) labelEl.innerText = displayLabel;
+        if (welcomeEl) welcomeEl.innerText = displayLabel;
+        if (cartSubEl) cartSubEl.innerText = displayLabel;
+
+        isCurrentTableInactive = found.isActive === false;
+        const banner = document.getElementById('inactive-table-banner');
+        const bannerTitle = document.getElementById('inactive-table-title');
+        const pill = document.getElementById('current-table-pill');
+        const dot = document.getElementById('current-table-dot');
+
+        if (isCurrentTableInactive) {
+          if (bannerTitle) bannerTitle.innerText = `${displayLabel} sedang tidak aktif`;
+          if (banner) banner.classList.remove('hidden');
+          if (pill) {
+            pill.classList.remove('bg-accent-light', 'text-primary', 'border-blue-200');
+            pill.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+          }
+          if (dot) {
+            dot.classList.remove('bg-status-ready', 'animate-pulse');
+            dot.classList.add('bg-amber-500');
+          }
+        }
+      } catch (_) {}
     }
 
     let allCategories = [];
@@ -1485,6 +1535,11 @@
 
       if (!cart.length) {
         alert('Keranjang belanja kosong!');
+        return;
+      }
+
+      if (isCurrentTableInactive) {
+        alert(`Meja ${currentTable} sedang tidak aktif sementara. Silakan hubungi kasir atau pindah ke meja lain untuk memesan.`);
         return;
       }
 

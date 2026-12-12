@@ -413,18 +413,307 @@ app.get('/api/admin/menu', requireAdmin, async (req, res) => {
   }
 });
 
-// 2. Tables API (Public)
+// 2. Tables API (Public Read + Owner/Admin Dynamic Management)
+function normalizeTableNumber(raw) {
+  let s = String(raw ?? '').trim();
+  s = s.replace(/^meja\s*/i, '').trim();
+  if (!s) return null;
+  if (/^\d+$/.test(s)) {
+    const n = parseInt(s, 10);
+    if (!Number.isFinite(n) || n < 1 || n > 9999) return null;
+    return String(n).padStart(2, '0');
+  }
+  const upper = s.toUpperCase().replace(/\s+/g, '-');
+  if (!/^[A-Z0-9][A-Z0-9_-]{0,15}$/.test(upper)) return null;
+  if (upper === '00' || upper === 'TAKE-AWAY' || upper === 'TAKEAWAY') return null;
+  return upper;
+}
+
+function mapCafeTable(row) {
+  return {
+    number: row.number,
+    name: row.name || `Meja ${row.number}`,
+    label: row.label || '',
+    status: row.status || 'available',
+    isActive: row.is_active !== false,
+    createdAt: row.created_at || null,
+  };
+}
+
+function sortCafeTables(list) {
+  return [...list].sort((a, b) => {
+    const aNum = /^\d+$/.test(a.number);
+    const bNum = /^\d+$/.test(b.number);
+    if (aNum && bNum) return parseInt(a.number, 10) - parseInt(b.number, 10);
+    if (aNum) return -1;
+    if (bNum) return 1;
+    return a.number.localeCompare(b.number, undefined, { numeric: true, sensitivity: 'base' });
+  });
+}
+
 app.get('/api/tables', async (req, res) => {
   try {
-    const { data, error } = await supabase
-      .from('cafe_tables')
-      .select('*')
-      .order('number', { ascending: true });
+    let query = supabase.from('cafe_tables').select('*');
+    if (req.query.activeOnly === 'true') {
+      query = query.eq('is_active', true);
+    }
+    const { data, error } = await query;
     if (error) throw error;
-    res.json(data || []);
+    const mapped = sortCafeTables((data || []).map(mapCafeTable));
+    res.json(mapped);
   } catch (err) {
     console.error('GET /api/tables error:', err);
     res.status(500).json({ error: 'Gagal memuat daftar meja' });
+  }
+});
+
+app.post('/api/tables', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const num = normalizeTableNumber(req.body?.number);
+    if (!num) {
+      return res.status(400).json({
+        error: 'Nomor meja tidak valid. Gunakan angka (misal 13) atau kode huruf-angka (misal VIP-1, maksimal 16 karakter).',
+      });
+    }
+    const label = String(req.body?.label || '').trim().slice(0, 60);
+    const isActive = req.body?.isActive !== false;
+
+    const { data: existing, error: dupErr } = await req.db
+      .from('cafe_tables')
+      .select('number')
+      .eq('number', num)
+      .maybeSingle();
+    if (dupErr) throw dupErr;
+    if (existing) {
+      return res.status(409).json({ error: `Meja ${num} sudah terdaftar.` });
+    }
+
+    const insertPayload = {
+      number: num,
+      name: `Meja ${num}`,
+      label,
+      status: 'available',
+      is_active: isActive,
+    };
+
+    const { data, error } = await req.db
+      .from('cafe_tables')
+      .insert(insertPayload)
+      .select('*')
+      .single();
+    if (error) throw error;
+
+    const mapped = mapCafeTable(data);
+    broadcastEvent('tables_updated', { reason: 'created', number: mapped.number });
+
+    await logStaffActivity(req.authClient, {
+      action: 'table_created',
+      category: 'system',
+      description: `Menambahkan Meja ${mapped.number}${mapped.label ? ` (${mapped.label})` : ''}${mapped.isActive ? '' : ' [Nonaktif]'}`,
+      entityType: 'cafe_table',
+      entityId: mapped.number,
+      newValues: { number: mapped.number, label: mapped.label, isActive: mapped.isActive },
+    });
+
+    res.status(201).json(mapped);
+  } catch (err) {
+    console.error('POST /api/tables error:', err);
+    res.status(500).json({ error: 'Gagal menambahkan meja baru' });
+  }
+});
+
+app.post('/api/tables/bulk', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const startNumber = parseInt(req.body?.startNumber, 10);
+    const count = parseInt(req.body?.count, 10);
+    const label = String(req.body?.label || '').trim().slice(0, 60);
+    const isActive = req.body?.isActive !== false;
+
+    if (!Number.isFinite(startNumber) || startNumber < 1 || startNumber > 999) {
+      return res.status(400).json({ error: 'Nomor awal meja harus antara 1 sampai 999.' });
+    }
+    if (!Number.isFinite(count) || count < 1 || count > 50) {
+      return res.status(400).json({ error: 'Jumlah meja sekaligus harus antara 1 sampai 50.' });
+    }
+
+    const candidateNumbers = [];
+    for (let i = 0; i < count; i++) {
+      const n = startNumber + i;
+      if (n > 9999) break;
+      candidateNumbers.push(String(n).padStart(2, '0'));
+    }
+
+    const { data: existingRows, error: exErr } = await req.db
+      .from('cafe_tables')
+      .select('number')
+      .in('number', candidateNumbers);
+    if (exErr) throw exErr;
+
+    const existingSet = new Set((existingRows || []).map((r) => r.number));
+    const skipped = candidateNumbers.filter((n) => existingSet.has(n));
+    const toCreate = candidateNumbers.filter((n) => !existingSet.has(n));
+
+    if (!toCreate.length) {
+      return res.status(409).json({
+        error: `Semua nomor meja (${candidateNumbers[0]}–${candidateNumbers[candidateNumbers.length - 1]}) sudah terdaftar.`,
+        skipped,
+      });
+    }
+
+    const insertRows = toCreate.map((num) => ({
+      number: num,
+      name: `Meja ${num}`,
+      label,
+      status: 'available',
+      is_active: isActive,
+    }));
+
+    const { data, error } = await req.db
+      .from('cafe_tables')
+      .insert(insertRows)
+      .select('*');
+    if (error) throw error;
+
+    const created = sortCafeTables((data || []).map(mapCafeTable));
+    broadcastEvent('tables_updated', {
+      reason: 'bulk_created',
+      numbers: created.map((t) => t.number),
+    });
+
+    await logStaffActivity(req.authClient, {
+      action: 'table_bulk_created',
+      category: 'system',
+      description: `Menambahkan ${created.length} meja sekaligus (Meja ${created[0].number}–${created[created.length - 1].number})${label ? ` • Area: ${label}` : ''}`,
+      entityType: 'cafe_table',
+      entityId: `${created[0].number}-${created[created.length - 1].number}`,
+      newValues: {
+        created: created.map((t) => t.number),
+        skipped,
+        label,
+        isActive,
+      },
+    });
+
+    res.status(201).json({ created, skipped });
+  } catch (err) {
+    console.error('POST /api/tables/bulk error:', err);
+    res.status(500).json({ error: 'Gagal menambahkan meja sekaligus' });
+  }
+});
+
+app.patch('/api/tables/:number', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const rawNum = decodeURIComponent(req.params.number || '').trim();
+    if (!rawNum) {
+      return res.status(400).json({ error: 'Nomor meja tidak valid' });
+    }
+
+    const { data: prev, error: fetchErr } = await req.db
+      .from('cafe_tables')
+      .select('*')
+      .eq('number', rawNum)
+      .maybeSingle();
+    if (fetchErr) throw fetchErr;
+    if (!prev) {
+      return res.status(404).json({ error: `Meja ${rawNum} tidak ditemukan.` });
+    }
+
+    const updates = {};
+    if (req.body?.label !== undefined) {
+      updates.label = String(req.body.label || '').trim().slice(0, 60);
+    }
+    if (req.body?.isActive !== undefined) {
+      updates.is_active = Boolean(req.body.isActive);
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.json(mapCafeTable(prev));
+    }
+
+    const { data, error } = await req.db
+      .from('cafe_tables')
+      .update(updates)
+      .eq('number', rawNum)
+      .select('*')
+      .single();
+    if (error) throw error;
+
+    const mapped = mapCafeTable(data);
+    broadcastEvent('tables_updated', { reason: 'updated', number: mapped.number });
+
+    const statusChanged =
+      updates.is_active !== undefined && updates.is_active !== (prev.is_active !== false);
+    await logStaffActivity(req.authClient, {
+      action: statusChanged ? 'table_status_changed' : 'table_updated',
+      category: 'system',
+      description: statusChanged
+        ? `${mapped.isActive ? 'Mengaktifkan' : 'Menonaktifkan'} Meja ${mapped.number}${mapped.label ? ` (${mapped.label})` : ''}`
+        : `Memperbarui info Meja ${mapped.number}${mapped.label ? ` (${mapped.label})` : ''}`,
+      entityType: 'cafe_table',
+      entityId: mapped.number,
+      oldValues: { label: prev.label || '', isActive: prev.is_active !== false },
+      newValues: { label: mapped.label, isActive: mapped.isActive },
+    });
+
+    res.json(mapped);
+  } catch (err) {
+    console.error('PATCH /api/tables/:number error:', err);
+    res.status(500).json({ error: 'Gagal memperbarui meja' });
+  }
+});
+
+app.delete('/api/tables/:number', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
+  try {
+    const rawNum = decodeURIComponent(req.params.number || '').trim();
+    if (!rawNum) {
+      return res.status(400).json({ error: 'Nomor meja tidak valid' });
+    }
+
+    const { data: prev, error: fetchErr } = await req.db
+      .from('cafe_tables')
+      .select('*')
+      .eq('number', rawNum)
+      .maybeSingle();
+    if (fetchErr) throw fetchErr;
+    if (!prev) {
+      return res.status(404).json({ error: `Meja ${rawNum} tidak ditemukan.` });
+    }
+
+    // Proteksi aman: cegah hapus jika masih ada pesanan aktif pada meja ini
+    const { count: activeCount, error: activeErr } = await req.db
+      .from('orders')
+      .select('id', { count: 'exact', head: true })
+      .eq('table_number', rawNum)
+      .not('status', 'in', '(completed,cancelled)');
+    if (activeErr) throw activeErr;
+
+    if ((activeCount || 0) > 0) {
+      return res.status(409).json({
+        error: `Meja ${rawNum} masih memiliki ${activeCount} pesanan aktif. Selesaikan pesanan terlebih dahulu sebelum menghapus meja.`,
+      });
+    }
+
+    const { error: delErr } = await req.db
+      .from('cafe_tables')
+      .delete()
+      .eq('number', rawNum);
+    if (delErr) throw delErr;
+
+    broadcastEvent('tables_updated', { reason: 'deleted', number: rawNum });
+
+    await logStaffActivity(req.authClient, {
+      action: 'table_deleted',
+      category: 'system',
+      description: `Menghapus Meja ${rawNum}${prev.label ? ` (${prev.label})` : ''} (riwayat pesanan tetap tersimpan)`,
+      entityType: 'cafe_table',
+      entityId: rawNum,
+      oldValues: { number: prev.number, label: prev.label || '', isActive: prev.is_active !== false },
+    });
+
+    res.json({ deleted: true, number: rawNum });
+  } catch (err) {
+    console.error('DELETE /api/tables/:number error:', err);
+    res.status(500).json({ error: 'Gagal menghapus meja' });
   }
 });
 
@@ -587,6 +876,21 @@ app.post('/api/orders', async (req, res) => {
     const tax = Math.round(subtotal * 0.1);
     const total = subtotal + tax;
     const tableNumber = table ? String(table).padStart(2, '0') : '00';
+
+    // Validasi status meja aktif untuk pemesanan di meja
+    if (table && tableNumber !== '00' && tableNumber !== 'Take Away') {
+      const { data: tableInfo, error: tableErr } = await supabase
+        .from('cafe_tables')
+        .select('number, is_active')
+        .eq('number', tableNumber)
+        .maybeSingle();
+      if (!tableErr && tableInfo && tableInfo.is_active === false) {
+        return res.status(400).json({
+          error: `Meja ${tableNumber} sedang tidak aktif. Silakan hubungi kasir atau pindah ke meja lain.`,
+        });
+      }
+    }
+
     const paymentStatus = String(paymentMethod || '').toUpperCase().includes('QRIS')
       ? 'paid'
       : req.body.paymentStatus || 'unpaid';
