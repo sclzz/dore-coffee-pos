@@ -1,54 +1,77 @@
 # DORE Coffee & Pastry — POS & Table Self-Ordering System
 
-Sistem Point of Sale (POS) dan Self-Ordering terintegrasi untuk tugas kuliah bertema kafe **DORE Coffee & Pastry**.
+Sistem Point of Sale (POS) dan pemesanan mandiri berbasis QR meja (*table self-ordering*) untuk **DORE Coffee & Pastry**.
 
----
+## Tech Stack
 
-## 🚀 Cara Menjalankan Project
+- **Backend:** Node.js, Express 5 (`server.js`), Serverless entry untuk Vercel (`api/index.js`, `vercel.json`)
+- **Database, Auth & Realtime:** Supabase (PostgreSQL, Supabase Auth, Realtime)
+- **Frontend:** HTML, Tailwind CSS (CDN), Vanilla JavaScript
 
-### Cara 1 (Paling Mudah):
-Cukup **double-click** file:
-👉 `run.bat`
+## Fitur Utama
 
-### Cara 2 (Via Terminal / PowerShell):
-```powershell
-$env:PATH = "C:\Users\ceilo\Documents\tools\node;" + $env:PATH
-node server.js
+### Portal Pelanggan (`/` & `/order-status.html`)
+- **Menu & Kategori Dinamis:** Daftar kategori dan produk dimuat langsung dari database, lengkap dengan status ketersediaan dan stok.
+- **Kustomisasi Minuman:** Pilihan suhu (*Hot/Ice*), tingkat gula, dan *add-on* sesuai jenis minuman.
+- **Keranjang & Pajak:** Perhitungan subtotal dan pajak PB1 10% secara otomatis.
+- **Tracking Pesanan:** Halaman status pesanan (`/order-status.html`) yang memantau progres pesanan (*Menunggu Pembayaran/Konfirmasi*, *Sedang Diracik*, *Siap Disajikan*, *Selesai*) sesuai riwayat ID pesanan di perangkat.
+- **Layanan Meja & Feedback:** Tombol panggil pelayan dan formulir ulasan pelanggan.
+
+### Dashboard Kasir & Manajemen (`/admin.html` & `/login.html`)
+- **POS & Live Kitchen:** Antrean pesanan masuk real-time dengan notifikasi suara, input pesanan *walk-in*, kalkulator kembalian tunai, pembayaran QRIS, dan cetak struk thermal 58mm.
+- **Manajemen Menu, Kategori & Stok:** Tambah/edit produk, upload gambar menu, atur stok serta batas stok menipis, dan kelola kategori (ikon, gambar, status aktif).
+- **Manajemen Meja & QR:** Tambah/edit/hapus meja (satuan atau massal), filter status meja, serta generate QR code siap cetak untuk tiap meja.
+- **Role-Based Access Control (RBAC):** Autentikasi menggunakan Supabase Auth dengan peran `owner`, `admin`, dan `cashier`.
+- **Laporan, Notifikasi & Audit:** Rekap penjualan harian dan analitik, pusat notifikasi (*notification drawer* dengan filter status & kategori), manajemen akun staf, pengaturan toko, pengaturan profil/password, dan log aktivitas sistem.
+
+## Menjalankan Secara Lokal
+
+### 1. Prasyarat
+- Node.js (disarankan v18+)
+- Project Supabase yang sudah dikonfigurasi
+
+### 2. Instalasi & Konfigurasi
+```bash
+npm install
 ```
 
-Server akan aktif di port **3000**.
+Salin `.env.example` menjadi `.env`, lalu sesuaikan nilainya:
+```env
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_PUBLISHABLE_KEY=your_publishable_key
+SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+PORT=3000
+```
 
----
+*(Opsional)* Jika belum memiliki akun Owner di Supabase Auth, jalankan script provisioning:
+```bash
+node scripts/create-owner.js
+```
 
-## 🌐 Alamat / URL Sistem
+### 3. Jalankan Server
+```bash
+npm start
+```
+Atau di Windows, dapat langsung menjalankan `run.bat`. Server akan berjalan di port `3000` (lokal dan alamat IP Wi-Fi/LAN yang ditampilkan di terminal).
 
-| Portal | URL Akses | Deskripsi |
+## Halaman Utama
+
+| Halaman | Path | Keterangan |
 |---|---|---|
-| **Customer (Meja 04)** | [http://localhost:3000/?table=04](http://localhost:3000/?table=04) | Menu pelanggan via scan QR meja (bisa ganti nomor meja dengan mengubah angka di URL). |
-| **Admin & Kasir** | [http://localhost:3000/admin.html](http://localhost:3000/admin.html) | Dashboard Kasir, Live Kitchen, POS Walk-in, bayar Tunai/QRIS & cetak struk. |
-| **Login Kasir** | [http://localhost:3000/login.html](http://localhost:3000/login.html) | Halaman login staff kasir (User: `admin` / Pass: `password123`). |
+| Menu Pelanggan | `/?table=04` | Portal pemesanan pelanggan berdasarkan nomor meja pada QR |
+| Status Pesanan | `/order-status.html` | Pelacakan status pesanan aktif dan riwayat di perangkat |
+| Login Staf | `/login.html` | Halaman masuk untuk Owner, Admin, dan Kasir |
+| Dashboard Kasir & Admin | `/admin.html` | POS, Live Kitchen, manajemen meja/menu/kategori, laporan, dan pengaturan |
 
----
+## Struktur Direktori
 
-## 📋 Alur Skenario Demo untuk Presentasi Tugas Kuliah
-
-1. **Simulasi Scan QR Meja oleh Pelanggan**:
-   * Buka browser di [http://localhost:3000/?table=04](http://localhost:3000/?table=04) (bisa dibuka di HP atau inspect mode HP).
-   * Nomor meja otomatis terkunci di **Meja 04**.
-   * Pilih menu (misal: *Kopi Susu Aren*, *Americano*, atau *Special Mix Platter*).
-   * Kustomisasi suhu (*Ice/Hot*), tingkat gula (*Normal/Less/No Sugar*), dan add-on.
-   * Masukkan nama pemesan, lalu klik **Kirim Pesanan ke Kasir**.
-   * Layar otomatis berpindah ke **Live Order Tracking** (#DOR-XXX) dengan 3 tahapan live stepper.
-
-2. **Sisi Kasir / Kitchen (Real-Time)**:
-   * Buka tab lain di [http://localhost:3000/admin.html](http://localhost:3000/admin.html).
-   * Pesanan dari Meja 04 langsung muncul dengan bunyi notifikasi (**Audio Alert**).
-   * Klik tombol **Terima & Buat** ➔ status di layar pelanggan otomatis berubah menjadi *"Sedang Diracik Barista"*.
-   * Klik **Tandai Siap Saji** ➔ status di layar pelanggan otomatis berubah menjadi *"Siap Disajikan"*.
-   * Klik **Proses Bayar** ➔ pilih **Tunai** (kalkulator kembalian otomatis) atau **QRIS**.
-   * Klik **Selesaikan & Cetak Struk** ➔ struk kasir thermal 58mm langsung siap cetak/disimpan.
-
-3. **Fitur Tambahan untuk Nilai Plus Tugas Kuliah**:
-   * **Manajemen Meja & QR**: Generate barcode QR untuk Meja 01 s/d Meja 12 yang siap diprint dan ditempel di meja kafe.
-   * **Manajemen Menu**: Data 41 produk asli dari pamflet menu DORE.
-   * **Laporan Penjualan**: Rekapitulasi omset, total transaksi, dan 5 menu terlaris hari ini.
+```text
+.
+├── api/                # Entrypoint serverless untuk deployment Vercel
+├── data/               # Data referensi awal (db.json)
+├── public/             # Halaman frontend (index, order-status, login, admin) & aset gambar
+├── scripts/            # Script utilitas (create-owner.js)
+├── server.js           # Server Express & REST API utama
+├── package.json
+└── vercel.json
+```
