@@ -628,47 +628,89 @@
       <!-- 1. Ringkasan Penjualan (4 Kartu Statistik Utama) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="report-stats">
         <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
-          <div class="flex items-center justify-between">
-            <span class="text-xs text-text-muted font-medium">Total Pendapatan</span>
-            <span class="w-8 h-8 rounded-xl bg-blue-50 text-primary flex items-center justify-center">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-text-muted font-medium">Pendapatan Kotor (Inc. PB1)</span>
+            <span class="w-8 h-8 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[18px]">payments</span>
             </span>
           </div>
-          <span class="font-headline font-bold text-2xl text-primary mt-1.5 block" id="rep-revenue">Rp 0</span>
-          <span class="text-[11px] text-text-muted mt-1 block" id="rep-revenue-sub">Transaksi terbayar • Rata-rata Rp 0</span>
+          <span class="font-headline font-bold text-2xl text-primary mt-1.5 block tabular-nums" id="rep-revenue">Rp 0</span>
+          <span class="text-[11px] text-text-muted mt-1 block" id="rep-revenue-sub">Omzet Rp 0 • PB1 10% Rp 0</span>
         </div>
 
         <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-xs text-text-muted font-medium">Total Transaksi</span>
-            <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+            <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[18px]">receipt_long</span>
             </span>
           </div>
-          <span class="font-headline font-bold text-2xl text-slate-800 mt-1.5 block" id="rep-orders">0</span>
-          <span class="text-[11px] text-text-muted mt-1 block" id="rep-orders-sub">Semua pesanan dalam periode</span>
+          <span class="font-headline font-bold text-2xl text-slate-800 mt-1.5 block tabular-nums" id="rep-orders">0</span>
+          <span class="text-[11px] text-text-muted mt-1 block" id="rep-orders-sub">Rata-rata Rp 0 / trx</span>
         </div>
 
         <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-xs text-text-muted font-medium">Total Transaksi QRIS</span>
-            <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[18px]">qr_code_2</span>
             </span>
           </div>
-          <span class="font-headline font-bold text-2xl text-blue-600 mt-1.5 block" id="rep-qris-revenue">Rp 0</span>
+          <span class="font-headline font-bold text-2xl text-blue-600 mt-1.5 block tabular-nums" id="rep-qris-revenue">Rp 0</span>
           <span class="text-[11px] text-text-muted mt-1 block" id="rep-qris-sub">0 transaksi • 0%</span>
         </div>
 
         <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <span class="text-xs text-text-muted font-medium">Total Transaksi Cash</span>
-            <span class="w-8 h-8 rounded-xl bg-emerald-50 text-status-ready flex items-center justify-center">
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 text-status-ready flex items-center justify-center shrink-0">
               <span class="material-symbols-outlined text-[18px]">payments</span>
             </span>
           </div>
-          <span class="font-headline font-bold text-2xl text-status-ready mt-1.5 block" id="rep-cash-revenue">Rp 0</span>
+          <span class="font-headline font-bold text-2xl text-status-ready mt-1.5 block tabular-nums" id="rep-cash-revenue">Rp 0</span>
           <span class="text-[11px] text-text-muted mt-1 block" id="rep-cash-sub">0 transaksi • 0%</span>
+        </div>
+      </div>
+
+      <!-- 1b. Rincian Keuangan: Omzet Sebelum Pajak, PB1 10%, Total HPP, & Estimasi Laba Kotor -->
+      <div class="bg-white rounded-2xl border border-border-subtle shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-50/80 border-b border-border-subtle flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-2">
+            <span class="material-symbols-outlined text-[17px] text-primary">account_balance_wallet</span>
+            <span class="font-headline font-bold text-xs text-on-surface">Rincian Pendapatan & Estimasi Laba Kotor (HPP)</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="rep-hpp-coverage-badge" class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-headline font-bold">HPP terisi: 0/0 menu</span>
+            <button type="button" onclick="switchTab('menu')" class="text-[11px] font-headline font-bold text-primary hover:underline inline-flex items-center gap-0.5 cursor-pointer">
+              <span>Atur HPP</span>
+              <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-slate-100">
+          <div class="p-4">
+            <span class="text-[11px] text-text-muted font-medium block">Omzet Penjualan (Sebelum PB1)</span>
+            <span class="font-headline font-bold text-lg text-slate-800 mt-1 block tabular-nums" id="rep-net-sales">Rp 0</span>
+            <span class="text-[10px] text-text-muted mt-0.5 block">Subtotal menu terjual (tanpa pajak)</span>
+          </div>
+          <div class="p-4">
+            <span class="text-[11px] text-text-muted font-medium block">Pajak PB1 (10%)</span>
+            <span class="font-headline font-bold text-lg text-amber-700 mt-1 block tabular-nums" id="rep-tax-total">Rp 0</span>
+            <span class="text-[10px] text-text-muted mt-0.5 block">Total pajak dari transaksi terbayar</span>
+          </div>
+          <div class="p-4">
+            <span class="text-[11px] text-text-muted font-medium block">Total Harga Modal (HPP)</span>
+            <span class="font-headline font-bold text-lg text-rose-600 mt-1 block tabular-nums" id="rep-cogs-total">Rp 0</span>
+            <span class="text-[10px] text-text-muted mt-0.5 block" id="rep-cogs-sub">0 dari 0 item terjual punya HPP</span>
+          </div>
+          <div class="p-4 bg-emerald-50/35">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="text-[11px] text-emerald-900 font-semibold">Estimasi Laba Kotor</span>
+              <span id="rep-gross-margin-pill" class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-headline font-bold tabular-nums">0%</span>
+            </div>
+            <span class="font-headline font-bold text-lg text-emerald-700 mt-1 block tabular-nums" id="rep-gross-profit">Rp 0</span>
+            <span class="text-[10px] text-emerald-800/80 mt-0.5 block" id="rep-gross-profit-sub">Omzet sebelum PB1 − Total HPP</span>
+          </div>
         </div>
       </div>
 
@@ -775,8 +817,8 @@
           <!-- Injected by JS -->
         </div>
 
-        <p class="text-[10px] text-text-muted mt-3 pt-2.5 border-t border-slate-100">
-          Catatan: Total Pendapatan dihitung hanya dari transaksi berstatus lunas (termasuk PB1 10%). Persentase kategori & omzet per menu dihitung dari subtotal item transaksi terbayar.
+        <p class="text-[10px] text-text-muted mt-3 pt-2.5 border-t border-slate-100 leading-relaxed">
+          Catatan: <strong>Pendapatan Kotor</strong> adalah total transaksi lunas termasuk Pajak PB1 10%. <strong>Omzet Penjualan</strong> adalah subtotal sebelum pajak. <strong>Estimasi Laba Kotor</strong> dihitung dari Omzet Penjualan dikurangi Total Harga Modal (HPP) tiap produk terjual (belum dikurangi biaya operasional seperti sewa, listrik, gaji, atau MDR QRIS).
         </p>
       </div>
     </div>
@@ -807,25 +849,50 @@
         <!-- Injected by JS -->
       </div>
 
-      <!-- Summary KPI Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- Summary KPI Cards (4 Kartu Sejajar) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
-          <span class="text-xs text-text-muted block" id="sh-kpi-rev-label">Total Penjualan (7 Hari Terakhir)</span>
-          <span class="font-headline font-bold text-2xl text-primary mt-1 block" id="sh-kpi-revenue">Rp 0</span>
-        </div>
-        <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
-          <span class="text-xs text-text-muted block">Jumlah Transaksi</span>
-          <div class="flex items-baseline gap-2 mt-1">
-            <span class="font-headline font-bold text-2xl text-slate-800" id="sh-kpi-count">0</span>
-            <span class="text-[11px] text-text-muted" id="sh-kpi-avg">Rata-rata Rp 0 / trx</span>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-text-muted font-medium truncate" id="sh-kpi-rev-label">Total Penjualan (7 Hari Terakhir)</span>
+            <span class="w-8 h-8 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]">payments</span>
+            </span>
           </div>
+          <span class="font-headline font-bold text-2xl text-primary mt-1.5 block tabular-nums" id="sh-kpi-revenue">Rp 0</span>
+          <span class="text-[11px] text-text-muted mt-1 block" id="sh-kpi-rev-sub">Semua transaksi dalam periode</span>
         </div>
+
         <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
-          <span class="text-xs text-text-muted block">Ringkasan Metode Bayar</span>
-          <div class="flex items-center gap-3 mt-1.5 text-xs font-semibold">
-            <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-primary">QRIS: <strong id="sh-kpi-qris">Rp 0</strong></span>
-            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700">Cash: <strong id="sh-kpi-cash">Rp 0</strong></span>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-text-muted font-medium">Jumlah Transaksi</span>
+            <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]">receipt_long</span>
+            </span>
           </div>
+          <span class="font-headline font-bold text-2xl text-slate-800 mt-1.5 block tabular-nums" id="sh-kpi-count">0</span>
+          <span class="text-[11px] text-text-muted mt-1 block" id="sh-kpi-avg">Rata-rata Rp 0 / trx</span>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-text-muted font-medium">Total Transaksi QRIS</span>
+            <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]">qr_code_2</span>
+            </span>
+          </div>
+          <span class="font-headline font-bold text-2xl text-blue-600 mt-1.5 block tabular-nums" id="sh-kpi-qris">Rp 0</span>
+          <span class="text-[11px] text-text-muted mt-1 block" id="sh-kpi-qris-sub">0 transaksi • 0%</span>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-border-subtle shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-text-muted font-medium">Total Transaksi Cash</span>
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 text-status-ready flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[18px]">payments</span>
+            </span>
+          </div>
+          <span class="font-headline font-bold text-2xl text-status-ready mt-1.5 block tabular-nums" id="sh-kpi-cash">Rp 0</span>
+          <span class="text-[11px] text-text-muted mt-1 block" id="sh-kpi-cash-sub">0 transaksi • 0%</span>
         </div>
       </div>
 
@@ -1648,6 +1715,23 @@
                 <select id="edit-menu-category" required onchange="updateEditMenuPreview()" class="w-full text-xs font-semibold h-9 px-2.5 bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary text-slate-800 cursor-pointer">
                   <!-- Populated from menuData.categories -->
                 </select>
+              </div>
+            </div>
+
+            <!-- Harga Modal / HPP (Khusus Owner & Admin) -->
+            <div data-owner-admin-only="1" class="hidden">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-slate-50/90 border border-border-subtle">
+                <div>
+                  <label for="edit-menu-cost" class="text-xs font-headline font-bold text-slate-700 mb-1 block">Harga Modal / HPP <span class="font-normal text-text-muted">(opsional)</span></label>
+                  <div class="relative flex items-center">
+                    <span class="absolute left-3 text-xs font-bold text-slate-400 pointer-events-none">Rp</span>
+                    <input type="text" inputmode="numeric" id="edit-menu-cost" oninput="handleEditCostInput(this)" placeholder="0" class="w-full text-xs font-bold h-9 pl-9 pr-3 bg-white border border-border-subtle rounded-xl focus:outline-none focus:border-primary text-slate-800"/>
+                  </div>
+                </div>
+                <div class="flex flex-col justify-center">
+                  <span class="text-[10px] font-headline font-bold uppercase tracking-wider text-slate-400">Estimasi Margin / Porsi</span>
+                  <span id="edit-menu-margin-preview" class="text-xs font-headline font-bold text-slate-500 mt-1">Isi HPP untuk hitung laba kotor</span>
+                </div>
               </div>
             </div>
 
@@ -5207,7 +5291,12 @@
               ${!isCategoryActive(p.category) ? '<span class="block text-[9px] font-bold text-amber-700 mt-0.5">Kategori Nonaktif</span>' : ''}
             </td>
             <td class="p-3.5 whitespace-nowrap">${badgeHtml}</td>
-            <td class="p-3.5 font-headline font-bold text-primary whitespace-nowrap">${formatRupiah(p.price)}</td>
+            <td class="p-3.5 whitespace-nowrap">
+              <span class="font-headline font-bold text-primary block tabular-nums">${formatRupiah(p.price)}</span>
+              ${isOwnerOrAdmin() ? (Number(p.costPrice || 0) > 0
+                ? `<span class="text-[10px] text-slate-500 font-medium block mt-0.5 tabular-nums">HPP ${formatRupiah(p.costPrice)}</span>`
+                : `<span class="text-[10px] text-slate-400 block mt-0.5">HPP belum diisi</span>`) : ''}
+            </td>
             <td class="p-3.5 whitespace-nowrap">
               <div class="inline-flex items-center gap-1.5 bg-white border border-border-subtle rounded-lg px-1.5 py-1">
                 <button type="button" onclick="adjustStockInline(${p.id}, -1)" ${info.stock <= 0 ? 'disabled' : ''} title="Kurangi 1 stok" class="w-5 h-5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed">-</button>
@@ -5360,6 +5449,8 @@
       document.getElementById('edit-menu-name').value = '';
       document.getElementById('edit-menu-desc').value = '';
       document.getElementById('edit-menu-price').value = '';
+      const costInput = document.getElementById('edit-menu-cost');
+      if (costInput) costInput.value = '';
       document.getElementById('edit-menu-category').value = activeCats[0].id;
       document.getElementById('edit-menu-image-url').value = '';
       document.getElementById('edit-menu-badge-input').value = '';
@@ -5400,6 +5491,8 @@
       document.getElementById('edit-menu-name').value = prod.name || '';
       document.getElementById('edit-menu-desc').value = prod.description || '';
       document.getElementById('edit-menu-price').value = Number(prod.price || 0).toLocaleString('id-ID');
+      const costInput = document.getElementById('edit-menu-cost');
+      if (costInput) costInput.value = Number(prod.costPrice || 0) > 0 ? Number(prod.costPrice).toLocaleString('id-ID') : '';
       document.getElementById('edit-menu-category').value = prod.category || 'coffee';
       document.getElementById('edit-menu-image-url').value = prod.image || '';
       document.getElementById('edit-menu-badge-input').value = prod.badge || '';
@@ -5433,10 +5526,42 @@
       return raw ? Number(raw) : NaN;
     }
 
+    function parseEditCostValue() {
+      const raw = String(document.getElementById('edit-menu-cost')?.value || '').replace(/\D/g, '');
+      return raw ? Number(raw) : 0;
+    }
+
     function handleEditPriceInput(el) {
       const digits = String(el.value || '').replace(/\D/g, '');
       el.value = digits ? Number(digits).toLocaleString('id-ID') : '';
       updateEditMenuPreview();
+    }
+
+    function handleEditCostInput(el) {
+      const digits = String(el.value || '').replace(/\D/g, '');
+      el.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+      updateEditMenuMarginPreview();
+    }
+
+    function updateEditMenuMarginPreview() {
+      const el = document.getElementById('edit-menu-margin-preview');
+      if (!el) return;
+      const price = parseEditPriceValue();
+      const cost = parseEditCostValue();
+      if (!Number.isFinite(price) || price <= 0 || cost <= 0) {
+        el.className = 'text-xs font-headline font-semibold text-slate-400 mt-1';
+        el.innerText = 'Isi HPP untuk hitung laba kotor';
+        return;
+      }
+      const margin = price - cost;
+      const pct = Math.round((margin / price) * 100);
+      if (margin >= 0) {
+        el.className = 'text-xs font-headline font-bold text-emerald-700 mt-1 tabular-nums';
+        el.innerText = `+${formatRupiah(margin)} (${pct}% margin)`;
+      } else {
+        el.className = 'text-xs font-headline font-bold text-rose-600 mt-1 tabular-nums';
+        el.innerText = `-${formatRupiah(Math.abs(margin))} (HPP melebihi harga jual)`;
+      }
     }
 
     function highlightEditBadgeChip(badgeVal) {
@@ -5517,6 +5642,7 @@
       document.getElementById('edit-menu-preview-cat').innerText = getCategoryDisplayName(catId).toUpperCase();
       document.getElementById('edit-menu-preview-name').innerText = name;
       document.getElementById('edit-menu-preview-price').innerText = formatRupiah(Number.isFinite(price) ? price : 0);
+      updateEditMenuMarginPreview();
 
       const prevBadge = document.getElementById('edit-menu-preview-badge');
       if (prevBadge) {
@@ -5548,6 +5674,7 @@
       const name = document.getElementById('edit-menu-name').value.trim();
       const description = document.getElementById('edit-menu-desc').value.trim();
       const price = parseEditPriceValue();
+      const costPrice = parseEditCostValue();
       const category = document.getElementById('edit-menu-category').value;
       const badge = document.getElementById('edit-menu-badge-input').value.trim();
       const stock = Number(document.getElementById('edit-menu-stock').value);
@@ -5599,21 +5726,25 @@
         const isDrink = !['snack', 'food', 'additional'].includes(category);
         const endpoint = isEdit ? `/api/products/${productId}` : '/api/products';
         const method = isEdit ? 'PUT' : 'POST';
+        const payload = {
+          name,
+          description,
+          price,
+          category,
+          badge,
+          image,
+          stock,
+          lowStockThreshold,
+          isAvailable,
+          isDrink
+        };
+        if (isOwnerOrAdmin()) {
+          payload.costPrice = costPrice;
+        }
         const res = await authFetch(endpoint, {
           method,
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name,
-            description,
-            price,
-            category,
-            badge,
-            image,
-            stock,
-            lowStockThreshold,
-            isAvailable,
-            isDrink
-          })
+          body: JSON.stringify(payload)
         });
         const saved = await res.json();
         if (!res.ok) throw new Error(saved.error || 'Gagal menyimpan menu');
@@ -6361,12 +6492,19 @@
       }
 
       const totalRevenue = Number(s.totalRevenue || 0);
+      const netSalesSubtotal = Number(s.netSalesSubtotal ?? Math.round(totalRevenue / 1.1));
+      const totalTax = Number(s.totalTax ?? Math.max(0, totalRevenue - netSalesSubtotal));
+      const totalCogs = Number(s.totalCogs || 0);
+      const grossProfit = Number(s.grossProfit ?? (netSalesSubtotal - totalCogs));
+      const grossMarginPct = Number(s.grossMarginPct ?? (netSalesSubtotal > 0 ? ((grossProfit / netSalesSubtotal) * 100).toFixed(1) : 0));
+      const hppCov = s.hppCoverage || { itemsWithHpp: 0, totalItemsSold: 0, productsWithHpp: 0, totalProducts: 0 };
+
       const qrisRevenue = Number(s.qrisRevenue || 0);
       const cashRevenue = Number(s.cashRevenue || 0);
       const qrisCount = Number(s.qrisCount || 0);
       const cashCount = Number(s.cashCount || 0);
       const qrisPct = totalRevenue > 0 ? Math.round((qrisRevenue / totalRevenue) * 100) : 0;
-      const cashPct = totalRevenue > 0 ? Math.round((cashRevenue / totalRevenue) * 100) : 0;
+      const cashPct = totalRevenue > 0 ? Math.max(0, 100 - qrisPct) : 0;
 
       document.getElementById('rep-revenue').innerText = formatRupiah(totalRevenue);
       document.getElementById('rep-orders').innerText = s.totalOrders || 0;
@@ -6383,8 +6521,56 @@
       const revSub = document.getElementById('rep-revenue-sub');
       const ordSub = document.getElementById('rep-orders-sub');
 
-      if (revSub) revSub.innerText = `Transaksi terbayar • Rata-rata ${formatRupiah(s.avgOrderValue || 0)}`;
-      if (ordSub) ordSub.innerText = s.unpaidCount > 0 ? `${s.paidCount} lunas • ${s.unpaidCount} belum bayar` : 'Semua pesanan dalam periode';
+      if (revSub) revSub.innerText = `Omzet ${formatRupiah(netSalesSubtotal)} • PB1 10% ${formatRupiah(totalTax)}`;
+      if (ordSub) {
+        ordSub.innerText = s.unpaidCount > 0
+          ? `${s.paidCount} lunas • ${s.unpaidCount} belum bayar`
+          : `Rata-rata ${formatRupiah(s.avgOrderValue || 0)} / trx`;
+      }
+
+      // Update Rincian Keuangan & Estimasi Laba Kotor (HPP)
+      const netSalesEl = document.getElementById('rep-net-sales');
+      const taxTotalEl = document.getElementById('rep-tax-total');
+      const cogsTotalEl = document.getElementById('rep-cogs-total');
+      const cogsSubEl = document.getElementById('rep-cogs-sub');
+      const profitEl = document.getElementById('rep-gross-profit');
+      const profitSubEl = document.getElementById('rep-gross-profit-sub');
+      const marginPillEl = document.getElementById('rep-gross-margin-pill');
+      const covBadgeEl = document.getElementById('rep-hpp-coverage-badge');
+
+      if (netSalesEl) netSalesEl.innerText = formatRupiah(netSalesSubtotal);
+      if (taxTotalEl) taxTotalEl.innerText = formatRupiah(totalTax);
+      if (cogsTotalEl) cogsTotalEl.innerText = formatRupiah(totalCogs);
+      if (cogsSubEl) {
+        cogsSubEl.innerText = hppCov.totalItemsSold > 0
+          ? `${hppCov.itemsWithHpp} dari ${hppCov.totalItemsSold} item terjual punya HPP`
+          : 'Belum ada item terjual di periode ini';
+      }
+      if (profitEl) {
+        profitEl.innerText = (grossProfit < 0 ? '-' : '') + formatRupiah(Math.abs(grossProfit));
+        profitEl.className = `font-headline font-bold text-lg mt-1 block tabular-nums ${grossProfit < 0 ? 'text-rose-600' : 'text-emerald-700'}`;
+      }
+      if (marginPillEl) {
+        if (hppCov.itemsWithHpp === 0 && hppCov.totalItemsSold > 0) {
+          marginPillEl.innerText = 'HPP belum diisi';
+          marginPillEl.className = 'px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[10px] font-headline font-bold';
+        } else {
+          marginPillEl.innerText = `Margin ${grossMarginPct}%`;
+          marginPillEl.className = `px-1.5 py-0.5 rounded-md text-[10px] font-headline font-bold tabular-nums ${grossProfit < 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}`;
+        }
+      }
+      if (profitSubEl) {
+        profitSubEl.innerText = hppCov.itemsWithHpp === 0 && hppCov.totalItemsSold > 0
+          ? 'Isi HPP di Manajemen Menu untuk akurasi laba'
+          : 'Omzet sebelum PB1 − Total HPP';
+      }
+      if (covBadgeEl) {
+        const allCovered = hppCov.totalProducts > 0 && hppCov.productsWithHpp >= hppCov.totalProducts;
+        covBadgeEl.innerText = `HPP terisi: ${hppCov.productsWithHpp}/${hppCov.totalProducts} menu`;
+        covBadgeEl.className = allCovered
+          ? 'px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-headline font-bold'
+          : 'px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-headline font-bold';
+      }
     }
 
     function renderReportsCharts(rep) {
@@ -6881,12 +7067,12 @@
 
       const visibleTotal = visibleOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
       const avgOrder = visibleOrders.length > 0 ? Math.round(visibleTotal / visibleOrders.length) : 0;
-      const qrisTotal = visibleOrders
-        .filter(o => String(o.paymentMethod || '').toLowerCase().includes('qris'))
-        .reduce((sum, o) => sum + Number(o.total || 0), 0);
-      const cashTotal = visibleOrders
-        .filter(o => !String(o.paymentMethod || '').toLowerCase().includes('qris'))
-        .reduce((sum, o) => sum + Number(o.total || 0), 0);
+      const qrisOrders = visibleOrders.filter(o => String(o.paymentMethod || '').toLowerCase().includes('qris'));
+      const cashOrders = visibleOrders.filter(o => !String(o.paymentMethod || '').toLowerCase().includes('qris'));
+      const qrisTotal = qrisOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+      const cashTotal = cashOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+      const qrisPct = visibleTotal > 0 ? Math.round((qrisTotal / visibleTotal) * 100) : 0;
+      const cashPct = visibleTotal > 0 ? Math.max(0, 100 - qrisPct) : 0;
 
       const periodLabel = activeSalesHistoryDate !== 'all'
         ? formatDateKeyFull(activeSalesHistoryDate)
@@ -6894,10 +7080,16 @@
 
       document.getElementById('sh-kpi-rev-label').innerText = `Total Penjualan (${periodLabel})`;
       document.getElementById('sh-kpi-revenue').innerText = formatRupiah(visibleTotal);
+      const revSubEl = document.getElementById('sh-kpi-rev-sub');
+      if (revSubEl) revSubEl.innerText = `Periode ${periodLabel}`;
       document.getElementById('sh-kpi-count').innerText = visibleOrders.length;
       document.getElementById('sh-kpi-avg').innerText = `Rata-rata ${formatRupiah(avgOrder)} / trx`;
       document.getElementById('sh-kpi-qris').innerText = formatRupiah(qrisTotal);
       document.getElementById('sh-kpi-cash').innerText = formatRupiah(cashTotal);
+      const qrisSubEl = document.getElementById('sh-kpi-qris-sub');
+      const cashSubEl = document.getElementById('sh-kpi-cash-sub');
+      if (qrisSubEl) qrisSubEl.innerText = `${qrisOrders.length} transaksi • ${qrisPct}% dari penjualan`;
+      if (cashSubEl) cashSubEl.innerText = `${cashOrders.length} transaksi • ${cashPct}% dari penjualan`;
 
       const listEl = document.getElementById('sales-history-list');
       if (visibleOrders.length === 0) {
@@ -6955,19 +7147,19 @@
                 <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 font-bold text-[11px]">${tableLabel}</span>
               </td>
               <td class="p-3.5 align-top">
-                <span class="font-semibold text-slate-800 block">${order.customerName || 'Tamu'}</span>
+                <span class="font-semibold text-slate-800 block truncate" title="${escapeAttr(order.customerName || 'Tamu')}">${escapeHtml(order.customerName || 'Tamu')}</span>
                 <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${st.cls}">${st.label}</span>
               </td>
-              <td class="p-3.5 align-top text-slate-600 max-w-xs">
-                <span class="line-clamp-2 leading-relaxed">${itemsSummary || '-'}</span>
-                ${order.specialInstructions ? `<span class="block mt-1 text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5">Catatan: ${order.specialInstructions}</span>` : ''}
+              <td class="p-3.5 align-top text-slate-600">
+                <span class="line-clamp-2 leading-relaxed break-words">${escapeHtml(itemsSummary || '-')}</span>
+                ${order.specialInstructions ? `<span class="block mt-1 text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-1.5 py-0.5 break-words">Catatan: ${escapeHtml(order.specialInstructions)}</span>` : ''}
               </td>
               <td class="p-3.5 align-top whitespace-nowrap">
                 <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isPaid ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200'}">
-                  ${isPaid ? `Lunas (${order.paymentMethod || 'QRIS'})` : 'Belum Bayar'}
+                  ${isPaid ? `Lunas (${escapeHtml(order.paymentMethod || 'QRIS')})` : 'Belum Bayar'}
                 </span>
               </td>
-              <td class="p-3.5 align-top whitespace-nowrap font-headline font-bold text-on-surface">
+              <td class="p-3.5 align-top whitespace-nowrap font-headline font-bold text-on-surface tabular-nums">
                 ${formatRupiah(order.total)}
               </td>
               <td class="p-3.5 align-top whitespace-nowrap text-right">
@@ -7001,7 +7193,16 @@
               </div>
             </div>
             <div class="overflow-x-auto">
-              <table class="w-full text-left text-xs">
+              <table class="w-full min-w-[980px] table-fixed text-left text-xs">
+                <colgroup>
+                  <col class="w-[155px]"/>
+                  <col class="w-[105px]"/>
+                  <col class="w-[155px]"/>
+                  <col/>
+                  <col class="w-[155px]"/>
+                  <col class="w-[120px]"/>
+                  <col class="w-[96px]"/>
+                </colgroup>
                 <thead class="bg-white border-b border-border-subtle text-slate-500 font-headline font-bold uppercase tracking-wider text-[10px]">
                   <tr>
                     <th class="p-3.5">Order & Waktu</th>
@@ -7419,7 +7620,8 @@
       email: 'Email',
       role: 'Role',
       category: 'Kategori',
-      price: 'Harga',
+      price: 'Harga Jual',
+      cost_price: 'Harga Modal (HPP)',
       stock: 'Stok',
       delta: 'Selisih Stok',
       low_stock_threshold: 'Batas Stok Menipis',

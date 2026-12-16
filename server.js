@@ -26,14 +26,14 @@ app.use(express.json({ limit: '8mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Helper mappers (snake_case DB <-> camelCase API)
-function mapProduct(p) {
+function mapProduct(p, includeCost = false) {
   const stock = p.stock !== undefined && p.stock !== null ? Number(p.stock) : 0;
   const lowStockThreshold =
     p.low_stock_threshold !== undefined && p.low_stock_threshold !== null
       ? Number(p.low_stock_threshold)
       : 5;
   const isAvailable = p.is_available !== false;
-  return {
+  const mapped = {
     id: p.id,
     category: p.category,
     name: p.name,
@@ -47,6 +47,10 @@ function mapProduct(p) {
     lowStockThreshold,
     isOrderable: isAvailable && stock > 0,
   };
+  if (includeCost) {
+    mapped.costPrice = Number(p.cost_price || 0);
+  }
+  return mapped;
 }
 
 function mapCategory(c, productCount = 0) {
@@ -393,6 +397,7 @@ app.get('/api/admin/menu', requireAdmin, async (req, res) => {
       if (p.category) countByCat[p.category] = (countByCat[p.category] || 0) + 1;
     });
 
+    const canViewCost = OWNER_ADMIN_ROLES.has(req.adminRole);
     const s = settingsRes.data || {};
     res.json({
       settings: {
@@ -404,7 +409,7 @@ app.get('/api/admin/menu', requireAdmin, async (req, res) => {
         servicePercent: Number(s.service_percent || 0),
       },
       categories: allCats.map((c) => mapCategory(c, c.id === 'all' ? allProds.length : (countByCat[c.id] || 0))),
-      products: allProds.map(mapProduct),
+      products: allProds.map((p) => mapProduct(p, canViewCost)),
       addons: addonRes.data || [],
     });
   } catch (err) {
@@ -839,7 +844,7 @@ app.post('/api/orders', async (req, res) => {
       const [prodCheckRes, catCheckRes] = await Promise.all([
         supabase
           .from('products')
-          .select('id, name, category, stock, is_available')
+          .select('id, name, category, stock, is_available, cost_price')
           .in('id', productIdsToCheck),
         supabase.from('categories').select('id, name, is_active'),
       ]);
@@ -871,6 +876,13 @@ app.post('/api/orders', async (req, res) => {
           });
         }
       }
+
+      // Snapshot Harga Modal (HPP) saat transaksi dibuat agar perubahan HPP di masa depan tidak mengubah laporan lama
+      processedItems.forEach((item) => {
+        if (item.productId != null && prodById[String(item.productId)]) {
+          item.costPrice = Number(prodById[String(item.productId)].cost_price || 0);
+        }
+      });
     }
 
     const tax = Math.round(subtotal * 0.1);
@@ -1158,6 +1170,10 @@ function validateProductPayload(body, isUpdate = false) {
   const name = String(body.name || '').trim();
   const category = String(body.category || '').trim();
   const price = Number(body.price);
+  const costPrice =
+    body.costPrice !== undefined && body.costPrice !== ''
+      ? Number(body.costPrice)
+      : (isUpdate ? undefined : 0);
   const stock = body.stock !== undefined && body.stock !== '' ? Number(body.stock) : (isUpdate ? undefined : 25);
   const lowStockThreshold =
     body.lowStockThreshold !== undefined && body.lowStockThreshold !== ''
@@ -1168,6 +1184,9 @@ function validateProductPayload(body, isUpdate = false) {
   if (!category) return { error: 'Kategori menu wajib dipilih' };
   if (!Number.isFinite(price) || price < 0 || !Number.isInteger(price)) {
     return { error: 'Harga jual harus berupa angka bulat valid (minimal 0)' };
+  }
+  if (costPrice !== undefined && (!Number.isFinite(costPrice) || costPrice < 0 || !Number.isInteger(costPrice))) {
+    return { error: 'Harga modal (HPP) harus berupa angka bulat minimal 0' };
   }
   if (stock !== undefined && (!Number.isFinite(stock) || stock < 0 || !Number.isInteger(stock))) {
     return { error: 'Jumlah stok harus berupa angka bulat minimal 0' };
@@ -1188,6 +1207,7 @@ function validateProductPayload(body, isUpdate = false) {
     image: String(body.image || '').trim(),
   };
 
+  if (costPrice !== undefined) updateObj.cost_price = costPrice;
   if (body.isDrink !== undefined) updateObj.is_drink = Boolean(body.isDrink);
   if (body.isAvailable !== undefined) updateObj.is_available = Boolean(body.isAvailable);
   if (stock !== undefined) updateObj.stock = stock;
@@ -1206,6 +1226,8 @@ app.put('/api/products/:id', requireAdmin, async (req, res) => {
 
     const validated = validateProductPayload(req.body || {}, true);
     if (validated.error) return res.status(400).json({ error: validated.error });
+    const canEditCost = OWNER_ADMIN_ROLES.has(req.adminRole);
+    if (!canEditCost) delete validated.data.cost_price;
 
     // Validasi kategori ada di database & tidak pindah ke kategori nonaktif
     const [existingProdRes, targetCatRes] = await Promise.all([
@@ -1236,11 +1258,11 @@ app.put('/api/products/:id', requireAdmin, async (req, res) => {
     if (error) throw error;
     if (!data) return res.status(404).json({ error: 'Produk tidak ditemukan' });
 
-    const mapped = mapProduct(data);
+    const mapped = mapProduct(data, canEditCost);
     broadcastEvent('menu_updated', { reason: 'product_edited', productId: mapped.id });
 
     // Compute exact diff for single, non-duplicated activity log
-    const trackedFields = ['name', 'category', 'price', 'stock', 'low_stock_threshold', 'is_available', 'badge', 'description', 'image'];
+    const trackedFields = ['name', 'category', 'price', 'cost_price', 'stock', 'low_stock_threshold', 'is_available', 'badge', 'description', 'image'];
     const oldValues = {};
     const newValues = {};
     const changedFields = [];
@@ -1407,6 +1429,8 @@ app.post('/api/products', requireAdmin, async (req, res) => {
     const { id } = req.body || {};
     const validated = validateProductPayload(req.body || {}, Boolean(id));
     if (validated.error) return res.status(400).json({ error: validated.error });
+    const canEditCost = OWNER_ADMIN_ROLES.has(req.adminRole);
+    if (!canEditCost) delete validated.data.cost_price;
 
     if (id) {
       const { data: prev } = await req.db.from('products').select('*').eq('id', Number(id)).maybeSingle();
@@ -1418,7 +1442,7 @@ app.post('/api/products', requireAdmin, async (req, res) => {
         .single();
 
       if (error) throw error;
-      const mapped = mapProduct(data);
+      const mapped = mapProduct(data, canEditCost);
       broadcastEvent('menu_updated', { reason: 'product_edited', productId: mapped.id });
       await logStaffActivity(req.authClient, {
         action: 'menu_updated',
@@ -1464,7 +1488,7 @@ app.post('/api/products', requireAdmin, async (req, res) => {
       .single();
 
     if (error) throw error;
-    const mapped = mapProduct(data);
+    const mapped = mapProduct(data, canEditCost);
     broadcastEvent('menu_updated', { reason: 'product_created', productId: mapped.id });
 
     await logStaffActivity(req.authClient, {
@@ -1972,7 +1996,7 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
         .gte('created_at', startUtcIso)
         .lte('created_at', endUtcIso)
         .order('created_at', { ascending: true }),
-      req.db.from('products').select('id, name, category'),
+      req.db.from('products').select('id, name, category, cost_price'),
       req.db.from('categories').select('id, name, sort_order').order('sort_order', { ascending: true }),
     ]);
 
@@ -1994,9 +2018,21 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
 
     const productCatById = {};
     const productCatByName = {};
+    const productCostById = {};
+    const productCostByName = {};
+    let productsWithHpp = 0;
     productsList.forEach((p) => {
-      if (p.id != null) productCatById[String(p.id)] = p.category || 'lainnya';
-      if (p.name) productCatByName[String(p.name).trim().toLowerCase()] = p.category || 'lainnya';
+      const costVal = Number(p.cost_price || 0);
+      if (costVal > 0) productsWithHpp += 1;
+      if (p.id != null) {
+        productCatById[String(p.id)] = p.category || 'lainnya';
+        productCostById[String(p.id)] = costVal;
+      }
+      if (p.name) {
+        const lower = String(p.name).trim().toLowerCase();
+        productCatByName[lower] = p.category || 'lainnya';
+        productCostByName[lower] = costVal;
+      }
     });
 
     // Summary stats (pendapatan hanya dari transaksi yang sudah dibayar)
@@ -2005,6 +2041,17 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
     const paidCount = paidOrders.length;
     const unpaidCount = totalOrders - paidCount;
     const totalRevenue = paidOrders.reduce((sum, o) => sum + Number(o.total || 0), 0);
+    const netSalesSubtotal = paidOrders.reduce((sum, o) => {
+      if (o.subtotal !== undefined && o.subtotal !== null) return sum + Number(o.subtotal);
+      return sum + Math.round(Number(o.total || 0) / 1.1);
+    }, 0);
+    const totalTax = paidOrders.reduce((sum, o) => {
+      if (o.tax !== undefined && o.tax !== null) return sum + Number(o.tax);
+      const sub = o.subtotal !== undefined && o.subtotal !== null
+        ? Number(o.subtotal)
+        : Math.round(Number(o.total || 0) / 1.1);
+      return sum + Math.max(0, Number(o.total || 0) - sub);
+    }, 0);
     const qrisOrders = paidOrders.filter((o) => String(o.payment_method || '').toLowerCase().includes('qris'));
     const cashOrders = paidOrders.filter((o) => !String(o.payment_method || '').toLowerCase().includes('qris'));
     const qrisCount = qrisOrders.length;
@@ -2082,10 +2129,13 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
       }
     });
 
-    // Category breakdown & Top Menus (hanya dari transaksi yang sudah dibayar)
+    // Category breakdown, Top Menus & HPP / Gross Profit (hanya dari transaksi yang sudah dibayar)
     const catMap = {};
     const menuMap = {};
     let totalItemRevenue = 0;
+    let totalCogs = 0;
+    let totalItemsSold = 0;
+    let itemsWithHpp = 0;
 
     paidOrders.forEach((o) => {
       (o.items || []).forEach((item) => {
@@ -2096,6 +2146,19 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
             : Number(item.price || 0) * qty;
         const itemName = String(item.name || 'Menu Lainnya').trim();
         const itemNameLower = itemName.toLowerCase();
+
+        // Hitung HPP: gunakan snapshot costPrice pada item transaksi (jika > 0), fallback ke cost_price produk saat ini
+        const snapCost = item.costPrice !== undefined && item.costPrice !== null ? Number(item.costPrice) : 0;
+        const prodCost =
+          (item.productId != null && productCostById[String(item.productId)]) ||
+          productCostByName[itemNameLower] ||
+          0;
+        const unitCost = snapCost > 0 ? snapCost : prodCost;
+        totalItemsSold += qty;
+        if (unitCost > 0) {
+          totalCogs += unitCost * qty;
+          itemsWithHpp += qty;
+        }
 
         const catId =
           (item.productId != null && productCatById[String(item.productId)]) ||
@@ -2148,6 +2211,10 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
           : `${formatDateKeyLabel(startKey).shortLabel} – ${formatDateKeyLabel(endKey).shortLabel}`,
     };
 
+    const grossProfit = netSalesSubtotal - totalCogs;
+    const grossMarginPct =
+      netSalesSubtotal > 0 ? Number(((grossProfit / netSalesSubtotal) * 100).toFixed(1)) : 0;
+
     res.json({
       period: {
         type: periodType,
@@ -2158,6 +2225,17 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
       },
       summary: {
         totalRevenue,
+        netSalesSubtotal,
+        totalTax,
+        totalCogs,
+        grossProfit,
+        grossMarginPct,
+        hppCoverage: {
+          itemsWithHpp,
+          totalItemsSold,
+          productsWithHpp,
+          totalProducts: productsList.length,
+        },
         totalOrders,
         paidCount,
         unpaidCount,
