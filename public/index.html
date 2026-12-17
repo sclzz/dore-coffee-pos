@@ -296,7 +296,7 @@
 
           <div class="mt-3 p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between">
             <div class="font-mono text-xs">
-              <div class="text-text-muted text-[10px]">SSID: <strong class="text-slate-800">DORE_Guest</strong></div>
+              <div class="text-text-muted text-[10px]">SSID: <strong id="wifi-ssid-text" class="text-slate-800">DORE_Guest</strong></div>
               <div class="text-slate-700 mt-0.5 font-bold">Pass: <span id="wifi-pass-text" class="text-primary font-bold">dorecoffee2026</span></div>
             </div>
             <button onclick="copyWifiPassword()" id="btn-copy-wifi" class="px-3 py-1.5 bg-white border border-border-subtle rounded-lg text-slate-700 font-headline font-bold text-[11px] shadow-sm hover:bg-slate-100 active:scale-95 transition-all flex items-center gap-1.5">
@@ -309,14 +309,14 @@
         <!-- SECTION 3: TENTANG DORE COFFEE & PASTRY -->
         <div class="bg-white rounded-2xl border border-border-subtle p-4 shadow-sm space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <h4 class="font-headline font-bold text-xs text-on-surface">Tentang DORE Coffee & Pastry</h4>
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[10px] shrink-0">
+            <h4 id="about-dore-title" class="font-headline font-bold text-xs text-on-surface">Tentang DORE Coffee & Pastry</h4>
+            <span id="about-dore-badge-wrap" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[10px] shrink-0">
               <span class="material-symbols-outlined text-[13px]">verified</span>
-              <span>100% Halal</span>
+              <span id="about-dore-badge">100% Halal</span>
             </span>
           </div>
 
-          <p class="text-[11px] text-text-muted leading-relaxed">
+          <p id="about-dore-desc" class="text-[11px] text-text-muted leading-relaxed">
             Kami memanggang biji kopi artisan pilihan dan membuat pastry segar setiap pagi. Jika ada masukan rasa atau preferensi seduhan, beri tahu barista kami.
           </p>
 
@@ -328,11 +328,11 @@
             <div class="space-y-1 text-[11px]">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-text-muted">Senin – Jumat</span>
-                <span class="font-semibold text-on-surface tabular-nums">06:30 – 22:00</span>
+                <span id="hours-weekday-text" class="font-semibold text-on-surface tabular-nums">06:30 – 22:00</span>
               </div>
               <div class="flex items-center justify-between gap-2">
                 <span class="text-text-muted">Weekend & Tanggal Merah</span>
-                <span class="font-semibold text-on-surface tabular-nums">06:30 – 03:00</span>
+                <span id="hours-weekend-text" class="font-semibold text-on-surface tabular-nums">06:30 – 03:00</span>
               </div>
             </div>
           </div>
@@ -405,7 +405,7 @@
   </div>
 
   <!-- Drink Customization Bottom Sheet Modal (Pixel-Perfect from Stitch Screenshot) -->
-  <div id="customize-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end transition-opacity">
+  <div id="customize-modal" class="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end transition-opacity">
     <div class="w-full max-w-md mx-auto bg-surface-card rounded-t-[28px] max-h-[92vh] flex flex-col shadow-2xl animate-[slideUp_0.25s_ease-out]">
       
       <!-- Drag Handle -->
@@ -525,42 +525,8 @@
             <span class="text-[11px] text-text-muted">Bisa pilih &gt; 1</span>
           </div>
 
-          <div class="space-y-2">
-            <!-- Addon 1: Extra Espresso Shot -->
-            <label id="addon-card-espresso" class="p-3 rounded-2xl border-2 border-primary bg-blue-50/40 flex items-center justify-between cursor-pointer transition-all">
-              <div class="flex items-center gap-2.5">
-                <input type="checkbox" id="addon-espresso" onchange="calcModalTotal()" checked class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary"/>
-                <div>
-                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">+ Extra Espresso Shot</span>
-                  <span class="text-[10px] text-text-muted">Ekstra kafein & rasa pekat</span>
-                </div>
-              </div>
-              <span class="font-headline font-bold text-primary text-xs">+Rp 5.000</span>
-            </label>
-
-            <!-- Addon 2: Extra Gula Aren Syrup -->
-            <label id="addon-card-syrup" class="p-3 rounded-2xl border border-border-subtle bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer transition-all">
-              <div class="flex items-center gap-2.5">
-                <input type="checkbox" id="addon-syrup" onchange="calcModalTotal()" class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary"/>
-                <div>
-                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">+ Extra Gula Aren Syrup</span>
-                  <span class="text-[10px] text-text-muted">Ekstra legit manis alami</span>
-                </div>
-              </div>
-              <span class="font-headline font-bold text-primary text-xs">+Rp 5.000</span>
-            </label>
-
-            <!-- Addon 3: Ganti Oat Milk -->
-            <label id="addon-card-oatmilk" class="p-3 rounded-2xl border border-border-subtle bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer transition-all">
-              <div class="flex items-center gap-2.5">
-                <input type="checkbox" id="addon-oatmilk" onchange="calcModalTotal()" class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary"/>
-                <div>
-                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Ganti Oat Milk (Plant-based)</span>
-                  <span class="text-[10px] text-text-muted">Oatside creamy barista blend</span>
-                </div>
-              </div>
-              <span class="font-headline font-bold text-primary text-xs">+Rp 8.000</span>
-            </label>
+          <div class="space-y-2" id="addons-list-container">
+            <!-- Dynamic add-on cards injected by JS -->
           </div>
         </div>
 
@@ -705,7 +671,7 @@
           </div>
         </div>
 
-        <!-- Rincian Pembayaran (PB1 10% Tax Included) -->
+        <!-- Rincian Pembayaran (Pajak & Tarif Layanan Dinamis) -->
         <div class="bg-white p-3.5 rounded-2xl border border-border-subtle shadow-xs space-y-2 text-xs">
           <div class="flex justify-between text-slate-600">
             <span>Subtotal Pesanan</span>
@@ -713,10 +679,14 @@
           </div>
           <div class="flex justify-between text-slate-600">
             <span class="flex items-center gap-1">
-              <span>Pajak Restoran (PB1 10%)</span>
-              <span class="material-symbols-outlined text-slate-400 text-[14px]" title="Pajak Restoran 10%">info</span>
+              <span id="drawer-tax-label">Tax (PB1 10%)</span>
+              <span class="material-symbols-outlined text-slate-400 text-[14px]" id="drawer-tax-info" title="Pajak Restoran">info</span>
             </span>
             <span id="drawer-tax" class="font-semibold text-slate-800">Rp 0</span>
+          </div>
+          <div id="drawer-service-row" class="hidden flex justify-between text-slate-600">
+            <span id="drawer-service-label">Tax Service (0%)</span>
+            <span id="drawer-service" class="font-semibold text-slate-800">Rp 0</span>
           </div>
           <div class="pt-2 border-t border-slate-100 flex justify-between items-center">
             <span class="font-headline font-bold text-xs text-on-surface">Total Pembayaran</span>
@@ -770,7 +740,7 @@
         <!-- Total Breakdown & Countdown -->
         <div class="bg-slate-50 p-3 rounded-2xl border border-border-subtle space-y-1">
           <div class="flex justify-between items-center text-xs text-text-muted">
-            <span>Total Bayar (Inc. PB1 10%)</span>
+            <span id="qris-total-label">Total Bayar</span>
             <span id="qris-total-amount" class="font-headline font-extrabold text-sm text-primary">Rp 0</span>
           </div>
           <div class="flex items-center justify-center gap-1 text-[11px] text-amber-600 font-semibold pt-1">
@@ -828,7 +798,16 @@
 
     // Format Rupiah
     function formatRupiah(num) {
-      return 'Rp ' + Number(num).toLocaleString('id-ID');
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     // Init from URL Query Param
@@ -884,10 +863,35 @@
     }
 
     let allCategories = [];
+    let storeSettings = { taxPercent: 10, servicePercent: 0, storeName: 'DORE Coffee & Pastry' };
+
+    function computeCustomerTotals() {
+      const subtotal = cart.reduce((sum, i) => sum + ((i.price + (i.addonsTotal || 0)) * i.quantity), 0);
+      const taxPercent = Number(storeSettings.taxPercent || 0);
+      const servicePercent = Number(storeSettings.servicePercent || 0);
+      const tax = Math.round(subtotal * (taxPercent / 100));
+      const serviceFee = Math.round(subtotal * (servicePercent / 100));
+      const grandTotal = subtotal + tax + serviceFee;
+      return { subtotal, tax, serviceFee, grandTotal, taxPercent, servicePercent };
+    }
 
     function getCustomerCategoryName(catId) {
       const found = allCategories.find(c => c.id === catId);
       return found ? found.name : catId;
+    }
+
+    function applyStoreInfoToHelpModal() {
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('wifi-ssid-text', storeSettings.wifiSsid || 'DORE_Guest');
+      setTxt('wifi-pass-text', storeSettings.wifiPassword || 'dorecoffee2026');
+      setTxt('about-dore-title', storeSettings.aboutTitle || 'Tentang DORE Coffee & Pastry');
+      const badgeWrap = document.getElementById('about-dore-badge-wrap');
+      const badgeVal = String(storeSettings.aboutBadge ?? '').trim();
+      if (badgeWrap) badgeWrap.classList.toggle('hidden', !badgeVal);
+      setTxt('about-dore-badge', badgeVal);
+      setTxt('about-dore-desc', storeSettings.aboutDescription || 'Kami memanggang biji kopi artisan pilihan dan membuat pastry segar setiap pagi. Jika ada masukan rasa atau preferensi seduhan, beri tahu barista kami.');
+      setTxt('hours-weekday-text', storeSettings.hoursWeekday || '06:30 – 22:00');
+      setTxt('hours-weekend-text', storeSettings.hoursWeekend || '06:30 – 03:00');
     }
 
     // Fetch Menu
@@ -895,6 +899,21 @@
       try {
         const res = await fetch('/api/menu');
         const data = await res.json();
+        if (data.settings) {
+          storeSettings = {
+            storeName: data.settings.storeName || 'DORE Coffee & Pastry',
+            taxPercent: data.settings.taxPercent !== undefined && data.settings.taxPercent !== null ? Number(data.settings.taxPercent) : 10,
+            servicePercent: Number(data.settings.servicePercent || 0),
+            wifiSsid: data.settings.wifiSsid || 'DORE_Guest',
+            wifiPassword: data.settings.wifiPassword || 'dorecoffee2026',
+            aboutTitle: data.settings.aboutTitle || 'Tentang DORE Coffee & Pastry',
+            aboutBadge: data.settings.aboutBadge ?? '100% Halal',
+            aboutDescription: data.settings.aboutDescription || '',
+            hoursWeekday: data.settings.hoursWeekday || '06:30 – 22:00',
+            hoursWeekend: data.settings.hoursWeekend || '06:30 – 03:00'
+          };
+          applyStoreInfoToHelpModal();
+        }
         allCategories = data.categories || [];
         allProducts = data.products || [];
         if (activeCategory !== 'all' && !allCategories.some(c => c.id === activeCategory)) {
@@ -902,6 +921,7 @@
         }
         renderCategories(allCategories);
         renderProducts();
+        updateCartUI();
       } catch (err) {
         console.error('Error loading menu:', err);
       }
@@ -1092,48 +1112,50 @@
       return { espresso: false, syrup: false, oatmilk: false };
     }
 
-    function openCustomizeModal(productId) {
-      const item = allProducts.find(p => p.id === productId);
-      if (!item || !isProductOrderable(item)) return;
+    let editingCartIndex = null;
 
-      const stock = item.stock !== undefined && item.stock !== null ? Number(item.stock) : 25;
-      const alreadyInCart = getCartQtyForProduct(item.id);
-      if (alreadyInCart >= stock) {
-        alert(`Stok "${item.name}" tersisa ${stock} dan sudah semua ada di keranjangmu.`);
-        return;
-      }
+    function formatAddonLabel(addon) {
+      const price = Number(addon.price || 0);
+      return price > 0
+        ? `${addon.name} (+${price % 1000 === 0 ? (price / 1000) + 'k' : price.toLocaleString('id-ID')})`
+        : addon.name;
+    }
 
+    function populateCustomizeModal(item, existingCartItem = null) {
       currentCustomizingItem = item;
-      selectedTemp = 'Ice';
-      selectedSugar = 'Normal (100%)';
-      currentQty = 1;
+      const isDrink = isDrinkProduct(item);
+      const isCoffee = item.category === 'coffee';
+      const itemAddons = Array.isArray(item.addons) ? item.addons : [];
+      const hasAnyAddon = itemAddons.length > 0;
+
+      selectedTemp = (existingCartItem && existingCartItem.temperature && existingCartItem.temperature !== '-')
+        ? existingCartItem.temperature
+        : 'Ice';
+      selectedSugar = (existingCartItem && existingCartItem.sugar && existingCartItem.sugar !== '-')
+        ? existingCartItem.sugar
+        : 'Normal (100%)';
+      currentQty = existingCartItem ? Math.max(1, Number(existingCartItem.quantity || 1)) : 1;
 
       document.getElementById('modal-item-img').src = item.image;
       document.getElementById('modal-item-name').innerText = item.name;
       document.getElementById('modal-item-desc').innerText = item.description || '';
-      
+
       const tagText = `${getCustomerCategoryName(item.category).toUpperCase()}${item.badge ? ' • ' + item.badge.toUpperCase() : ''}`;
       document.getElementById('modal-item-tag').innerText = tagText;
       document.getElementById('modal-item-price').innerText = formatRupiah(item.price);
-      
+
       const notesEl = document.getElementById('modal-item-notes');
-      notesEl.value = '';
-      document.getElementById('notes-char-count').innerText = '0/100';
-      document.getElementById('modal-qty').innerText = '1';
-
-      // Reset all add-ons unchecked by default (optional)
-      document.getElementById('addon-espresso').checked = false;
-      document.getElementById('addon-syrup').checked = false;
-      document.getElementById('addon-oatmilk').checked = false;
-
-      // Show/hide temp, sugar & category-appropriate add-ons
-      const isDrink = isDrinkProduct(item);
-      const isCoffee = item.category === 'coffee';
-      const addonCfg = getDrinkAddonConfig(item);
-      const hasAnyAddon = addonCfg.espresso || addonCfg.syrup || addonCfg.oatmilk;
+      const initialNotes = existingCartItem ? (existingCartItem.notes || '') : '';
+      notesEl.value = initialNotes;
+      document.getElementById('notes-char-count').innerText = `${initialNotes.length}/100`;
+      document.getElementById('modal-qty').innerText = String(currentQty);
 
       const modalTitleEl = document.getElementById('customize-modal-title');
-      if (modalTitleEl) modalTitleEl.innerText = isDrink ? 'Kustomisasi Minuman' : 'Detail Pesanan';
+      if (modalTitleEl) {
+        modalTitleEl.innerText = existingCartItem
+          ? 'Edit Menu Pesanan'
+          : (isDrink ? 'Kustomisasi Minuman' : 'Detail Pesanan');
+      }
 
       document.getElementById('temperature-section').style.display = isDrink ? 'block' : 'none';
       document.getElementById('sugar-section').style.display = isDrink ? 'block' : 'none';
@@ -1146,14 +1168,34 @@
       if (sugarLessEl) sugarLessEl.innerText = isCoffee ? 'Rasa kopi lebih dominan' : 'Manis lebih ringan';
       if (sugarNoEl) sugarNoEl.innerText = 'Tanpa tambahan gula';
 
-      // Show only relevant add-on cards
+      // Render dynamic add-on cards configured for this menu
+      const existingAddons = Array.isArray(existingCartItem?.addons) ? existingCartItem.addons : [];
       document.getElementById('addons-section').style.display = hasAnyAddon ? 'block' : 'none';
-      document.getElementById('addon-card-espresso').style.display = addonCfg.espresso ? 'flex' : 'none';
-      document.getElementById('addon-card-syrup').style.display = addonCfg.syrup ? 'flex' : 'none';
-      document.getElementById('addon-card-oatmilk').style.display = addonCfg.oatmilk ? 'flex' : 'none';
+      const addonsContainer = document.getElementById('addons-list-container');
+      if (addonsContainer) {
+        addonsContainer.innerHTML = itemAddons.map((addon, idx) => {
+          const price = Number(addon.price || 0);
+          const priceLabel = price > 0 ? `+${formatRupiah(price)}` : 'Gratis';
+          const displayName = /^(\+|ganti|extra)/i.test(addon.name) ? addon.name : `+ ${addon.name}`;
+          const formattedLabel = formatAddonLabel(addon);
+          const isChecked = existingAddons.some(a => a === formattedLabel || a === addon.name || a.startsWith(addon.name + ' ('));
+          return `
+            <label id="addon-card-${idx}" class="p-3 rounded-2xl border border-border-subtle bg-white hover:bg-slate-50 flex items-center justify-between gap-2 cursor-pointer transition-all">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <input type="checkbox" id="addon-cb-${idx}" onchange="calcModalTotal()" ${isChecked ? 'checked' : ''} class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary shrink-0"/>
+                <div class="min-w-0">
+                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">${escapeHtml(displayName)}</span>
+                  ${addon.description ? `<span class="text-[10px] text-text-muted block">${escapeHtml(addon.description)}</span>` : ''}
+                </div>
+              </div>
+              <span class="font-headline font-bold text-primary text-xs shrink-0">${priceLabel}</span>
+            </label>
+          `;
+        }).join('');
+      }
 
-      selectTemp('Ice');
-      selectSugar('Normal (100%)');
+      selectTemp(selectedTemp);
+      selectSugar(selectedSugar);
       calcModalTotal();
 
       const modal = document.getElementById('customize-modal');
@@ -1161,7 +1203,43 @@
       modal.classList.add('flex');
     }
 
+    function openCustomizeModal(productId) {
+      const item = allProducts.find(p => p.id === productId);
+      if (!item || !isProductOrderable(item)) return;
+
+      const stock = item.stock !== undefined && item.stock !== null ? Number(item.stock) : 25;
+      const alreadyInCart = getCartQtyForProduct(item.id);
+      if (alreadyInCart >= stock) {
+        alert(`Stok "${item.name}" tersisa ${stock} dan sudah semua ada di keranjangmu.`);
+        return;
+      }
+
+      editingCartIndex = null;
+      populateCustomizeModal(item, null);
+    }
+
+    function editCartItem(idx) {
+      const existing = cart[idx];
+      if (!existing) return;
+      const product = allProducts.find(p => p.id === existing.productId) || {
+        id: existing.productId,
+        name: existing.name,
+        price: existing.price,
+        image: existing.image,
+        category: existing.temperature !== '-' ? 'coffee' : 'food',
+        description: '',
+        isDrink: existing.temperature !== '-',
+        isOrderable: true,
+        isAvailable: true,
+        stock: 99,
+        addons: []
+      };
+      editingCartIndex = idx;
+      populateCustomizeModal(product, existing);
+    }
+
     function closeCustomizeModal() {
+      editingCartIndex = null;
       const modal = document.getElementById('customize-modal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
@@ -1225,7 +1303,9 @@
       const stock = currentCustomizingItem.stock !== undefined && currentCustomizingItem.stock !== null
         ? Number(currentCustomizingItem.stock)
         : 99;
-      const remaining = Math.max(1, stock - getCartQtyForProduct(currentCustomizingItem.id));
+      const editingOwnQty = (editingCartIndex !== null && cart[editingCartIndex]) ? Number(cart[editingCartIndex].quantity || 0) : 0;
+      const otherCartQty = Math.max(0, getCartQtyForProduct(currentCustomizingItem.id) - editingOwnQty);
+      const remaining = Math.max(1, stock - otherCartQty);
       currentQty = Math.min(remaining, Math.max(1, currentQty + delta));
       document.getElementById('modal-qty').innerText = currentQty;
       calcModalTotal();
@@ -1234,20 +1314,14 @@
     function calcModalTotal() {
       if (!currentCustomizingItem) return;
       let addonSum = 0;
-      
-      const addonCfg = getDrinkAddonConfig(currentCustomizingItem);
-      const espChecked = addonCfg.espresso && document.getElementById('addon-espresso').checked;
-      const syrChecked = addonCfg.syrup && document.getElementById('addon-syrup').checked;
-      const oatChecked = addonCfg.oatmilk && document.getElementById('addon-oatmilk').checked;
+      const itemAddons = Array.isArray(currentCustomizingItem.addons) ? currentCustomizingItem.addons : [];
 
-      // Update card border styles according to checked state
-      updateAddonCardStyle('addon-card-espresso', espChecked);
-      updateAddonCardStyle('addon-card-syrup', syrChecked);
-      updateAddonCardStyle('addon-card-oatmilk', oatChecked);
-
-      if (espChecked) addonSum += 5000;
-      if (syrChecked) addonSum += 5000;
-      if (oatChecked) addonSum += 8000;
+      itemAddons.forEach((addon, idx) => {
+        const cb = document.getElementById(`addon-cb-${idx}`);
+        const checked = Boolean(cb && cb.checked);
+        updateAddonCardStyle(`addon-card-${idx}`, checked);
+        if (checked) addonSum += Number(addon.price || 0);
+      });
 
       const oneItemTotal = currentCustomizingItem.price + addonSum;
       const grandTotal = oneItemTotal * currentQty;
@@ -1259,7 +1333,8 @@
       
       document.getElementById('subtotal-calc-text').innerText = stripText;
       document.getElementById('subtotal-calc-price').innerText = formatRupiah(oneItemTotal);
-      document.getElementById('modal-btn-cta').innerText = `Tambahkan ke Pesanan - ${formatRupiah(grandTotal)}`;
+      const ctaPrefix = editingCartIndex !== null ? 'Simpan Perubahan' : 'Tambahkan ke Pesanan';
+      document.getElementById('modal-btn-cta').innerText = `${ctaPrefix} - ${formatRupiah(grandTotal)}`;
     }
 
     function updateAddonCardStyle(cardId, isChecked) {
@@ -1278,32 +1353,31 @@
       const stock = currentCustomizingItem.stock !== undefined && currentCustomizingItem.stock !== null
         ? Number(currentCustomizingItem.stock)
         : 99;
-      if (getCartQtyForProduct(currentCustomizingItem.id) + currentQty > stock) {
+      const isEditing = editingCartIndex !== null && Boolean(cart[editingCartIndex]);
+      const editingOwnQty = isEditing ? Number(cart[editingCartIndex].quantity || 0) : 0;
+      const otherCartQty = Math.max(0, getCartQtyForProduct(currentCustomizingItem.id) - editingOwnQty);
+      if (otherCartQty + currentQty > stock) {
         alert(`Maaf, stok "${currentCustomizingItem.name}" hanya tersisa ${stock}.`);
         return;
       }
 
       const notes = document.getElementById('modal-item-notes').value.trim();
       const isDrink = isDrinkProduct(currentCustomizingItem);
-      const addonCfg = getDrinkAddonConfig(currentCustomizingItem);
+      const itemAddons = Array.isArray(currentCustomizingItem.addons) ? currentCustomizingItem.addons : [];
 
       const addons = [];
       let addonsTotal = 0;
-      if (addonCfg.espresso && document.getElementById('addon-espresso').checked) {
-        addons.push('Extra Espresso Shot (+5k)');
-        addonsTotal += 5000;
-      }
-      if (addonCfg.syrup && document.getElementById('addon-syrup').checked) {
-        addons.push('Extra Gula Aren Syrup (+5k)');
-        addonsTotal += 5000;
-      }
-      if (addonCfg.oatmilk && document.getElementById('addon-oatmilk').checked) {
-        addons.push('Ganti Oat Milk (+8k)');
-        addonsTotal += 8000;
-      }
+      itemAddons.forEach((addon, idx) => {
+        const cb = document.getElementById(`addon-cb-${idx}`);
+        if (cb && cb.checked) {
+          const price = Number(addon.price || 0);
+          addons.push(formatAddonLabel(addon));
+          addonsTotal += price;
+        }
+      });
 
       const cartItem = {
-        cartItemId: Date.now() + Math.random(),
+        cartItemId: isEditing ? cart[editingCartIndex].cartItemId : (Date.now() + Math.random()),
         productId: currentCustomizingItem.id,
         name: currentCustomizingItem.name,
         price: currentCustomizingItem.price,
@@ -1316,9 +1390,17 @@
         notes: notes,
       };
 
-      cart.push(cartItem);
-      updateCartUI();
-      closeCustomizeModal();
+      if (isEditing) {
+        cart[editingCartIndex] = cartItem;
+        editingCartIndex = null;
+        updateCartUI();
+        closeCustomizeModal();
+        openCartDrawer();
+      } else {
+        cart.push(cartItem);
+        updateCartUI();
+        closeCustomizeModal();
+      }
     }
 
     // Update Floating Cart
@@ -1328,9 +1410,7 @@
       const totalPriceEl = document.getElementById('cart-total-price');
 
       const totalItems = cart.reduce((sum, i) => sum + i.quantity, 0);
-      const subtotal = cart.reduce((sum, i) => sum + ((i.price + (i.addonsTotal || 0)) * i.quantity), 0);
-      const tax = Math.round(subtotal * 0.10);
-      const totalAmount = subtotal + tax;
+      const { grandTotal: totalAmount } = computeCustomerTotals();
 
       if (totalItems > 0) {
         floatCart.classList.remove('hidden');
@@ -1369,11 +1449,17 @@
               
               <div class="flex-1 min-w-0 flex flex-col justify-between">
                 <div>
-                  <div class="flex items-start justify-between gap-1">
+                  <div class="flex items-start justify-between gap-2">
                     <h4 class="font-headline font-bold text-xs text-on-surface line-clamp-1">${item.name}</h4>
-                    <button type="button" onclick="removeCartItem(${idx})" class="text-slate-400 hover:text-red-600 transition-colors p-0.5" title="Hapus menu">
-                      <span class="material-symbols-outlined text-[16px]">delete</span>
-                    </button>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" onclick="editCartItem(${idx})" class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-blue-50 text-slate-600 hover:text-primary text-[11px] font-semibold transition-colors" title="Edit menu">
+                        <span class="material-symbols-outlined text-[14px]">edit</span>
+                        <span>Edit</span>
+                      </button>
+                      <button type="button" onclick="removeCartItem(${idx})" class="text-slate-400 hover:text-red-600 transition-colors p-0.5" title="Hapus menu">
+                        <span class="material-symbols-outlined text-[16px]">delete</span>
+                      </button>
+                    </div>
                   </div>
 
                   <!-- Variant & Add-on Badges -->
@@ -1420,10 +1506,17 @@
         }).join('');
       }
 
-      // Calculations with 10% PB1 Restaurant Tax
-      const subtotal = cart.reduce((sum, i) => sum + ((i.price + (i.addonsTotal || 0)) * i.quantity), 0);
-      const tax = Math.round(subtotal * 0.10);
-      const grandTotal = subtotal + tax;
+      // Calculations with dynamic tax & service fee from storeSettings
+      const { subtotal, tax, serviceFee, grandTotal, taxPercent, servicePercent } = computeCustomerTotals();
+
+      const taxLabelEl = document.getElementById('drawer-tax-label');
+      if (taxLabelEl) taxLabelEl.innerText = `Tax (PB1 ${taxPercent}%)`;
+      const svcRowEl = document.getElementById('drawer-service-row');
+      const svcLabelEl = document.getElementById('drawer-service-label');
+      const svcEl = document.getElementById('drawer-service');
+      if (svcRowEl) svcRowEl.classList.toggle('hidden', servicePercent <= 0);
+      if (svcLabelEl) svcLabelEl.innerText = `Tax Service (${servicePercent}%)`;
+      if (svcEl) svcEl.innerText = formatRupiah(serviceFee);
 
       document.getElementById('drawer-subtotal').innerText = formatRupiah(subtotal);
       document.getElementById('drawer-tax').innerText = formatRupiah(tax);
@@ -1494,9 +1587,7 @@
       const submitIcon = document.getElementById('btn-submit-icon');
       const submitLabel = document.getElementById('btn-submit-label');
 
-      const subtotal = cart.reduce((sum, i) => sum + ((i.price + (i.addonsTotal || 0)) * i.quantity), 0);
-      const tax = Math.round(subtotal * 0.10);
-      const grandTotal = subtotal + tax;
+      const { grandTotal } = computeCustomerTotals();
 
       if (!qrisCard || !cashCard) return;
 
@@ -1579,9 +1670,15 @@
 
     // QRIS Flow & Payment Success Celebration
     function openQrisModal(customerName) {
-      const subtotal = cart.reduce((sum, i) => sum + ((i.price + (i.addonsTotal || 0)) * i.quantity), 0);
-      const tax = Math.round(subtotal * 0.10);
-      const grandTotal = subtotal + tax;
+      const { grandTotal, taxPercent, servicePercent } = computeCustomerTotals();
+      const qrisLbl = document.getElementById('qris-total-label');
+      if (qrisLbl) {
+        qrisLbl.innerText = servicePercent > 0
+          ? `Total Bayar (Pajak ${taxPercent}% + Layanan ${servicePercent}%)`
+          : taxPercent > 0
+            ? `Total Bayar (Inc. PB1 ${taxPercent}%)`
+            : 'Total Bayar';
+      }
 
       currentPendingOrderPayload = {
         table: currentTable,
@@ -1896,7 +1993,7 @@
     }
 
     function copyWifiPassword() {
-      const pass = 'dorecoffee2026';
+      const pass = storeSettings.wifiPassword || document.getElementById('wifi-pass-text')?.textContent?.trim() || 'dorecoffee2026';
       navigator.clipboard.writeText(pass).then(() => {
         const btn = document.getElementById('btn-copy-wifi');
         const label = document.getElementById('copy-btn-label');
@@ -1907,7 +2004,7 @@
           label.innerText = 'Salin';
         }, 2500);
       }).catch(() => {
-        alert('Password WiFi: dorecoffee2026');
+        alert('Password WiFi: ' + pass);
       });
     }
 

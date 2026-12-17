@@ -46,22 +46,44 @@
     body { font-family: 'Inter', sans-serif; }
     h1, h2, h3, h4, .font-headline { font-family: 'Plus Jakarta Sans', sans-serif; }
 
+    @keyframes dore-shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+    @keyframes dore-toast-in {
+      from { opacity: 0; transform: translateX(18px) scale(0.97); }
+      to { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    @keyframes dore-empty-flash {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); border-color: #f59e0b; }
+      100% { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); border-color: #e2e8f0; }
+    }
+    .animate-dore-shake { animation: dore-shake 0.36s cubic-bezier(.36,.07,.19,.97) both; }
+    .animate-dore-toast-in { animation: dore-toast-in 0.24s cubic-bezier(.22,1,.36,1) both; }
+    .animate-dore-empty-flash { animation: dore-empty-flash 0.85s ease-out both; }
+
     @media print {
       @page {
         size: 58mm auto;
         margin: 0;
       }
       /* Hide all UI elements when printing receipt */
-      body.printing-receipt > *:not(#printable-receipt) {
+      body.printing-receipt > *:not(#printable-receipt),
+      body.printing-kot > *:not(#printable-kot) {
         display: none !important;
       }
-      body.printing-receipt {
+      body.printing-receipt,
+      body.printing-kot {
         background: #fff !important;
         color: #000 !important;
         margin: 0 !important;
         padding: 0 !important;
       }
-      body.printing-receipt #printable-receipt {
+      body.printing-receipt #printable-receipt,
+      body.printing-kot #printable-kot {
         display: block !important;
         visibility: visible !important;
         position: static !important;
@@ -76,47 +98,51 @@
         font-size: 11px !important;
         line-height: 1.35 !important;
       }
-      body.printing-receipt #printable-receipt * {
+      body.printing-receipt #printable-receipt *,
+      body.printing-kot #printable-kot * {
         visibility: visible !important;
         color: #000 !important;
       }
 
-      /* Print table QR cards mode (when NOT printing receipt) */
-      body:not(.printing-receipt) aside,
-      body:not(.printing-receipt) header,
-      body:not(.printing-receipt) #view-pos,
-      body:not(.printing-receipt) #view-menu,
-      body:not(.printing-receipt) #view-reports,
-      body:not(.printing-receipt) #view-history,
-      body:not(.printing-receipt) #view-accounts,
-      body:not(.printing-receipt) #view-activity,
-      body:not(.printing-receipt) #view-notifications,
-      body:not(.printing-receipt) #view-feedback,
-      body:not(.printing-receipt) #feedback-detail-modal,
-      body:not(.printing-receipt) #pos-customize-modal,
-      body:not(.printing-receipt) #notification-drawer,
-      body:not(.printing-receipt) #notification-drawer-backdrop,
-      body:not(.printing-receipt) #payment-modal,
-      body:not(.printing-receipt) #table-history-modal,
-      body:not(.printing-receipt) #table-manage-modal,
-      body:not(.printing-receipt) #edit-menu-modal,
-      body:not(.printing-receipt) #quick-stock-modal,
-      body:not(.printing-receipt) #manage-categories-modal,
-      body:not(.printing-receipt) #profile-settings-modal,
-      body:not(.printing-receipt) #create-account-modal,
-      body:not(.printing-receipt) #reset-password-modal,
-      body:not(.printing-receipt) #account-detail-modal,
-      body:not(.printing-receipt) #activity-detail-modal,
-      body:not(.printing-receipt) #printable-receipt,
-      body:not(.printing-receipt) #admin-toast-container {
+      /* Print table QR cards mode (when NOT printing receipt or KOT) */
+      body:not(.printing-receipt):not(.printing-kot) aside,
+      body:not(.printing-receipt):not(.printing-kot) header,
+      body:not(.printing-receipt):not(.printing-kot) #view-pos,
+      body:not(.printing-receipt):not(.printing-kot) #view-menu,
+      body:not(.printing-receipt):not(.printing-kot) #view-reports,
+      body:not(.printing-receipt):not(.printing-kot) #view-history,
+      body:not(.printing-receipt):not(.printing-kot) #view-accounts,
+      body:not(.printing-receipt):not(.printing-kot) #view-activity,
+      body:not(.printing-receipt):not(.printing-kot) #view-notifications,
+      body:not(.printing-receipt):not(.printing-kot) #view-feedback,
+      body:not(.printing-receipt):not(.printing-kot) #view-settings,
+      body:not(.printing-receipt):not(.printing-kot) #feedback-detail-modal,
+      body:not(.printing-receipt):not(.printing-kot) #pos-customize-modal,
+      body:not(.printing-receipt):not(.printing-kot) #notification-drawer,
+      body:not(.printing-receipt):not(.printing-kot) #notification-drawer-backdrop,
+      body:not(.printing-receipt):not(.printing-kot) #payment-modal,
+      body:not(.printing-receipt):not(.printing-kot) #kitchen-printer-modal,
+      body:not(.printing-receipt):not(.printing-kot) #table-history-modal,
+      body:not(.printing-receipt):not(.printing-kot) #table-manage-modal,
+      body:not(.printing-receipt):not(.printing-kot) #edit-menu-modal,
+      body:not(.printing-receipt):not(.printing-kot) #quick-stock-modal,
+      body:not(.printing-receipt):not(.printing-kot) #manage-categories-modal,
+      body:not(.printing-receipt):not(.printing-kot) #profile-settings-modal,
+      body:not(.printing-receipt):not(.printing-kot) #create-account-modal,
+      body:not(.printing-receipt):not(.printing-kot) #reset-password-modal,
+      body:not(.printing-receipt):not(.printing-kot) #account-detail-modal,
+      body:not(.printing-receipt):not(.printing-kot) #activity-detail-modal,
+      body:not(.printing-receipt):not(.printing-kot) #printable-receipt,
+      body:not(.printing-receipt):not(.printing-kot) #printable-kot,
+      body:not(.printing-receipt):not(.printing-kot) #admin-toast-container {
         display: none !important;
       }
-      body:not(.printing-receipt) #view-tables {
+      body:not(.printing-receipt):not(.printing-kot) #view-tables {
         display: block !important;
         width: 100% !important;
       }
-      body:not(.printing-receipt) .print-hide,
-      body:not(.printing-receipt) .table-card-inactive {
+      body:not(.printing-receipt):not(.printing-kot) .print-hide,
+      body:not(.printing-receipt):not(.printing-kot) .table-card-inactive {
         display: none !important;
       }
     }
@@ -147,9 +173,12 @@
 
         <!-- Navigation Links -->
         <nav class="p-3 space-y-1">
-          <button onclick="switchTab('pos')" id="tab-btn-pos" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors bg-primary text-white shadow-sm">
-            <span class="material-symbols-outlined text-[20px]">point_of_sale</span>
-            <span>POS & Live Kitchen</span>
+          <button onclick="switchTab('pos')" id="tab-btn-pos" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors bg-primary text-white shadow-sm">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[20px]">point_of_sale</span>
+              <span class="truncate">POS &amp; Live Kitchen</span>
+            </span>
+            <span id="sidebar-pos-badge" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[10px] font-bold items-center justify-center tabular-nums">0</span>
           </button>
           <button onclick="switchTab('tables')" id="tab-btn-tables" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
             <span class="material-symbols-outlined text-[20px]">qr_code_2</span>
@@ -190,6 +219,10 @@
               <span class="material-symbols-outlined text-[20px]">reviews</span>
               <span>Ulasan Pelanggan</span>
             </button>
+            <button onclick="switchTab('settings')" id="tab-btn-settings" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface">
+              <span class="material-symbols-outlined text-[20px]">storefront</span>
+              <span>Pengaturan Toko</span>
+            </button>
           </div>
         </nav>
       </div>
@@ -197,7 +230,7 @@
       <!-- User / Session Footer -->
       <div class="p-4 border-t border-border-subtle bg-slate-50">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-[10px] uppercase tracking-wider font-bold text-text-muted">Terminal Kasir</span>
+          <span class="text-[10px] uppercase tracking-wider font-bold text-text-muted">Terminal Kasir &amp; Barista</span>
           <span class="inline-flex items-center gap-1 text-[10px] text-status-ready font-semibold">
             <span class="w-1.5 h-1.5 rounded-full bg-status-ready animate-pulse"></span>
             Live Sync
@@ -229,17 +262,13 @@
 
     <!-- Top Action Header Bar -->
     <header class="h-16 min-h-[4rem] shrink-0 bg-surface-card border-b border-border-subtle px-6 flex items-center justify-between sticky top-0 z-10 shadow-sm">
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-3 min-w-0">
         <button onclick="toggleSidebar()" id="sidebar-toggle-btn" title="Buka / Tutup Sidebar" class="w-9 h-9 rounded-xl border border-border-subtle bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-primary flex items-center justify-center transition-colors shrink-0 cursor-pointer">
           <span id="sidebar-toggle-icon" class="material-symbols-outlined text-[20px]">menu_open</span>
         </button>
-        <div class="flex items-center gap-1.5 px-3 py-1 bg-amber-50 text-amber-800 rounded-full text-xs font-semibold">
-          <span class="material-symbols-outlined text-[16px]">notifications_active</span>
-          <span>Pesanan Baru: <strong id="top-pending-count">0</strong></span>
-        </div>
-        <div class="flex items-center gap-1.5 px-3 py-1 bg-blue-50 text-blue-800 rounded-full text-xs font-semibold">
-          <span class="material-symbols-outlined text-[16px]">local_cafe</span>
-          <span>Pesanan Diproses: <strong id="top-processing-count">0</strong></span>
+        <div class="min-w-0">
+          <h2 id="topbar-page-title" class="font-headline font-bold text-sm sm:text-[15px] text-on-surface tracking-tight truncate leading-tight">POS &amp; Live Kitchen</h2>
+          <p id="topbar-page-subtitle" class="text-[11px] text-text-muted truncate hidden sm:block leading-tight">Kasir walk-in, antrean meja &amp; cetak struk</p>
         </div>
       </div>
 
@@ -288,32 +317,80 @@
         
         <!-- LEFT PANEL: Live Table Orders Feed (Kitchen & Barista) -->
         <div class="col-span-12 lg:col-span-6 flex flex-col gap-4">
-          <div class="bg-surface-card rounded-2xl border border-border-subtle p-4 shadow-sm flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
-                <span class="material-symbols-outlined text-[20px]">soup_kitchen</span>
+          <div class="bg-surface-card rounded-2xl border border-border-subtle shadow-sm overflow-hidden">
+            <!-- Baris 1: Judul & Filter Status -->
+            <div class="p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]">soup_kitchen</span>
+                </div>
+                <div class="min-w-0">
+                  <h3 class="font-headline font-bold text-sm text-on-surface leading-tight">Pesanan Meja Masuk</h3>
+                  <p class="text-[11px] text-text-muted leading-snug mt-0.5">Antrean Kasir &amp; Barista secara real-time</p>
+                </div>
               </div>
-              <div class="min-w-0">
-                <h3 class="font-headline font-bold text-sm text-on-surface leading-tight">Pesanan Meja Masuk</h3>
-                <p class="text-[11px] text-text-muted leading-snug mt-0.5">Pantau antrean pesanan pelanggan secara real-time</p>
+
+              <!-- Filter Status Pills -->
+              <div class="flex items-center gap-0.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold text-slate-500 shrink-0 self-start xl:self-auto">
+                <button onclick="filterOrders('all')" id="order-filter-all" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-slate-700 shadow-sm font-bold whitespace-nowrap cursor-pointer">Semua</button>
+                <button onclick="filterOrders('pending')" id="order-filter-pending" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-rose-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">
+                  <span>Baru</span>
+                  <span id="order-badge-pending" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-headline font-bold items-center justify-center leading-none tabular-nums">0</span>
+                </button>
+                <button onclick="filterOrders('processing')" id="order-filter-processing" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-blue-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">
+                  <span>Proses Pesanan</span>
+                  <span id="order-badge-processing" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-blue-500 text-white text-[10px] font-headline font-bold items-center justify-center leading-none tabular-nums">0</span>
+                </button>
+                <button onclick="filterOrders('unpaid')" id="order-filter-unpaid" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-orange-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">
+                  <span>Belum Bayar</span>
+                  <span id="order-badge-unpaid" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-white text-[10px] font-headline font-bold items-center justify-center leading-none tabular-nums">0</span>
+                </button>
               </div>
             </div>
 
-            <!-- Filter Status Pills -->
-            <div class="flex items-center gap-0.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold text-slate-500 shrink-0 self-start xl:self-auto">
-              <button onclick="filterOrders('all')" id="order-filter-all" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-slate-700 shadow-sm font-bold whitespace-nowrap cursor-pointer">Semua</button>
-              <button onclick="filterOrders('pending')" id="order-filter-pending" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-rose-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">
-                <span>Baru</span>
-                <span id="order-badge-pending" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-headline font-bold items-center justify-center leading-none tabular-nums">0</span>
-              </button>
-              <button onclick="filterOrders('processing')" id="order-filter-processing" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-blue-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">
-                <span>Proses</span>
-                <span id="order-badge-processing" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-blue-500 text-white text-[10px] font-headline font-bold items-center justify-center leading-none tabular-nums">0</span>
-              </button>
-              <button onclick="filterOrders('unpaid')" id="order-filter-unpaid" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-orange-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">
-                <span>Belum Bayar</span>
-                <span id="order-badge-unpaid" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-white text-[10px] font-headline font-bold items-center justify-center leading-none tabular-nums">0</span>
-              </button>
+            <!-- Sub-Filter Stasiun (muncul otomatis saat tab Proses aktif) -->
+            <div id="order-processing-station-bar" class="hidden px-4 py-2 bg-blue-50/40 border-t border-blue-100/80 items-center justify-between gap-2 flex-wrap">
+              <span class="text-[11px] font-headline font-semibold text-slate-500">Filter Stasiun:</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button onclick="filterOrders('processing')" id="order-subfilter-processing" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-headline font-bold shadow-xs whitespace-nowrap cursor-pointer transition-colors">
+                  <span>Semua Proses</span>
+                  <span id="order-badge-sub-processing" class="hidden min-w-[17px] h-[17px] px-1 rounded-full bg-white/25 text-white text-[10px] font-bold items-center justify-center leading-none tabular-nums">0</span>
+                </button>
+                <button onclick="filterOrders('processing-bar')" id="order-subfilter-processing-bar" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-blue-200/80 text-primary hover:bg-blue-50 text-[11px] font-headline font-semibold whitespace-nowrap cursor-pointer transition-colors">
+                  <span class="material-symbols-outlined text-[14px]">local_cafe</span>
+                  <span>Proses Bar</span>
+                  <span id="order-badge-processing-bar" class="hidden min-w-[17px] h-[17px] px-1 rounded-full bg-primary text-white text-[10px] font-bold items-center justify-center leading-none tabular-nums">0</span>
+                </button>
+                <button onclick="filterOrders('processing-kitchen')" id="order-subfilter-processing-kitchen" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-amber-200/90 text-amber-800 hover:bg-amber-50 text-[11px] font-headline font-semibold whitespace-nowrap cursor-pointer transition-colors">
+                  <span class="material-symbols-outlined text-[14px]">restaurant</span>
+                  <span>Proses Kitchen</span>
+                  <span id="order-badge-processing-kitchen" class="hidden min-w-[17px] h-[17px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold items-center justify-center leading-none tabular-nums">0</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Baris 2: Strip Kontrol Printer Bar & Dapur + Auto Tiket -->
+            <div class="px-4 py-2.5 bg-slate-50/75 border-t border-slate-100 flex items-center justify-between gap-2.5 flex-wrap">
+              <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" id="btn-bar-printer" onclick="openPrinterModal('bar')" title="Hubungkan Printer Thermal Bar (Bluetooth / COM Port)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-border-subtle hover:border-primary text-[11px] font-headline font-semibold text-slate-600 hover:text-primary cursor-pointer transition-colors">
+                  <span id="bar-printer-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+                  <span class="material-symbols-outlined text-[15px]">local_cafe</span>
+                  <span id="bar-printer-btn-label" class="max-w-[140px] truncate">Printer Bar</span>
+                </button>
+                <button type="button" id="btn-kitchen-printer" onclick="openPrinterModal('kitchen')" title="Hubungkan Printer Thermal Dapur (Bluetooth / COM Port)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-border-subtle hover:border-primary text-[11px] font-headline font-semibold text-slate-600 hover:text-primary cursor-pointer transition-colors">
+                  <span id="kitchen-printer-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+                  <span class="material-symbols-outlined text-[15px]">restaurant</span>
+                  <span id="kitchen-printer-btn-label" class="max-w-[140px] truncate">Printer Dapur</span>
+                </button>
+              </div>
+
+              <label title="Otomatis cetak tiket Bar (BOT) ke Printer Bar & tiket Dapur (KOT) ke Printer Dapur saat pesanan lunas dikonfirmasi" class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <span class="text-[11px] font-headline font-semibold text-slate-600">Auto Print</span>
+                <span class="relative inline-flex items-center">
+                  <input type="checkbox" id="pos-auto-kot-toggle" onchange="toggleAutoKot(this.checked)" class="sr-only peer"/>
+                  <span class="w-8 h-[18px] bg-slate-300 rounded-full peer peer-checked:bg-primary transition-colors after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:w-[14px] after:h-[14px] after:bg-white after:rounded-full after:shadow-xs after:transition-transform peer-checked:after:translate-x-[14px]"></span>
+                </span>
+              </label>
             </div>
           </div>
 
@@ -383,12 +460,20 @@
         <!-- RIGHT PANEL: Walk-in POS Register (Kasir Langsung) -->
         <div class="col-span-12 lg:col-span-6 flex flex-col gap-4">
           <div class="bg-surface-card rounded-2xl border border-border-subtle p-4 shadow-sm">
-            <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
               <div class="flex items-center gap-2">
                 <span class="material-symbols-outlined text-primary text-[22px]">point_of_sale</span>
-                <h3 class="font-headline font-bold text-base text-on-surface">Kasir Langsung (Walk-In)</h3>
+                <div>
+                  <h3 class="font-headline font-bold text-base text-on-surface leading-tight">Kasir &amp; Barista (Walk-In)</h3>
+                  <span class="text-[10px] text-text-muted block">Input pesanan langsung di meja bar</span>
+                </div>
               </div>
-              <div class="flex gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" id="btn-cashier-printer" onclick="openPrinterModal('cashier')" title="Hubungkan Printer Thermal Kasir (Bluetooth / COM Port)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-border-subtle hover:border-primary text-[11px] font-headline font-semibold text-slate-600 hover:text-primary cursor-pointer transition-colors">
+                  <span id="cashier-printer-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+                  <span class="material-symbols-outlined text-[15px]">bluetooth</span>
+                  <span id="cashier-printer-btn-label" class="max-w-[115px] truncate">Printer Kasir</span>
+                </button>
                 <select id="pos-table-select" class="text-xs bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700">
                   <option value="Take Away">Take Away (Bungkus)</option>
                   <!-- Active tables synced dynamically from database -->
@@ -414,7 +499,7 @@
           </div>
 
           <!-- POS Cart & Checkout Box -->
-          <div class="bg-surface-card rounded-2xl border border-border-subtle p-4 shadow-sm flex flex-col justify-between">
+          <div id="pos-cart-box" class="bg-surface-card rounded-2xl border border-border-subtle p-4 shadow-sm flex flex-col justify-between transition-colors">
             <div class="flex items-center justify-between gap-2 mb-2.5">
               <h4 class="font-headline font-bold text-xs uppercase tracking-wider text-text-muted shrink-0">Keranjang Kasir</h4>
               <div class="relative flex-1 max-w-[220px]">
@@ -433,16 +518,20 @@
                 <span id="pos-cart-subtotal" class="font-semibold text-slate-700">Rp 0</span>
               </div>
               <div class="flex justify-between items-center text-[11px] text-text-muted">
-                <span>Pajak PB1 (10%)</span>
-                <span id="pos-cart-tax" class="font-semibold text-slate-700">Rp 0</span>
+                <span id="pos-cart-tax-label">Tax (PB1 10%)</span>
+                <span id="pos-cart-tax" class="font-semibold text-slate-700 tabular-nums">Rp 0</span>
+              </div>
+              <div id="pos-cart-service-row" class="hidden flex justify-between items-center text-[11px] text-text-muted">
+                <span id="pos-cart-service-label">Tax Service (0%)</span>
+                <span id="pos-cart-service" class="font-semibold text-slate-700 tabular-nums">Rp 0</span>
               </div>
               <div class="flex justify-between items-center text-xs pt-1 border-t border-dashed border-slate-200">
-                <span class="font-semibold text-slate-700">Total Tagihan (Inc. PB1)</span>
-                <span class="font-headline font-bold text-primary text-base" id="pos-cart-total">Rp 0</span>
+                <span id="pos-cart-total-label" class="font-semibold text-slate-700">Total Tagihan (Inc. PB1)</span>
+                <span class="font-headline font-bold text-primary text-base tabular-nums" id="pos-cart-total">Rp 0</span>
               </div>
 
               <div class="pt-1">
-                <button onclick="openPaymentModal(null, 'cash')" class="w-full py-2.5 rounded-xl bg-primary text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center justify-center gap-1.5 cursor-pointer">
+                <button id="pos-pay-btn" type="button" onclick="openPaymentModal(null, 'cash')" class="w-full py-2.5 rounded-xl bg-primary text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 active:scale-[0.98] transition-all flex items-center justify-center gap-1.5 cursor-pointer">
                   <span class="material-symbols-outlined text-[18px]">payments</span>
                   <span>Bayar</span>
                 </button>
@@ -520,14 +609,18 @@
             <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
             <span>0 Habis</span>
           </button>
-          <button type="button" onclick="openManageCategoriesModal()" class="px-3.5 py-1.5 rounded-xl bg-white border border-border-subtle hover:bg-slate-50 text-slate-700 hover:text-primary font-headline font-bold text-xs shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors">
-            <span class="material-symbols-outlined text-[17px]">category</span>
-            <span>Kelola Kategori</span>
-          </button>
-          <button type="button" onclick="openAddMenuModal()" class="px-3.5 py-1.5 rounded-xl bg-primary hover:opacity-95 text-white font-headline font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer transition-opacity">
-            <span class="material-symbols-outlined text-[17px]">add</span>
-            <span>Tambah Menu</span>
-          </button>
+          <span data-owner-admin-only="1" class="hidden">
+            <button type="button" onclick="openManageCategoriesModal()" class="px-3.5 py-1.5 rounded-xl bg-white border border-border-subtle hover:bg-slate-50 text-slate-700 hover:text-primary font-headline font-bold text-xs shadow-xs flex items-center gap-1.5 cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-[17px]">category</span>
+              <span>Kelola Kategori</span>
+            </button>
+          </span>
+          <span data-owner-admin-only="1" class="hidden">
+            <button type="button" onclick="openAddMenuModal()" class="px-3.5 py-1.5 rounded-xl bg-primary hover:opacity-95 text-white font-headline font-bold text-xs shadow-sm flex items-center gap-1.5 cursor-pointer transition-opacity">
+              <span class="material-symbols-outlined text-[17px]">add</span>
+              <span>Tambah Menu</span>
+            </button>
+          </span>
         </div>
       </div>
 
@@ -561,6 +654,7 @@
                 <th class="p-3.5">Foto</th>
                 <th class="p-3.5">Nama Menu</th>
                 <th class="p-3.5">Kategori</th>
+                <th class="p-3.5">Station</th>
                 <th class="p-3.5">Badge</th>
                 <th class="p-3.5">Harga</th>
                 <th class="p-3.5">Stok</th>
@@ -794,6 +888,52 @@
           </div>
         </div>
 
+        <!-- Grouped Bar Chart: Perbandingan Omzet, HPP & Estimasi Laba Kotor -->
+        <div class="bg-white rounded-2xl border border-border-subtle p-5 shadow-sm flex flex-col">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h3 class="font-headline font-bold text-sm text-on-surface" id="rep-profit-chart-title">Perbandingan Omzet, HPP &amp; Laba Kotor</h3>
+              <p class="text-[11px] text-text-muted mt-0.5" id="rep-profit-chart-sub">Perbandingan harian omzet sebelum pajak vs harga modal (HPP) &amp; laba kotor</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-headline font-bold text-[11px] shrink-0 tabular-nums" id="rep-profit-chart-badge">Margin 0%</span>
+          </div>
+          <div class="flex items-center flex-wrap gap-x-4 gap-y-1.5 mb-3 text-[11px] font-semibold text-slate-600">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#1E3A8A] shrink-0"></span>Omzet (Sebelum PB1)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#E11D48] shrink-0"></span>Harga Modal (HPP)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#059669] shrink-0"></span>Estimasi Laba Kotor</span>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="chart-profit-compare"></canvas>
+            <div id="chart-profit-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-text-muted bg-white/85 rounded-xl">
+              <span class="material-symbols-outlined text-[32px] opacity-30 mb-1">stacked_bar_chart</span>
+              <span class="text-xs">Belum ada data omzet &amp; HPP pada periode ini</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Doughnut Chart: Komposisi Pendapatan Kotor (Laba, HPP, Pajak PB1) -->
+        <div class="bg-white rounded-2xl border border-border-subtle p-5 shadow-sm flex flex-col">
+          <div class="flex items-start justify-between gap-2 mb-4">
+            <div>
+              <h3 class="font-headline font-bold text-sm text-on-surface">Komposisi Pendapatan Kotor</h3>
+              <p class="text-[11px] text-text-muted mt-0.5">Proporsi estimasi laba kotor, harga modal (HPP), dan pajak PB1</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-primary font-headline font-bold text-[11px] shrink-0 tabular-nums" id="rep-comp-chart-badge">Rp 0</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center flex-1">
+            <div class="sm:col-span-5 relative h-56 flex items-center justify-center">
+              <canvas id="chart-revenue-comp"></canvas>
+              <div id="chart-comp-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-text-muted bg-white/85 rounded-xl text-center px-2">
+                <span class="material-symbols-outlined text-[32px] opacity-30 mb-1">pie_chart</span>
+                <span class="text-xs">Belum ada data pendapatan</span>
+              </div>
+            </div>
+            <div class="sm:col-span-7 space-y-2" id="rep-comp-legend">
+              <!-- Composition legend injected by JS -->
+            </div>
+          </div>
+        </div>
+
       </div>
 
       <!-- 3. Menu Paling Laris (Top 5) dengan Toggle Qty / Omzet -->
@@ -907,7 +1047,7 @@
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h2 class="font-headline font-bold text-xl text-on-surface">Kelola Akun Karyawan</h2>
-          <p class="text-xs text-text-muted mt-0.5">Kelola akun Owner, Admin, dan Kasir serta pantau riwayat aktivitas per karyawan.</p>
+          <p class="text-xs text-text-muted mt-0.5">Kelola akun Owner, Admin, dan Kasir &amp; Barista serta pantau riwayat aktivitas per karyawan.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <span id="acc-stat-total" class="px-3 py-1 rounded-full bg-blue-50 text-primary text-xs font-bold">0 Akun</span>
@@ -1057,7 +1197,7 @@
               <option value="all">Semua Role</option>
               <option value="owner">Owner</option>
               <option value="admin">Admin</option>
-              <option value="kasir">Kasir</option>
+              <option value="kasir">Kasir &amp; Barista</option>
             </select>
           </div>
           <div class="md:col-span-2">
@@ -1368,6 +1508,246 @@
       </div>
     </div>
 
+    <!-- TAB 10: PENGATURAN TOKO (Owner & Admin Only — UC-11) -->
+    <div id="view-settings" class="p-6 flex-1 hidden flex-col gap-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-headline font-bold text-xl text-on-surface">Pengaturan Toko</h2>
+          <p class="text-xs text-text-muted mt-0.5">Atur identitas toko, pajak (PB1), dan tax service yang berlaku di POS Kasir &amp; halaman pelanggan.</p>
+        </div>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-primary border border-blue-200 text-[11px] font-headline font-bold self-start sm:self-auto">
+          <span class="material-symbols-outlined text-[15px]">admin_panel_settings</span>
+          <span>Khusus Owner &amp; Admin</span>
+        </span>
+      </div>
+
+      <form id="store-settings-form" onsubmit="saveStoreSettings(event)" class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        <div class="lg:col-span-2 space-y-5">
+          <!-- Identitas Toko -->
+          <div class="bg-surface-card rounded-2xl border border-border-subtle p-5 shadow-sm space-y-4">
+            <div class="flex items-center gap-2 pb-2 border-b border-border-subtle">
+              <span class="material-symbols-outlined text-primary text-[20px]">storefront</span>
+              <h3 class="font-headline font-bold text-sm text-on-surface">Identitas Toko &amp; Struk</h3>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="set-store-name" class="block text-xs font-headline font-bold text-slate-700 mb-1">Nama Toko <span class="text-rose-500">*</span></label>
+                <input type="text" id="set-store-name" required maxlength="80" placeholder="DORE Coffee & Pastry" class="w-full h-9 px-3 text-xs font-semibold bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white"/>
+              </div>
+              <div>
+                <label for="set-store-phone" class="block text-xs font-headline font-bold text-slate-700 mb-1">Nomor Telepon</label>
+                <input type="text" id="set-store-phone" maxlength="40" placeholder="0812-3456-7890" class="w-full h-9 px-3 text-xs bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white"/>
+              </div>
+            </div>
+
+            <div>
+              <label for="set-store-tagline" class="block text-xs font-headline font-bold text-slate-700 mb-1">Tagline</label>
+              <input type="text" id="set-store-tagline" maxlength="120" placeholder="Artisanal Coffee & Delightful Kitchen" class="w-full h-9 px-3 text-xs bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white"/>
+            </div>
+
+            <div>
+              <label for="set-store-address" class="block text-xs font-headline font-bold text-slate-700 mb-1">Alamat Toko (tampil di struk thermal)</label>
+              <textarea id="set-store-address" rows="2" maxlength="200" placeholder="Jl. Kopi Harapan No. 42, Jakarta" class="w-full p-2.5 text-xs bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white resize-none"></textarea>
+            </div>
+          </div>
+
+          <!-- WiFi Pengunjung -->
+          <div class="bg-surface-card rounded-2xl border border-border-subtle p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-border-subtle">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-[20px]">wifi</span>
+                <h3 class="font-headline font-bold text-sm text-on-surface">WiFi Pengunjung</h3>
+              </div>
+              <span class="text-[10px] font-semibold text-text-muted">Tampil di Pusat Bantuan Pelanggan</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="set-wifi-ssid" class="block text-xs font-headline font-bold text-slate-700 mb-1">Nama WiFi (SSID)</label>
+                <input type="text" id="set-wifi-ssid" maxlength="64" placeholder="DORE_Guest" class="w-full h-9 px-3 text-xs font-mono font-semibold bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white"/>
+              </div>
+              <div>
+                <label for="set-wifi-password" class="block text-xs font-headline font-bold text-slate-700 mb-1">Password WiFi</label>
+                <input type="text" id="set-wifi-password" maxlength="64" placeholder="dorecoffee2026" class="w-full h-9 px-3 text-xs font-mono font-semibold bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white"/>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tentang DORE & Jam Operasional -->
+          <div class="bg-surface-card rounded-2xl border border-border-subtle p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-border-subtle">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-[20px]">info</span>
+                <h3 class="font-headline font-bold text-sm text-on-surface">Tentang DORE &amp; Jam Operasional</h3>
+              </div>
+              <span class="text-[10px] font-semibold text-text-muted">Tampil di Pusat Bantuan Pelanggan</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="sm:col-span-2">
+                <label for="set-about-title" class="block text-xs font-headline font-bold text-slate-700 mb-1">Judul Tentang DORE</label>
+                <input type="text" id="set-about-title" maxlength="80" placeholder="Tentang DORE Coffee & Pastry" class="w-full h-9 px-3 text-xs font-semibold bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white"/>
+              </div>
+              <div>
+                <label for="set-about-badge" class="block text-xs font-headline font-bold text-slate-700 mb-1">Label Badge</label>
+                <input type="text" id="set-about-badge" maxlength="30" placeholder="100% Halal" class="w-full h-9 px-3 text-xs bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white"/>
+              </div>
+            </div>
+
+            <div>
+              <label for="set-about-description" class="block text-xs font-headline font-bold text-slate-700 mb-1">Deskripsi Tentang DORE</label>
+              <textarea id="set-about-description" rows="3" maxlength="500" placeholder="Kami memanggang biji kopi artisan pilihan dan membuat pastry segar setiap pagi..." class="w-full p-2.5 text-xs bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white resize-none"></textarea>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="set-hours-weekday" class="block text-xs font-headline font-bold text-slate-700 mb-1">Jam Operasional (Senin – Jumat)</label>
+                <input type="text" id="set-hours-weekday" maxlength="40" placeholder="06:30 – 22:00" class="w-full h-9 px-3 text-xs font-semibold bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white"/>
+              </div>
+              <div>
+                <label for="set-hours-weekend" class="block text-xs font-headline font-bold text-slate-700 mb-1">Jam Operasional (Weekend &amp; Tanggal Merah)</label>
+                <input type="text" id="set-hours-weekend" maxlength="40" placeholder="06:30 – 03:00" class="w-full h-9 px-3 text-xs font-semibold bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white"/>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pajak & Tarif Layanan -->
+        <div class="bg-surface-card rounded-2xl border border-border-subtle p-5 shadow-sm space-y-4">
+          <div class="flex items-center gap-2 pb-2 border-b border-border-subtle">
+            <span class="material-symbols-outlined text-primary text-[20px]">percent</span>
+            <h3 class="font-headline font-bold text-sm text-on-surface">Pajak &amp; Tax Service</h3>
+          </div>
+
+          <div>
+            <label for="set-tax-percent" class="block text-xs font-headline font-bold text-slate-700 mb-1">Pajak / PB1 (%)</label>
+            <div class="relative flex items-center">
+              <input type="number" id="set-tax-percent" min="0" max="100" step="0.5" oninput="updateSettingsTaxPreview()" placeholder="10" class="w-full h-9 pl-3 pr-9 text-xs font-bold bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white tabular-nums"/>
+              <span class="absolute right-3 text-xs font-bold text-slate-400 pointer-events-none">%</span>
+            </div>
+            <p class="text-[10px] text-text-muted mt-1">Isi 0 jika harga sudah bebas pajak.</p>
+          </div>
+
+          <div>
+            <label for="set-service-percent" class="block text-xs font-headline font-bold text-slate-700 mb-1">Tax Service (%)</label>
+            <div class="relative flex items-center">
+              <input type="number" id="set-service-percent" min="0" max="100" step="0.5" oninput="updateSettingsTaxPreview()" placeholder="0" class="w-full h-9 pl-3 pr-9 text-xs font-bold bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary focus:bg-white tabular-nums"/>
+              <span class="absolute right-3 text-xs font-bold text-slate-400 pointer-events-none">%</span>
+            </div>
+            <p class="text-[10px] text-text-muted mt-1">Baris tax service otomatis muncul di keranjang &amp; struk jika &gt; 0%.</p>
+          </div>
+
+          <!-- Simulasi Perhitungan -->
+          <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-100 space-y-1 text-[11px]">
+            <span class="font-headline font-bold text-primary block text-[10px] uppercase tracking-wider mb-1">Simulasi (Subtotal Rp 50.000)</span>
+            <div class="flex justify-between text-slate-600"><span>Subtotal</span><span class="font-semibold tabular-nums">Rp 50.000</span></div>
+            <div class="flex justify-between text-slate-600"><span id="set-sim-tax-label">Pajak (10%)</span><span id="set-sim-tax" class="font-semibold tabular-nums">Rp 5.000</span></div>
+            <div id="set-sim-service-row" class="hidden flex justify-between text-slate-600"><span id="set-sim-service-label">Tax Service (0%)</span><span id="set-sim-service" class="font-semibold tabular-nums">Rp 0</span></div>
+            <div class="flex justify-between font-headline font-bold text-primary pt-1 border-t border-blue-200/70"><span>Total</span><span id="set-sim-total" class="tabular-nums">Rp 55.000</span></div>
+          </div>
+
+          <button type="submit" id="btn-save-store-settings" class="w-full py-2.5 px-4 rounded-xl bg-primary hover:opacity-95 active:scale-[0.98] text-white font-headline font-bold text-xs shadow-sm inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+            <span class="material-symbols-outlined text-[17px]">save</span>
+            <span>Simpan Pengaturan</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+
+  <!-- THERMAL PRINTER MODAL (Dual Role: Printer Kasir Struk + Printer Dapur KOT) -->
+  <div id="kitchen-printer-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeKitchenPrinterModal()">
+    <div class="bg-surface-card w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+      <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2.5">
+          <div id="kp-header-icon-wrap" class="w-9 h-9 rounded-xl bg-blue-50 text-primary border border-blue-200 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px]">print</span>
+          </div>
+          <div>
+            <h3 id="kp-modal-title" class="font-headline font-bold text-base text-on-surface">Pengaturan Printer Thermal</h3>
+            <p id="kp-modal-subtitle" class="text-[11px] text-text-muted">Silent auto-print ESC/POS 58mm via Bluetooth / COM</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeKitchenPrinterModal()" class="w-8 h-8 rounded-full bg-slate-200/70 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer">
+          <span class="material-symbols-outlined text-[18px]">close</span>
+        </button>
+      </div>
+
+      <div class="p-4 space-y-4">
+        <!-- Printer Target Switcher (3 Role: Kasir Struk, Bar BOT, Dapur KOT) -->
+        <div class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl">
+          <button type="button" id="kp-tab-cashier" onclick="switchPrinterModalTarget('cashier')" class="py-1.5 px-2 rounded-lg bg-white text-primary font-headline font-bold text-[11px] shadow-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+            <span id="kp-tab-dot-cashier" class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
+            <span>Kasir (Struk)</span>
+          </button>
+          <button type="button" id="kp-tab-bar" onclick="switchPrinterModalTarget('bar')" class="py-1.5 px-2 rounded-lg text-slate-600 hover:text-on-surface font-headline font-semibold text-[11px] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+            <span id="kp-tab-dot-bar" class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
+            <span>Bar (BOT)</span>
+          </button>
+          <button type="button" id="kp-tab-kitchen" onclick="switchPrinterModalTarget('kitchen')" class="py-1.5 px-2 rounded-lg text-slate-600 hover:text-on-surface font-headline font-semibold text-[11px] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+            <span id="kp-tab-dot-kitchen" class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
+            <span>Dapur (KOT)</span>
+          </button>
+        </div>
+
+        <!-- Connection Status Card -->
+        <div id="kp-status-card" class="p-3.5 rounded-xl bg-slate-50 border border-border-subtle flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="kp-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
+            <div class="min-w-0">
+              <p id="kp-status-title" class="font-headline font-bold text-xs text-slate-800 truncate">Belum Terhubung</p>
+              <p id="kp-status-sub" class="text-[10px] text-text-muted mt-0.5 truncate">Fallback aktif: Browser Print (window.print)</p>
+            </div>
+          </div>
+          <span id="kp-mode-badge" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-headline font-bold shrink-0">Offline</span>
+        </div>
+
+        <!-- Connect Options -->
+        <div class="space-y-2.5">
+          <button type="button" id="kp-btn-ble" onclick="connectActivePrinterBluetooth()" class="w-full p-3 rounded-xl bg-primary hover:opacity-95 active:scale-[0.99] text-white font-headline font-bold text-xs shadow-sm flex items-center justify-between gap-2 cursor-pointer transition-all">
+            <span class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[19px]">bluetooth_searching</span>
+              <span>Hubungkan Bluetooth (BLE 4.0+)</span>
+            </span>
+            <span class="text-[10px] font-normal text-blue-100">Chrome / Android</span>
+          </button>
+
+          <div class="p-3 rounded-xl bg-white border border-border-subtle space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-headline font-bold text-slate-700">Bluetooth Classic (SPP) / USB Serial</span>
+              <select id="kp-serial-baud" class="h-7 px-2 text-[10px] font-semibold bg-slate-50 border border-border-subtle rounded-lg text-slate-700 focus:outline-none focus:border-primary">
+                <option value="9600" selected>9600 baud</option>
+                <option value="19200">19200 baud</option>
+                <option value="38400">38400 baud</option>
+                <option value="115200">115200 baud</option>
+              </select>
+            </div>
+            <button type="button" id="kp-btn-serial" onclick="connectActivePrinterSerial()" class="w-full py-2 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-headline font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-[17px]">usb</span>
+              <span>Hubungkan via COM Port / USB</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="testPrintActivePrinter()" class="flex-1 py-2 px-3 rounded-xl bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-900 font-headline font-bold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[16px]">receipt</span>
+            <span id="kp-btn-test-label">Test Print Struk</span>
+          </button>
+          <button type="button" id="kp-btn-disconnect" onclick="disconnectActivePrinter()" class="hidden py-2 px-3 rounded-xl bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 font-headline font-bold text-xs inline-flex items-center justify-center gap-1 cursor-pointer transition-colors">
+            <span class="material-symbols-outlined text-[16px]">link_off</span>
+            <span>Putuskan</span>
+          </button>
+        </div>
+
+        <p id="kp-tip-text" class="text-[10px] text-text-muted leading-relaxed bg-blue-50/60 border border-blue-100 rounded-xl p-2.5">
+          <strong>Printer Kasir:</strong> Otomatis mencetak <strong>Struk Pelanggan</strong> lengkap (semua item Bar &amp; Kitchen + harga &amp; kembalian) via Bluetooth tanpa pop-up.
+        </p>
+      </div>
+    </div>
   </div>
 
   <!-- PAYMENT & RECEIPT MODAL -->
@@ -1396,8 +1776,8 @@
             <span class="text-text-muted block mt-0.5" id="pay-customer">Meja -- • Tamu</span>
           </div>
           <div class="text-right">
-            <span class="text-text-muted block text-[11px]">Total Tagihan (Inc. Pajak 10%)</span>
-            <span class="font-headline font-bold text-base text-primary" id="pay-total-bill">Rp 0</span>
+            <span id="pay-total-label" class="text-text-muted block text-[11px]">Total Tagihan</span>
+            <span class="font-headline font-bold text-base text-primary tabular-nums" id="pay-total-bill">Rp 0</span>
           </div>
         </div>
 
@@ -1712,9 +2092,35 @@
               </div>
               <div>
                 <label for="edit-menu-category" class="text-xs font-headline font-bold text-slate-700 mb-1 block">Kategori Menu <span class="text-red-500">*</span></label>
-                <select id="edit-menu-category" required onchange="updateEditMenuPreview()" class="w-full text-xs font-semibold h-9 px-2.5 bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary text-slate-800 cursor-pointer">
+                <select id="edit-menu-category" required onchange="handleEditCategoryChange()" class="w-full text-xs font-semibold h-9 px-2.5 bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary text-slate-800 cursor-pointer">
                   <!-- Populated from menuData.categories -->
                 </select>
+              </div>
+            </div>
+
+            <!-- Station Pembuatan (Bar / Barista vs Kitchen / Dapur) -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <label class="text-xs font-headline font-bold text-slate-700">Station Pembuatan</label>
+                <span class="text-[10px] text-text-muted">Hanya <strong>Kitchen</strong> yang dicetak ke KOT dapur</span>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <label id="edit-station-card-bar" class="flex items-center gap-2 p-2.5 rounded-xl border border-border-subtle bg-slate-50 cursor-pointer transition-all">
+                  <input type="radio" name="edit-menu-station" id="edit-menu-station-bar" value="bar" onchange="syncEditStationCards()" class="text-primary focus:ring-primary accent-primary"/>
+                  <span class="material-symbols-outlined text-[16px] text-primary">local_cafe</span>
+                  <div class="min-w-0">
+                    <span class="block text-xs font-headline font-bold text-slate-800 leading-tight">Bar / Barista</span>
+                    <span class="block text-[9px] text-text-muted">Tidak dicetak ke dapur</span>
+                  </div>
+                </label>
+                <label id="edit-station-card-kitchen" class="flex items-center gap-2 p-2.5 rounded-xl border border-border-subtle bg-slate-50 cursor-pointer transition-all">
+                  <input type="radio" name="edit-menu-station" id="edit-menu-station-kitchen" value="kitchen" onchange="syncEditStationCards()" class="text-amber-600 focus:ring-amber-600 accent-amber-600"/>
+                  <span class="material-symbols-outlined text-[16px] text-amber-600">restaurant</span>
+                  <div class="min-w-0">
+                    <span class="block text-xs font-headline font-bold text-slate-800 leading-tight">Kitchen / Dapur</span>
+                    <span class="block text-[9px] text-text-muted">Dicetak ke tiket KOT</span>
+                  </div>
+                </label>
               </div>
             </div>
 
@@ -1746,6 +2152,32 @@
                 <button type="button" onclick="selectEditBadge('Promo')" data-badge="Promo" class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-all">Promo</button>
               </div>
               <input type="text" id="edit-menu-badge-input" oninput="syncEditBadgeFromInput(this.value)" placeholder="Atau ketik label badge kustom (kosongkan untuk hapus badge)..." maxlength="24" class="w-full text-[11px] h-8 px-2.5 bg-slate-50 border border-border-subtle rounded-lg focus:outline-none focus:border-primary text-slate-700"/>
+            </div>
+
+            <!-- Tambahan (Add-ons) Khusus Popup Menu -->
+            <div class="space-y-2 pt-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <label class="text-xs font-headline font-bold text-slate-700">Tambahan (Add-ons)</label>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px] font-semibold">Popup menu</span>
+                </div>
+                <button type="button" onclick="addEditMenuAddonRow()" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-primary font-headline font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer transition-colors">
+                  <span class="material-symbols-outlined text-[14px]">add</span>
+                  <span>Tambah Add-on</span>
+                </button>
+              </div>
+              <div id="edit-menu-addons-list" class="space-y-2">
+                <!-- Dynamic add-on rows injected by JS -->
+              </div>
+              <div class="flex flex-wrap items-center gap-1 pt-0.5">
+                <span class="text-[10px] text-text-muted mr-0.5">Cepat:</span>
+                <button type="button" onclick="addPresetMenuAddon('Extra Espresso Shot', 'Ekstra kafein & rasa pekat', 5000)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-semibold cursor-pointer transition-colors">+ Espresso Shot</button>
+                <button type="button" onclick="addPresetMenuAddon('Extra Gula Aren Syrup', 'Ekstra legit manis alami', 5000)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-semibold cursor-pointer transition-colors">+ Gula Aren</button>
+                <button type="button" onclick="addPresetMenuAddon('Ganti Oat Milk (Plant-based)', 'Oatside creamy barista blend', 8000)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-semibold cursor-pointer transition-colors">+ Oat Milk</button>
+                <button type="button" onclick="addPresetMenuAddon('Telur Tambahan', 'Telur dadar / mata sapi', 5000)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-semibold cursor-pointer transition-colors">+ Telur</button>
+                <button type="button" onclick="addPresetMenuAddon('Extra Keju', 'Taburan keju cheddar parut', 4000)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-semibold cursor-pointer transition-colors">+ Keju</button>
+                <button type="button" onclick="addPresetMenuAddon('Nasi Putih', 'Tambahan 1 porsi nasi', 5000)" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-semibold cursor-pointer transition-colors">+ Nasi Putih</button>
+              </div>
             </div>
 
             <!-- Stok & Batas Menipis -->
@@ -1813,7 +2245,7 @@
           <label class="text-xs font-headline font-bold text-slate-700 mb-2 block text-center">Jumlah Stok Saat Ini</label>
           <div class="flex items-center justify-center gap-3">
             <button type="button" onclick="stepQuickStock(-1)" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg flex items-center justify-center cursor-pointer">-</button>
-            <input type="number" id="qs-stock-input" min="0" step="1" class="w-24 h-11 text-center font-headline font-extrabold text-xl text-primary bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary"/>
+            <input type="number" id="qs-stock-input" min="0" step="1" class="w-24 h-11 px-2 text-center font-headline font-extrabold text-xl text-primary bg-slate-50 border border-border-subtle rounded-xl focus:outline-none focus:border-primary tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"/>
             <button type="button" onclick="stepQuickStock(1)" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg flex items-center justify-center cursor-pointer">+</button>
           </div>
         </div>
@@ -2149,8 +2581,8 @@
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1">Role *</label>
           <select id="acc-form-role" required class="w-full h-10 px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:border-primary">
-            <option value="kasir">Kasir — POS, Meja & QR, Manajemen Menu</option>
-            <option value="admin" id="acc-form-role-admin-opt">Admin — Operasional + Kelola Akun Kasir & Aktivitas</option>
+            <option value="kasir">Kasir &amp; Barista — POS, Meja &amp; QR, Update Stok</option>
+            <option value="admin" id="acc-form-role-admin-opt">Admin — Operasional + Kelola Akun Kasir &amp; Barista</option>
             <option value="owner" id="acc-form-role-owner-opt">Owner — Akses Penuh Tertinggi</option>
           </select>
         </div>
@@ -2571,39 +3003,8 @@
             </div>
             <span class="text-[11px] text-text-muted">Bisa pilih &gt; 1</span>
           </div>
-          <div class="space-y-2">
-            <label id="pos-addon-card-espresso" class="p-3 rounded-2xl border border-border-subtle bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer transition-all">
-              <div class="flex items-center gap-2.5">
-                <input type="checkbox" id="pos-addon-espresso" onchange="calcPosCustTotal()" class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary"/>
-                <div>
-                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">+ Extra Espresso Shot</span>
-                  <span class="text-[10px] text-text-muted">Ekstra kafein &amp; rasa pekat</span>
-                </div>
-              </div>
-              <span class="font-headline font-bold text-primary text-xs">+Rp 5.000</span>
-            </label>
-
-            <label id="pos-addon-card-syrup" class="p-3 rounded-2xl border border-border-subtle bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer transition-all">
-              <div class="flex items-center gap-2.5">
-                <input type="checkbox" id="pos-addon-syrup" onchange="calcPosCustTotal()" class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary"/>
-                <div>
-                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">+ Extra Gula Aren Syrup</span>
-                  <span class="text-[10px] text-text-muted">Ekstra legit manis alami</span>
-                </div>
-              </div>
-              <span class="font-headline font-bold text-primary text-xs">+Rp 5.000</span>
-            </label>
-
-            <label id="pos-addon-card-oatmilk" class="p-3 rounded-2xl border border-border-subtle bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer transition-all">
-              <div class="flex items-center gap-2.5">
-                <input type="checkbox" id="pos-addon-oatmilk" onchange="calcPosCustTotal()" class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary"/>
-                <div>
-                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">Ganti Oat Milk (Plant-based)</span>
-                  <span class="text-[10px] text-text-muted">Oatside creamy barista blend</span>
-                </div>
-              </div>
-              <span class="font-headline font-bold text-primary text-xs">+Rp 8.000</span>
-            </label>
+          <div class="space-y-2" id="pos-cust-addons-list">
+            <!-- Dynamic add-on cards injected by JS -->
           </div>
         </div>
 
@@ -2648,9 +3049,9 @@
   <div id="printable-receipt" class="hidden text-black font-mono text-[12px] p-4 max-w-[280px] bg-white" style="color: #000; background: #fff; width: 280px;">
     <div style="text-align: center; padding-bottom: 8px; border-bottom: 1px dashed #000;">
       <img src="/logo-dore.png?v=2" alt="Logo DORE" style="width: 36px; height: 36px; object-fit: contain; margin: 0 auto 4px auto; display: block; filter: brightness(0);"/>
-      <h2 style="font-weight: bold; font-size: 14px; margin: 0;">DORE COFFEE & PASTRY</h2>
-      <p style="font-size: 10px; margin: 2px 0 0 0;">Jl. Kopi Harapan No. 42, Jakarta</p>
-      <p style="font-size: 10px; margin: 2px 0 0 0;">Telp: 0812-3456-7890</p>
+      <h2 id="rec-store-name" style="font-weight: bold; font-size: 14px; margin: 0;">DORE COFFEE &amp; PASTRY</h2>
+      <p id="rec-store-address" style="font-size: 10px; margin: 2px 0 0 0;">Jl. Kopi Harapan No. 42, Jakarta</p>
+      <p id="rec-store-phone" style="font-size: 10px; margin: 2px 0 0 0;">Telp: 0812-3456-7890</p>
     </div>
     <div style="padding: 6px 0; border-bottom: 1px dashed #000; font-size: 10px; line-height: 1.4;">
       <div style="display: flex; justify-content: space-between;"><span>No Nota :</span><span id="rec-id">DOR-104</span></div>
@@ -2667,7 +3068,8 @@
     </div>
     <div style="padding: 6px 0; border-bottom: 1px dashed #000; font-size: 11px; line-height: 1.4;">
       <div style="display: flex; justify-content: space-between;"><span>Subtotal :</span><span id="rec-subtotal">Rp 0</span></div>
-      <div style="display: flex; justify-content: space-between;"><span>PB1 (10%):</span><span id="rec-tax">Rp 0</span></div>
+      <div style="display: flex; justify-content: space-between;"><span id="rec-tax-label">Pajak (10%):</span><span id="rec-tax">Rp 0</span></div>
+      <div id="rec-service-row" style="display: none; justify-content: space-between;"><span id="rec-service-label">Tax Service (0%):</span><span id="rec-service">Rp 0</span></div>
       <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; margin-top: 2px;"><span>TOTAL    :</span><span id="rec-total">Rp 44.000</span></div>
       <div style="display: flex; justify-content: space-between; margin-top: 2px;"><span>Metode   :</span><span id="rec-method">Cash</span></div>
       <div style="display: flex; justify-content: space-between;"><span>Bayar    :</span><span id="rec-paid">Rp 50.000</span></div>
@@ -2676,6 +3078,32 @@
     <div style="text-align: center; padding-top: 8px; font-size: 10px;">
       <p style="margin: 0;">Terima Kasih Atas Kunjungan Anda!</p>
       <p style="margin: 2px 0 0 0;">Follow IG: @dore.coffee</p>
+    </div>
+  </div>
+
+  <!-- PRINTABLE KITCHEN ORDER TICKET (KOT — Khusus Dapur / Chef, Tanpa Harga) -->
+  <div id="printable-kot" class="hidden text-black font-mono text-[12px] p-4 max-w-[280px] bg-white" style="color: #000; background: #fff; width: 280px;">
+    <div style="text-align: center; padding-bottom: 6px; border-bottom: 2px solid #000;">
+      <p id="kot-station-header" style="font-size: 10px; font-weight: bold; letter-spacing: 1.5px; margin: 0;">*** DAPUR / CHEF ***</p>
+      <h2 id="kot-main-title" style="font-weight: bold; font-size: 14px; margin: 2px 0 0 0;">KITCHEN ORDER TICKET</h2>
+      <p id="kot-sub-title" style="font-size: 10px; margin: 2px 0 0 0;">(KOT — STATUS: LUNAS)</p>
+    </div>
+    <div style="padding: 6px 0; border-bottom: 1px dashed #000; font-size: 11px; line-height: 1.45;">
+      <div style="display: flex; justify-content: space-between;"><span>Order :</span><strong id="kot-id">#DOR-104</strong></div>
+      <div style="display: flex; justify-content: space-between;"><span>Meja  :</span><strong id="kot-table" style="font-size: 13px;">MEJA 04</strong></div>
+      <div style="display: flex; justify-content: space-between;"><span>Nama  :</span><span id="kot-customer">Tamu</span></div>
+      <div style="display: flex; justify-content: space-between;"><span>Waktu :</span><span id="kot-time">14:30 WIB</span></div>
+      <div style="display: flex; justify-content: space-between;"><span>Kasir :</span><span id="kot-cashier">Barista</span></div>
+    </div>
+    <div style="padding: 8px 0; border-bottom: 2px solid #000;" id="kot-items">
+      <!-- KOT items injected by JS (tanpa harga) -->
+    </div>
+    <div id="kot-notes-wrap" style="display: none; padding: 6px 0; border-bottom: 1px dashed #000; font-size: 11px;">
+      <strong>CATATAN PESANAN:</strong>
+      <div id="kot-notes" style="margin-top: 2px; font-weight: bold;"></div>
+    </div>
+    <div style="text-align: center; padding-top: 6px; font-size: 9px; letter-spacing: 0.5px;">
+      <p style="margin: 0; font-weight: bold;">-- TIKET PRODUKSI (TANPA HARGA) --</p>
     </div>
   </div>
 
@@ -2750,19 +3178,37 @@
     }
 
     function switchTab(tabId) {
-      const ownerAdminOnlyTabs = ['reports', 'history', 'accounts', 'activity', 'feedback'];
+      const ownerAdminOnlyTabs = ['reports', 'history', 'accounts', 'activity', 'feedback', 'settings'];
       if (ownerAdminOnlyTabs.includes(tabId) && !isOwnerOrAdmin()) {
         showAdminToast('Akses ditolak: halaman ini khusus untuk Owner dan Admin.', 'amber');
         return;
       }
 
+      const tabMeta = {
+        pos: { title: 'POS & Live Kitchen', subtitle: 'Kasir walk-in, antrean meja & cetak struk' },
+        tables: { title: 'Manajemen Meja & QR', subtitle: 'Kelola daftar meja aktif & cetak kode QR' },
+        menu: { title: 'Manajemen Menu & Stok', subtitle: 'Atur produk, kategori, HPP, add-on & ketersediaan stok' },
+        notifications: { title: 'Pusat Notifikasi', subtitle: 'Riwayat pemberitahuan operasional & sistem' },
+        reports: { title: 'Laporan Penjualan', subtitle: 'Analitik omzet, HPP, laba kotor & tren transaksi' },
+        history: { title: 'Riwayat Penjualan', subtitle: 'Daftar lengkap transaksi & cetak ulang struk' },
+        accounts: { title: 'Kelola Akun', subtitle: 'Manajemen akun Owner, Admin & Kasir & Barista' },
+        activity: { title: 'Riwayat Aktivitas', subtitle: 'Log audit tindakan karyawan secara real-time' },
+        feedback: { title: 'Ulasan Pelanggan', subtitle: 'Kritik, saran & rating dari halaman pelanggan' },
+        settings: { title: 'Pengaturan Toko', subtitle: 'Identitas outlet, pajak PB1 & tax service' }
+      };
+      const meta = tabMeta[tabId] || tabMeta.pos;
+      const titleEl = document.getElementById('topbar-page-title');
+      const subtitleEl = document.getElementById('topbar-page-subtitle');
+      if (titleEl) titleEl.textContent = meta.title;
+      if (subtitleEl) subtitleEl.textContent = meta.subtitle;
+
       const canSeeOwnerAdmin = isOwnerOrAdmin();
-      ['pos', 'tables', 'menu', 'notifications', 'reports', 'history', 'accounts', 'activity', 'feedback'].forEach(t => {
+      ['pos', 'tables', 'menu', 'notifications', 'reports', 'history', 'accounts', 'activity', 'feedback', 'settings'].forEach(t => {
         const view = document.getElementById('view-' + t);
         const btn = document.getElementById('tab-btn-' + t);
         if (!view || !btn) return;
         const hiddenForRole = !canSeeOwnerAdmin && (t === 'reports' || t === 'history');
-        const layoutClass = t === 'notifications' ? 'justify-between gap-2' : 'gap-3';
+        const layoutClass = (t === 'notifications' || t === 'pos') ? 'justify-between gap-2' : 'gap-3';
         if (t === tabId) {
           view.classList.remove('hidden');
           view.classList.add('flex');
@@ -2773,6 +3219,7 @@
           btn.className = `${hiddenForRole ? 'hidden ' : ''}w-full flex items-center ${layoutClass} px-3.5 py-2.5 rounded-xl font-headline font-semibold text-xs transition-colors text-text-muted hover:bg-slate-100 hover:text-on-surface`;
         }
       });
+      if (typeof updateTopCounters === 'function') updateTopCounters();
 
       if (window.innerWidth < 1024) toggleSidebar(false);
       if (tabId === 'tables') {
@@ -2785,6 +3232,7 @@
       if (tabId === 'history') renderSalesHistory();
       if (tabId === 'accounts') loadAccountsTab();
       if (tabId === 'activity') loadActivityTab();
+      if (tabId === 'settings') loadStoreSettings();
       if (tabId === 'feedback') loadFeedbackTab();
     }
 
@@ -2862,6 +3310,7 @@
         amber: { border: 'border-l-amber-500', iconBg: 'bg-amber-50 text-amber-600', icon: 'warning' },
         warning: { border: 'border-l-amber-500', iconBg: 'bg-amber-50 text-amber-600', icon: 'warning' },
         error: { border: 'border-l-rose-500', iconBg: 'bg-rose-50 text-rose-600', icon: 'error' },
+        rose: { border: 'border-l-rose-500', iconBg: 'bg-rose-50 text-rose-600', icon: 'error' },
         blue: { border: 'border-l-primary', iconBg: 'bg-blue-50 text-primary', icon: 'notifications' },
         info: { border: 'border-l-primary', iconBg: 'bg-blue-50 text-primary', icon: 'notifications' }
       };
@@ -2870,7 +3319,7 @@
       const titleText = opts.title || '';
 
       const toast = document.createElement('div');
-      toast.className = `bg-white/95 backdrop-blur-md text-on-surface border border-border-subtle border-l-4 ${style.border} px-3.5 py-2.5 rounded-xl shadow-lg text-xs flex items-start gap-2.5 pointer-events-auto transition-all duration-200 max-w-sm ${opts.onClick ? 'cursor-pointer hover:bg-slate-50' : ''}`;
+      toast.className = `animate-dore-toast-in bg-white/95 backdrop-blur-md text-on-surface border border-border-subtle border-l-4 ${style.border} px-3.5 py-2.5 rounded-xl shadow-lg text-xs flex items-start gap-2.5 pointer-events-auto transition-all duration-200 max-w-sm ${opts.onClick ? 'cursor-pointer hover:bg-slate-50' : ''}`;
       toast.innerHTML = `
         <div class="w-7 h-7 rounded-lg ${style.iconBg} flex items-center justify-center shrink-0 mt-0.5">
           <span class="material-symbols-outlined text-[16px]">${escHtml(iconName)}</span>
@@ -2938,7 +3387,7 @@
 
       const displayName = user.name || user.email || 'Admin';
       const role = String(user.role || '').toLowerCase();
-      const roleLabel = role === 'owner' ? 'Owner' : role === 'kasir' ? 'Kasir' : 'Admin';
+      const roleLabel = role === 'owner' ? 'Owner' : role === 'kasir' ? 'Kasir & Barista' : 'Admin';
       const nameEl = document.getElementById('admin-name');
       const shiftEl = document.getElementById('admin-shift');
       const avatarEl = document.getElementById('admin-avatar');
@@ -2988,7 +3437,7 @@
         throw new Error('Sesi berakhir, silakan login ulang');
       }
       if (res.status === 403 && !skipAuthRedirect) {
-        alert('Akses ditolak: akun ini tidak memiliki role owner, admin, atau kasir.');
+        showAdminToast('Akun ini tidak memiliki role owner, admin, atau kasir.', 'rose', { title: 'Akses Ditolak', icon: 'gpp_bad' });
         handleLogout(true);
         throw new Error('Akses ditolak');
       }
@@ -3021,6 +3470,7 @@
         cafeTables = Array.isArray(tablesData) ? tablesData : [];
         
         renderPosTableSelect();
+        renderPosCart();
         renderPosCategories();
         renderPosCatalog();
         renderLiveOrders();
@@ -3110,6 +3560,13 @@
       evtSource.addEventListener('tables_updated', () => {
         refreshTablesData();
       });
+
+      evtSource.addEventListener('settings_updated', (e) => {
+        try {
+          const next = JSON.parse(e.data);
+          applyStoreSettingsLocally(next);
+        } catch (_) {}
+      });
     }
 
     async function refreshTablesData() {
@@ -3185,14 +3642,32 @@
 
     function updateTopCounters() {
       const pending = orders.filter(o => o.status === 'pending').length;
-      const processing = orders.filter(o => o.status === 'processing').length;
+      const processingOrders = orders.filter(o => o.status === 'processing');
+      const processing = processingOrders.length;
+      const processingBar = processingOrders.filter(o => (o.items || []).some(it => resolveItemStation(it) !== 'kitchen')).length;
+      const processingKitchen = processingOrders.filter(o => (o.items || []).some(it => resolveItemStation(it) === 'kitchen')).length;
       const unpaid = orders.filter(o => o.status !== 'completed' && o.status !== 'cancelled' && o.paymentStatus !== 'paid').length;
-      const topPending = document.getElementById('top-pending-count');
-      const topProcessing = document.getElementById('top-processing-count');
-      if (topPending) topPending.innerText = pending;
-      if (topProcessing) topProcessing.innerText = processing;
+      const activeTotal = pending + processing;
+
+      const sidebarPosBadge = document.getElementById('sidebar-pos-badge');
+      if (sidebarPosBadge) {
+        if (activeTotal > 0) {
+          sidebarPosBadge.textContent = activeTotal > 99 ? '99+' : String(activeTotal);
+          sidebarPosBadge.title = `${pending} pesanan baru, ${processing} sedang diproses`;
+          sidebarPosBadge.classList.remove('hidden', 'bg-white/25', 'bg-amber-500', 'bg-blue-500');
+          sidebarPosBadge.classList.add('inline-flex', 'bg-rose-500');
+        } else {
+          sidebarPosBadge.textContent = '0';
+          sidebarPosBadge.classList.add('hidden');
+          sidebarPosBadge.classList.remove('inline-flex');
+        }
+      }
+
       setOrderFilterBadge('order-badge-pending', pending);
       setOrderFilterBadge('order-badge-processing', processing);
+      setOrderFilterBadge('order-badge-sub-processing', processing);
+      setOrderFilterBadge('order-badge-processing-bar', processingBar);
+      setOrderFilterBadge('order-badge-processing-kitchen', processingKitchen);
       setOrderFilterBadge('order-badge-unpaid', unpaid);
     }
 
@@ -3204,13 +3679,23 @@
 
       if (currentFilter === 'pending') filtered = filtered.filter(o => o.status === 'pending');
       if (currentFilter === 'processing') filtered = filtered.filter(o => o.status === 'processing');
+      if (currentFilter === 'processing-bar') filtered = filtered.filter(o => o.status === 'processing' && (o.items || []).some(it => resolveItemStation(it) !== 'kitchen'));
+      if (currentFilter === 'processing-kitchen') filtered = filtered.filter(o => o.status === 'processing' && (o.items || []).some(it => resolveItemStation(it) === 'kitchen'));
       if (currentFilter === 'unpaid') filtered = filtered.filter(o => o.paymentStatus !== 'paid');
 
       if (!filtered.length) {
+        const emptyMessages = {
+          'processing-bar': 'Tidak ada pesanan yang sedang diproses di Bar.',
+          'processing-kitchen': 'Tidak ada pesanan yang sedang diproses di Kitchen.',
+          'processing': 'Tidak ada pesanan yang sedang diproses.',
+          'pending': 'Tidak ada pesanan baru yang menunggu konfirmasi.',
+          'unpaid': 'Semua pesanan sudah dibayar.'
+        };
+        const emptyText = emptyMessages[currentFilter] || 'Semua pesanan sudah selesai disajikan!';
         container.innerHTML = `
           <div class="bg-surface-card p-8 rounded-2xl border border-border-subtle text-center text-text-muted">
             <span class="material-symbols-outlined text-[36px] text-slate-300 mb-1">done_all</span>
-            <p class="font-headline font-semibold text-xs text-slate-600">Semua pesanan sudah selesai disajikan!</p>
+            <p class="font-headline font-semibold text-xs text-slate-600">${emptyText}</p>
           </div>
         `;
         renderTodayCompletedOrders();
@@ -3218,11 +3703,31 @@
       }
 
       container.innerHTML = filtered.map(order => {
-        let statusBadgeClass = 'bg-amber-100 text-amber-800';
-        let statusBadgeLabel = 'Menunggu Konfirmasi';
+        const orderItems = Array.isArray(order.items) ? order.items : [];
+        const kitchenItems = orderItems.filter(it => resolveItemStation(it) === 'kitchen');
+        const barItems = orderItems.filter(it => resolveItemStation(it) !== 'kitchen');
+        const kitchenQty = kitchenItems.reduce((s, it) => s + Number(it.quantity || 1), 0);
+        const hasKitchen = kitchenItems.length > 0;
+        const hasBar = barItems.length > 0;
+        const stationShort = (hasBar && hasKitchen) ? 'Bar & Kitchen' : (hasKitchen ? 'Kitchen' : 'Bar');
+
+        let statusBadgeClass = 'bg-rose-50 text-rose-700 border border-rose-200';
+        let statusBadgeIcon = '';
+        let statusBadgeLabel = `Baru • ${stationShort}`;
         if (order.status === 'processing') {
-          statusBadgeClass = 'bg-blue-100 text-blue-800';
-          statusBadgeLabel = 'Sedang Diracik';
+          if (hasBar && hasKitchen) {
+            statusBadgeClass = 'bg-indigo-50 text-indigo-700 border border-indigo-200/90';
+            statusBadgeIcon = 'restaurant';
+            statusBadgeLabel = 'Diproses (Bar & Kitchen)';
+          } else if (hasKitchen) {
+            statusBadgeClass = 'bg-amber-50 text-amber-800 border border-amber-200/90';
+            statusBadgeIcon = 'restaurant';
+            statusBadgeLabel = 'Diproses di Kitchen';
+          } else {
+            statusBadgeClass = 'bg-blue-50 text-primary border border-blue-200/90';
+            statusBadgeIcon = 'local_cafe';
+            statusBadgeLabel = 'Diproses di Bar';
+          }
         } else if (order.status === 'ready') {
           statusBadgeClass = 'bg-emerald-100 text-emerald-800';
           statusBadgeLabel = 'Siap Saji';
@@ -3259,8 +3764,8 @@
 
         return `
           <div class="bg-surface-card rounded-2xl border ${!isPaid ? 'border-amber-300 shadow-sm ring-1 ring-amber-200' : (order.status === 'pending' ? 'border-blue-300 ring-1 ring-blue-100' : 'border-border-subtle')} p-4 shadow-sm flex flex-col gap-3">
-            <div class="flex items-start justify-between">
-              <div class="flex items-center gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-2.5 py-1 rounded-xl bg-accent-light text-primary font-headline font-bold text-xs">
                   ${order.table === '00' || order.table === 'Take Away' ? 'Take Away' : 'Meja ' + order.table}
                 </span>
@@ -3269,8 +3774,9 @@
               </div>
               <div class="flex items-center gap-1.5 flex-wrap justify-end">
                 <span class="text-[11px] text-text-muted mr-1">${order.timeString || ''}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${statusBadgeClass}">
-                  ${statusBadgeLabel}
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold inline-flex items-center gap-1 ${statusBadgeClass}">
+                  ${statusBadgeIcon ? `<span class="material-symbols-outlined text-[12px]">${statusBadgeIcon}</span>` : ''}
+                  <span>${statusBadgeLabel}</span>
                 </span>
                 ${payBadgeHtml}
               </div>
@@ -3278,21 +3784,27 @@
 
             <!-- Items List -->
             <div class="space-y-1.5 py-2 border-y border-slate-100 text-xs">
-              ${(order.items || []).map(i => `
-                <div class="flex justify-between items-start">
-                  <div>
-                    <span class="font-bold text-slate-800">${i.quantity}x</span>
-                    <span class="font-semibold text-on-surface">${i.name}</span>
-                    <div class="text-[10px] text-text-muted ml-4">
-                      ${i.temperature !== '-' ? `<span>${i.temperature}</span> • ` : ''}
-                      ${i.sugar !== '-' ? `<span>${i.sugar}</span> • ` : ''}
-                      ${(i.addons || []).join(', ')}
+              ${orderItems.map(i => {
+                const isKit = resolveItemStation(i) === 'kitchen';
+                const itemStationTag = isKit
+                  ? `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.25 rounded bg-amber-50 border border-amber-200/80 text-amber-800 text-[9px] font-headline font-bold uppercase tracking-wide align-middle">Kitchen</span>`
+                  : `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.25 rounded bg-blue-50/80 border border-blue-200/70 text-primary text-[9px] font-headline font-bold uppercase tracking-wide align-middle">Bar</span>`;
+                return `
+                  <div class="flex justify-between items-start gap-2">
+                    <div>
+                      <span class="font-bold text-slate-800">${i.quantity}x</span>
+                      <span class="font-semibold text-on-surface">${i.name}</span>${itemStationTag}
+                      <div class="text-[10px] text-text-muted ml-4">
+                        ${i.temperature && i.temperature !== '-' ? `<span>${i.temperature}</span> • ` : ''}
+                        ${i.sugar && i.sugar !== '-' ? `<span>${i.sugar}</span> • ` : ''}
+                        ${(i.addons || []).join(', ')}
+                      </div>
+                      ${i.notes ? `<div class="text-[10px] text-amber-700 italic ml-4">"${i.notes}"</div>` : ''}
                     </div>
-                    ${i.notes ? `<div class="text-[10px] text-amber-700 italic ml-4">"${i.notes}"</div>` : ''}
+                    <span class="font-semibold text-slate-600 shrink-0">${formatRupiah(i.subtotal)}</span>
                   </div>
-                  <span class="font-semibold text-slate-600">${formatRupiah(i.subtotal)}</span>
-                </div>
-              `).join('')}
+                `;
+              }).join('')}
 
               ${order.specialInstructions ? `
                 <div class="p-2 bg-amber-50/70 border border-amber-200 rounded-lg text-[11px] text-amber-900 mt-1">
@@ -3301,33 +3813,61 @@
               ` : ''}
             </div>
 
-            <!-- Action Buttons -->
-            <div class="flex items-center justify-between pt-1 flex-wrap gap-2">
-              <div>
-                <div class="text-[10px] text-text-muted">
-                  Subtotal ${formatRupiah(order.subtotal ?? Math.round((order.total || 0) / 1.1))} + PB1 (10%) ${formatRupiah(order.tax ?? Math.round((order.subtotal ?? Math.round((order.total || 0) / 1.1)) * 0.10))}
+            <!-- Total & Action Footer -->
+            <div class="flex flex-col gap-2.5 pt-0.5">
+              <div class="flex items-center justify-between flex-wrap gap-1.5">
+                <div>
+                  ${(() => {
+                    const sub = Number(order.subtotal ?? Math.round((order.total || 0) / 1.1));
+                    const tPct = order.taxPercent !== undefined && order.taxPercent !== null ? Number(order.taxPercent) : 10;
+                    const sPct = Number(order.servicePercent || 0);
+                    const tx = order.tax !== undefined && order.tax !== null ? Number(order.tax) : Math.round(sub * (tPct / 100));
+                    const svc = Number(order.serviceFee || 0);
+                    return `<div class="text-[10px] text-text-muted">Subtotal ${formatRupiah(sub)} + Pajak (${formatRateLabel(tPct)}) ${formatRupiah(tx)}${svc > 0 ? ` + Tax Service (${formatRateLabel(sPct)}) ${formatRupiah(svc)}` : ''}</div>`;
+                  })()}
+                  <div class="mt-0.5">
+                    <span class="text-[11px] text-text-muted">Total:</span>
+                    <span class="font-headline font-bold text-sm text-primary ml-1">${formatRupiah(order.total)}</span>
+                    ${isPaid ? `
+                      <span class="ml-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
+                        LUNAS
+                      </span>
+                    ` : `
+                      <span class="ml-1 text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                        TAGIHAN KASIR
+                      </span>
+                    `}
+                  </div>
                 </div>
-                <span class="text-[11px] text-text-muted">Total:</span>
-                <span class="font-headline font-bold text-sm text-primary ml-1">${formatRupiah(order.total)}</span>
-                ${isPaid ? `
-                  <span class="ml-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-200">
-                    LUNAS
-                  </span>
-                ` : `
-                  <span class="ml-1 text-[10px] font-bold text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
-                    TAGIHAN KASIR
-                  </span>
-                `}
               </div>
 
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap justify-end pt-2.5 border-t border-slate-100">
+                <button onclick="printOrderReceipt('${order.id}')" title="Cetak Ulang Struk Pelanggan" class="px-2 py-1.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 font-headline font-semibold text-[11px] inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer">
+                  <span class="material-symbols-outlined text-[15px]">print</span>
+                  <span>Struk</span>
+                </button>
+
+                ${(isPaid && hasBar) ? `
+                  <button onclick="printBarTicket('${order.id}')" title="Cetak Ulang Struk Bar (item Bar — Tanpa Harga)" class="px-2 py-1.5 rounded-xl bg-blue-50 border border-blue-200/90 text-primary hover:bg-blue-100 font-headline font-semibold text-[11px] inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer">
+                    <span class="material-symbols-outlined text-[15px]">local_cafe</span>
+                    <span>Cetak Ulang Struk Bar</span>
+                  </button>
+                ` : ''}
+
+                ${(isPaid && hasKitchen) ? `
+                  <button onclick="printKitchenTicket('${order.id}')" title="Cetak Ulang Struk Dapur (${kitchenQty} item Kitchen — Tanpa Harga)" class="px-2 py-1.5 rounded-xl bg-amber-50 border border-amber-200/90 text-amber-800 hover:bg-amber-100 font-headline font-semibold text-[11px] inline-flex items-center gap-1 whitespace-nowrap transition-colors cursor-pointer">
+                    <span class="material-symbols-outlined text-[15px]">restaurant</span>
+                    <span>Cetak Ulang Struk Dapur</span>
+                  </button>
+                ` : ''}
+
                 ${order.status === 'pending' ? (
                   isPaid ? `
-                    <button onclick="updateOrderStatus('${order.id}', 'processing')" class="px-3 py-1.5 rounded-xl bg-primary text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 cursor-pointer">
-                      Terima & Buat
+                    <button onclick="acceptPaidOrder('${order.id}')" class="px-3.5 py-1.5 rounded-xl bg-primary text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 cursor-pointer">
+                      Terima &amp; Buat
                     </button>
                   ` : `
-                    <button onclick="openPaymentModal('${order.id}')" class="px-3 py-1.5 rounded-xl bg-status-ready text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1 cursor-pointer" title="Terima pembayaran di kasir, cetak struk, lalu otomatis masuk Proses">
+                    <button onclick="openPaymentModal('${order.id}')" class="px-3.5 py-1.5 rounded-xl bg-status-ready text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1 cursor-pointer" title="Terima pembayaran di kasir, cetak struk, lalu otomatis masuk Proses">
                       <span class="material-symbols-outlined text-[16px]">payments</span>
                       <span>Terima & Bayar</span>
                     </button>
@@ -3335,7 +3875,7 @@
                 ) : ''}
 
                 ${order.status === 'processing' ? `
-                  <button onclick="completeOrderDirectly('${order.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1 cursor-pointer">
+                  <button onclick="completeOrderDirectly('${order.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1 cursor-pointer">
                     <span class="material-symbols-outlined text-[16px]">done_all</span>
                     <span>Selesai</span>
                   </button>
@@ -3343,21 +3883,17 @@
 
                 ${order.status === 'ready' ? (
                   isPaid ? `
-                    <button onclick="completeOrderDirectly('${order.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1 cursor-pointer" title="Selesaikan pesanan">
+                    <button onclick="completeOrderDirectly('${order.id}')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1 cursor-pointer" title="Selesaikan pesanan">
                       <span class="material-symbols-outlined text-[16px]">done_all</span>
                       <span>Selesai</span>
                     </button>
                   ` : `
-                    <button onclick="openPaymentModal('${order.id}')" class="px-3 py-1.5 rounded-xl bg-status-ready text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1 animate-pulse cursor-pointer" title="Pelanggan bayar langsung di kasir">
+                    <button onclick="openPaymentModal('${order.id}')" class="px-3.5 py-1.5 rounded-xl bg-status-ready text-white font-headline font-bold text-xs shadow-sm hover:opacity-95 flex items-center gap-1 animate-pulse cursor-pointer" title="Pelanggan bayar langsung di kasir">
                       <span class="material-symbols-outlined text-[16px]">payments</span>
                       <span>Terima & Bayar</span>
                     </button>
                   `
                 ) : ''}
-
-                <button onclick="printOrderReceipt('${order.id}')" title="Cetak Struk" class="p-1.5 rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer">
-                  <span class="material-symbols-outlined text-[18px]">print</span>
-                </button>
               </div>
             </div>
           </div>
@@ -3627,6 +4163,9 @@
 
     function filterOrders(status) {
       currentFilter = status;
+      const isProcessingGroup = status === 'processing' || status === 'processing-bar' || status === 'processing-kitchen';
+      const activeMainTab = isProcessingGroup ? 'processing' : status;
+
       const colorMap = {
         all: 'text-slate-500',
         pending: 'text-rose-400',
@@ -3642,13 +4181,61 @@
       ['all', 'pending', 'processing', 'unpaid'].forEach(s => {
         const btn = document.getElementById('order-filter-' + s);
         if (btn) {
-          if (s === status) {
+          if (s === activeMainTab) {
             btn.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white ${activeColorMap[s]} shadow-sm font-bold whitespace-nowrap cursor-pointer`;
           } else {
             btn.className = `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${colorMap[s]} hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer`;
           }
         }
       });
+
+      // Tampilkan sub-filter stasiun hanya saat tab Proses aktif
+      const subBar = document.getElementById('order-processing-station-bar');
+      if (subBar) {
+        if (isProcessingGroup) {
+          subBar.classList.remove('hidden');
+          subBar.classList.add('flex');
+        } else {
+          subBar.classList.add('hidden');
+          subBar.classList.remove('flex');
+        }
+      }
+
+      const subStyles = {
+        processing: {
+          active: 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-headline font-bold shadow-xs whitespace-nowrap cursor-pointer transition-colors',
+          idle: 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 text-[11px] font-headline font-semibold whitespace-nowrap cursor-pointer transition-colors',
+          badgeId: 'order-badge-sub-processing',
+          badgeActive: ['bg-white/25', 'text-white'],
+          badgeIdle: ['bg-blue-500', 'text-white']
+        },
+        'processing-bar': {
+          active: 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary text-white text-[11px] font-headline font-bold shadow-xs whitespace-nowrap cursor-pointer transition-colors',
+          idle: 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-blue-200/80 text-primary hover:bg-blue-50 text-[11px] font-headline font-semibold whitespace-nowrap cursor-pointer transition-colors',
+          badgeId: 'order-badge-processing-bar',
+          badgeActive: ['bg-white/25', 'text-white'],
+          badgeIdle: ['bg-primary', 'text-white']
+        },
+        'processing-kitchen': {
+          active: 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-600 text-white text-[11px] font-headline font-bold shadow-xs whitespace-nowrap cursor-pointer transition-colors',
+          idle: 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-amber-200/90 text-amber-800 hover:bg-amber-50 text-[11px] font-headline font-semibold whitespace-nowrap cursor-pointer transition-colors',
+          badgeId: 'order-badge-processing-kitchen',
+          badgeActive: ['bg-white/25', 'text-white'],
+          badgeIdle: ['bg-amber-500', 'text-white']
+        }
+      };
+      ['processing', 'processing-bar', 'processing-kitchen'].forEach(sub => {
+        const cfg = subStyles[sub];
+        const isSubActive = sub === status;
+        const el = document.getElementById('order-subfilter-' + sub);
+        if (el) el.className = isSubActive ? cfg.active : cfg.idle;
+        const badgeEl = document.getElementById(cfg.badgeId);
+        if (badgeEl) {
+          badgeEl.classList.remove('bg-white/25', 'bg-blue-500', 'bg-primary', 'bg-amber-500', 'text-white');
+          badgeEl.classList.add(...(isSubActive ? cfg.badgeActive : cfg.badgeIdle));
+        }
+      });
+
       renderLiveOrders();
     }
 
@@ -3668,7 +4255,7 @@
           scheduleReportsRefreshIfVisible();
         }
       } catch (err) {
-        alert('Gagal update status: ' + err.message);
+        showAdminToast('Gagal update status: ' + err.message, 'rose', { title: 'Gagal Update Status' });
       }
     }
 
@@ -3807,8 +4394,8 @@
 
       const isDrink = isPosDrinkProduct(item);
       const isCoffee = (item.category || '').toLowerCase() === 'coffee';
-      const addonCfg = getPosDrinkAddonConfig(item);
-      const hasAnyAddon = addonCfg.espresso || addonCfg.syrup || addonCfg.oatmilk;
+      const itemAddons = Array.isArray(item.addons) ? item.addons : [];
+      const hasAnyAddon = itemAddons.length > 0;
 
       document.getElementById('pos-cust-title').innerText = existingRow
         ? 'Edit Kustomisasi Menu'
@@ -3835,11 +4422,36 @@
       updatePosCustNotesCount(notesEl.value);
       document.getElementById('pos-cust-qty').innerText = String(posCustQty);
 
-      // Reset / hydrate add-ons
+      // Render dynamic add-ons for this menu & hydrate checked state when editing cart item
       const existingAddons = existingRow && Array.isArray(existingRow.addons) ? existingRow.addons : [];
-      document.getElementById('pos-addon-espresso').checked = existingAddons.some(a => /espresso/i.test(a));
-      document.getElementById('pos-addon-syrup').checked = existingAddons.some(a => /gula aren|syrup/i.test(a));
-      document.getElementById('pos-addon-oatmilk').checked = existingAddons.some(a => /oat milk/i.test(a));
+      const addonsSection = document.getElementById('pos-cust-addons-section');
+      const addonsList = document.getElementById('pos-cust-addons-list');
+      if (addonsSection) addonsSection.style.display = hasAnyAddon ? 'block' : 'none';
+      if (addonsList) {
+        addonsList.innerHTML = itemAddons.map((addon, idx) => {
+          const cleanName = String(addon.name || '').trim().toLowerCase();
+          const isChecked = existingAddons.some(a => {
+            const raw = String(a || '').toLowerCase();
+            const stripped = raw.replace(/\s*\([^)]*\)\s*$/, '').trim();
+            return stripped === cleanName || raw.includes(cleanName);
+          });
+          const price = Number(addon.price || 0);
+          const priceLabel = price > 0 ? `+${formatRupiah(price)}` : 'Gratis';
+          const displayName = /^(\+|ganti|extra)/i.test(addon.name) ? addon.name : `+ ${addon.name}`;
+          return `
+            <label id="pos-addon-card-${idx}" class="p-3 rounded-2xl border ${isChecked ? 'border-2 border-primary bg-blue-50/40' : 'border-border-subtle bg-white hover:bg-slate-50'} flex items-center justify-between gap-2 cursor-pointer transition-all">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <input type="checkbox" id="pos-addon-cb-${idx}" data-addon-idx="${idx}" onchange="calcPosCustTotal()" ${isChecked ? 'checked' : ''} class="w-4 h-4 rounded text-primary focus:ring-primary accent-primary shrink-0"/>
+                <div class="min-w-0">
+                  <span class="font-headline font-bold text-xs text-on-surface block leading-tight">${escapeHtml(displayName)}</span>
+                  ${addon.description ? `<span class="text-[10px] text-text-muted block">${escapeHtml(addon.description)}</span>` : ''}
+                </div>
+              </div>
+              <span class="font-headline font-bold text-primary text-xs shrink-0">${priceLabel}</span>
+            </label>
+          `;
+        }).join('');
+      }
 
       document.getElementById('pos-cust-temp-section').style.display = isDrink ? 'block' : 'none';
       document.getElementById('pos-cust-sugar-section').style.display = isDrink ? 'block' : 'none';
@@ -3848,11 +4460,6 @@
       const sugarLessEl = document.getElementById('pos-sugar-less-desc');
       if (sugarRecipeEl) sugarRecipeEl.innerText = isCoffee ? 'Resep Barista' : 'Standar DORE';
       if (sugarLessEl) sugarLessEl.innerText = isCoffee ? 'Rasa kopi lebih dominan' : 'Manis lebih ringan';
-
-      document.getElementById('pos-cust-addons-section').style.display = hasAnyAddon ? 'block' : 'none';
-      document.getElementById('pos-addon-card-espresso').style.display = addonCfg.espresso ? 'flex' : 'none';
-      document.getElementById('pos-addon-card-syrup').style.display = addonCfg.syrup ? 'flex' : 'none';
-      document.getElementById('pos-addon-card-oatmilk').style.display = addonCfg.oatmilk ? 'flex' : 'none';
 
       selectPosCustTemp(posCustTemp);
       selectPosCustSugar(posCustSugar);
@@ -3949,21 +4556,24 @@
       calcPosCustTotal();
     }
 
+    function formatAddonCartLabel(addon) {
+      const price = Number(addon?.price || 0);
+      if (price <= 0) return String(addon?.name || '');
+      const shortPrice = price % 1000 === 0 ? `${price / 1000}k` : price.toLocaleString('id-ID');
+      return `${addon.name} (+${shortPrice})`;
+    }
+
     function calcPosCustTotal() {
       if (!posCustItem) return;
-      const addonCfg = getPosDrinkAddonConfig(posCustItem);
-      const espChecked = addonCfg.espresso && document.getElementById('pos-addon-espresso').checked;
-      const syrChecked = addonCfg.syrup && document.getElementById('pos-addon-syrup').checked;
-      const oatChecked = addonCfg.oatmilk && document.getElementById('pos-addon-oatmilk').checked;
-
-      updatePosAddonCardStyle('pos-addon-card-espresso', espChecked);
-      updatePosAddonCardStyle('pos-addon-card-syrup', syrChecked);
-      updatePosAddonCardStyle('pos-addon-card-oatmilk', oatChecked);
-
+      const itemAddons = Array.isArray(posCustItem.addons) ? posCustItem.addons : [];
       let addonSum = 0;
-      if (espChecked) addonSum += 5000;
-      if (syrChecked) addonSum += 5000;
-      if (oatChecked) addonSum += 8000;
+
+      itemAddons.forEach((addon, idx) => {
+        const cb = document.getElementById(`pos-addon-cb-${idx}`);
+        const checked = Boolean(cb && cb.checked);
+        updatePosAddonCardStyle(`pos-addon-card-${idx}`, checked);
+        if (checked) addonSum += Number(addon.price || 0);
+      });
 
       const unitTotal = Number(posCustItem.price || 0) + addonSum;
       const grandTotal = unitTotal * posCustQty;
@@ -3993,22 +4603,17 @@
       }
 
       const isDrink = isPosDrinkProduct(posCustItem);
-      const addonCfg = getPosDrinkAddonConfig(posCustItem);
+      const itemAddons = Array.isArray(posCustItem.addons) ? posCustItem.addons : [];
       const addons = [];
       let addonsTotal = 0;
 
-      if (addonCfg.espresso && document.getElementById('pos-addon-espresso').checked) {
-        addons.push('Extra Espresso Shot (+5k)');
-        addonsTotal += 5000;
-      }
-      if (addonCfg.syrup && document.getElementById('pos-addon-syrup').checked) {
-        addons.push('Extra Gula Aren Syrup (+5k)');
-        addonsTotal += 5000;
-      }
-      if (addonCfg.oatmilk && document.getElementById('pos-addon-oatmilk').checked) {
-        addons.push('Ganti Oat Milk (+8k)');
-        addonsTotal += 8000;
-      }
+      itemAddons.forEach((addon, idx) => {
+        const cb = document.getElementById(`pos-addon-cb-${idx}`);
+        if (cb && cb.checked) {
+          addons.push(formatAddonCartLabel(addon));
+          addonsTotal += Number(addon.price || 0);
+        }
+      });
 
       const notes = (document.getElementById('pos-cust-notes').value || '').trim();
       const newEntry = {
@@ -4060,10 +4665,28 @@
       const taxEl = document.getElementById('pos-cart-tax');
       const totalEl = document.getElementById('pos-cart-total');
 
+      const { taxPercent, servicePercent } = getStoreSettings();
+      const taxLabelEl = document.getElementById('pos-cart-tax-label');
+      const serviceRowEl = document.getElementById('pos-cart-service-row');
+      const serviceLabelEl = document.getElementById('pos-cart-service-label');
+      const serviceEl = document.getElementById('pos-cart-service');
+      const totalLabelEl = document.getElementById('pos-cart-total-label');
+      if (taxLabelEl) taxLabelEl.innerText = `Tax (PB1 ${formatRateLabel(taxPercent)})`;
+      if (serviceRowEl) serviceRowEl.classList.toggle('hidden', servicePercent <= 0);
+      if (serviceLabelEl) serviceLabelEl.innerText = `Tax Service (${formatRateLabel(servicePercent)})`;
+      if (totalLabelEl) {
+        totalLabelEl.innerText = servicePercent > 0
+          ? 'Total Tagihan (Inc. Pajak & Tax Service)'
+          : taxPercent > 0
+            ? `Total Tagihan (Inc. Pajak ${formatRateLabel(taxPercent)})`
+            : 'Total Tagihan';
+      }
+
       if (!posCart.length) {
         container.innerHTML = '<p class="text-xs text-center text-text-muted py-4">Belum ada item dipilih.</p>';
         if (subtotalEl) subtotalEl.innerText = 'Rp 0';
         if (taxEl) taxEl.innerText = 'Rp 0';
+        if (serviceEl) serviceEl.innerText = 'Rp 0';
         totalEl.innerText = 'Rp 0';
         return;
       }
@@ -4113,8 +4736,11 @@
       }).join('');
 
       const subtotal = posCart.reduce((sum, i) => sum + ((Number(i.price || 0) + Number(i.addonsTotal || 0)) * Number(i.quantity || 1)), 0);
-      const tax = Math.round(subtotal * 0.10);
-      const total = subtotal + tax;
+      const tax = Math.round(subtotal * (taxPercent / 100));
+      const serviceFee = Math.round(subtotal * (servicePercent / 100));
+      const total = subtotal + tax + serviceFee;
+
+      if (serviceEl) serviceEl.innerText = formatRupiah(serviceFee);
       if (subtotalEl) subtotalEl.innerText = formatRupiah(subtotal);
       if (taxEl) taxEl.innerText = formatRupiah(tax);
       totalEl.innerText = formatRupiah(total);
@@ -4145,6 +4771,26 @@
       renderPosCart();
     }
 
+    function triggerOneShotAnim(el, cls, fallbackMs = 1000) {
+      if (!el) return;
+      el.classList.remove(cls);
+      if (el._animTimers && el._animTimers[cls]) {
+        clearTimeout(el._animTimers[cls]);
+      }
+      void el.offsetWidth;
+      el.classList.add(cls);
+      const cleanup = () => {
+        el.classList.remove(cls);
+        if (el._animTimers && el._animTimers[cls]) {
+          clearTimeout(el._animTimers[cls]);
+          delete el._animTimers[cls];
+        }
+      };
+      el.addEventListener('animationend', cleanup, { once: true });
+      el._animTimers = el._animTimers || {};
+      el._animTimers[cls] = setTimeout(cleanup, fallbackMs);
+    }
+
     // Payment Modal Logic
     async function openPaymentModal(orderId = null, method = 'cash') {
       let targetOrder = null;
@@ -4158,7 +4804,13 @@
       } else {
         // From POS Walk-in cart!
         if (!posCart.length) {
-          alert('Keranjang kasir kosong!');
+          triggerOneShotAnim(document.getElementById('pos-cart-box'), 'animate-dore-empty-flash', 950);
+          triggerOneShotAnim(document.getElementById('pos-pay-btn'), 'animate-dore-shake', 450);
+          triggerOneShotAnim(document.getElementById('pos-cart-items'), 'animate-dore-shake', 450);
+          showAdminToast('Pilih minimal 1 menu terlebih dahulu sebelum memproses pembayaran.', 'amber', {
+            title: 'Keranjang Kasir Kosong',
+            icon: 'remove_shopping_cart'
+          });
           return;
         }
         // Create order first
@@ -4168,9 +4820,13 @@
         if (!customerName) {
           if (custInput) {
             custInput.classList.add('border-red-400', 'ring-1', 'ring-red-200');
+            triggerOneShotAnim(custInput, 'animate-dore-shake', 450);
             custInput.focus();
           }
-          showAdminToast('Nama pelanggan wajib diisi terlebih dahulu!', 'amber');
+          showAdminToast('Isi nama pelanggan terlebih dahulu sebelum bayar.', 'amber', {
+            title: 'Nama Pelanggan Kosong',
+            icon: 'person_alert'
+          });
           return;
         }
         const res = await authFetch('/api/orders', {
@@ -4200,6 +4856,16 @@
 
       activePayOrder = targetOrder;
       document.getElementById('pay-order-id').innerText = '#' + targetOrder.id;
+      const payTotalLabel = document.getElementById('pay-total-label');
+      if (payTotalLabel) {
+        const tPct = targetOrder.taxPercent !== undefined && targetOrder.taxPercent !== null ? Number(targetOrder.taxPercent) : getStoreSettings().taxPercent;
+        const sPct = Number(targetOrder.servicePercent || 0);
+        payTotalLabel.innerText = sPct > 0
+          ? `Total (Pajak ${formatRateLabel(tPct)} + Layanan ${formatRateLabel(sPct)})`
+          : tPct > 0
+            ? `Total Tagihan (Inc. Pajak ${formatRateLabel(tPct)})`
+            : 'Total Tagihan';
+      }
       document.getElementById('pay-customer').innerText = `${targetOrder.table === '00' ? 'Take Away' : 'Meja ' + targetOrder.table} • ${targetOrder.customerName}`;
       document.getElementById('pay-total-bill').innerText = formatRupiah(targetOrder.total);
       
@@ -4310,19 +4976,987 @@
       document.getElementById('pay-change').innerText = formatRupiah(change);
     }
 
-    function executePrintReceipt() {
+    let lastPreparedReceipt = null;
+
+    async function executePrintReceipt(onAfterDone = null) {
+      // Silent direct ESC/POS print ke Printer Bluetooth / Serial Kasir (untuk SEMUA pesanan: Bar & Kitchen)
+      if (printers.cashier.connected && lastPreparedReceipt && lastPreparedReceipt.order) {
+        try {
+          const bytes = buildEscPosReceiptBytes(lastPreparedReceipt.order, lastPreparedReceipt.amountPaid, false);
+          await sendRawBytesToPrinter('cashier', bytes);
+          showAdminToast(`Struk #${lastPreparedReceipt.order.id} tercetak otomatis di ${printers.cashier.name}!`, 'emerald', {
+            title: 'Struk Kasir Tercetak',
+            icon: 'print'
+          });
+          if (typeof onAfterDone === 'function') setTimeout(onAfterDone, 200);
+          return;
+        } catch (err) {
+          console.error('Direct cashier receipt print error, falling back to browser print:', err);
+          showAdminToast('Gagal kirim ke Printer Kasir, membuka dialog print browser...', 'amber', { title: 'Fallback Print Struk' });
+        }
+      }
+
       const rec = document.getElementById('printable-receipt');
       if (!rec) return;
       rec.classList.remove('hidden');
       document.body.classList.add('printing-receipt');
 
+      const finish = () => {
+        rec.classList.add('hidden');
+        document.body.classList.remove('printing-receipt');
+        if (typeof onAfterDone === 'function') {
+          setTimeout(onAfterDone, 200);
+        }
+      };
+
+      let finished = false;
+      const onceFinish = () => {
+        if (finished) return;
+        finished = true;
+        finish();
+      };
+      window.addEventListener('afterprint', onceFinish, { once: true });
+
       setTimeout(() => {
         window.print();
-        setTimeout(() => {
-          rec.classList.add('hidden');
-          document.body.classList.remove('printing-receipt');
-        }, 500);
+        setTimeout(onceFinish, 800);
       }, 150);
+    }
+
+    // =========================================================================
+    // STATION ROUTING (Bar vs Kitchen) & DUAL SILENT ESC/POS PRINTERS (BLE / COM)
+    // - printers.cashier: Struk Pelanggan (SEMUA menu: Bar & Kitchen + harga)
+    // - printers.kitchen: Tiket Dapur KOT (khusus menu Kitchen, tanpa harga)
+    // =========================================================================
+    function createPrinterSlot() {
+      return {
+        connected: false,
+        mode: null, // 'ble' | 'serial'
+        name: '',
+        bleDevice: null,
+        bleCharacteristic: null,
+        serialPort: null
+      };
+    }
+
+    const printers = {
+      cashier: createPrinterSlot(),
+      bar: createPrinterSlot(),
+      kitchen: createPrinterSlot()
+    };
+    const barPrinter = printers.bar;
+    const kitchenPrinter = printers.kitchen; // alias kompatibilitas
+    let activePrinterModalTarget = 'cashier'; // 'cashier' | 'bar' | 'kitchen'
+
+    function getPrinterLabel(target) {
+      if (target === 'cashier') return 'Printer Kasir';
+      if (target === 'bar') return 'Printer Bar';
+      return 'Printer Dapur';
+    }
+
+    const BLE_PRINTER_SERVICES = [
+      '000018f0-0000-1000-8000-00805f9b34fb',
+      'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+      '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+      '0000ff00-0000-1000-8000-00805f9b34fb',
+      '0000ffe0-0000-1000-8000-00805f9b34fb'
+    ];
+
+    function resolveItemStation(item) {
+      if (!item) return 'bar';
+      if (item.station === 'kitchen' || item.station === 'bar') return item.station;
+      const prods = (menuData && Array.isArray(menuData.products)) ? menuData.products : [];
+      if (item.productId != null) {
+        const byId = prods.find(p => String(p.id) === String(item.productId));
+        if (byId && (byId.station === 'kitchen' || byId.station === 'bar')) return byId.station;
+      }
+      const lowerName = String(item.name || '').trim().toLowerCase();
+      if (lowerName) {
+        const byName = prods.find(p => String(p.name || '').trim().toLowerCase() === lowerName);
+        if (byName && (byName.station === 'kitchen' || byName.station === 'bar')) return byName.station;
+      }
+      return 'bar';
+    }
+
+    function getOrderKitchenItems(order) {
+      if (!order || !Array.isArray(order.items)) return [];
+      return order.items.filter(it => resolveItemStation(it) === 'kitchen');
+    }
+
+    function getOrderBarItems(order) {
+      if (!order || !Array.isArray(order.items)) return [];
+      return order.items.filter(it => resolveItemStation(it) !== 'kitchen');
+    }
+
+    function openPrinterModal(target = 'cashier') {
+      activePrinterModalTarget = (target === 'kitchen' || target === 'bar') ? target : 'cashier';
+      updateAllPrintersUI();
+      const modal = document.getElementById('kitchen-printer-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function openKitchenPrinterModal() {
+      openPrinterModal('kitchen');
+    }
+
+    function switchPrinterModalTarget(target) {
+      activePrinterModalTarget = (target === 'kitchen' || target === 'bar') ? target : 'cashier';
+      updateAllPrintersUI();
+    }
+
+    function closeKitchenPrinterModal() {
+      const modal = document.getElementById('kitchen-printer-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function updateKitchenPrinterUI() {
+      updateAllPrintersUI();
+    }
+
+    function updateAllPrintersUI() {
+      // 1. Update Cashier Printer Pill (Walk-In Header)
+      const cSlot = printers.cashier;
+      const cDot = document.getElementById('cashier-printer-dot');
+      const cLbl = document.getElementById('cashier-printer-btn-label');
+      const cBtn = document.getElementById('btn-cashier-printer');
+      if (cDot) cDot.className = `w-2 h-2 rounded-full shrink-0 ${cSlot.connected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`;
+      if (cLbl) cLbl.innerText = cSlot.connected ? (cSlot.name || 'Kasir Aktif') : 'Printer Kasir';
+      if (cBtn) {
+        cBtn.className = cSlot.connected
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-400 text-[11px] font-headline font-bold text-emerald-800 cursor-pointer transition-colors'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-border-subtle hover:border-primary text-[11px] font-headline font-semibold text-slate-600 hover:text-primary cursor-pointer transition-colors';
+      }
+
+      // 2. Update Bar Printer Pill (Pesanan Meja Masuk Sub-toolbar)
+      const bSlot = printers.bar;
+      const bDot = document.getElementById('bar-printer-dot');
+      const bLbl = document.getElementById('bar-printer-btn-label');
+      const bBtn = document.getElementById('btn-bar-printer');
+      if (bDot) bDot.className = `w-2 h-2 rounded-full shrink-0 ${bSlot.connected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`;
+      if (bLbl) bLbl.innerText = bSlot.connected ? `Bar: ${bSlot.name || 'Aktif'}` : 'Printer Bar';
+      if (bBtn) {
+        bBtn.className = bSlot.connected
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-400 text-[11px] font-headline font-bold text-emerald-800 cursor-pointer transition-colors'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-border-subtle hover:border-primary text-[11px] font-headline font-semibold text-slate-600 hover:text-primary cursor-pointer transition-colors';
+      }
+
+      // 3. Update Kitchen Printer Pill (Pesanan Meja Masuk Sub-toolbar)
+      const kSlot = printers.kitchen;
+      const kDot = document.getElementById('kitchen-printer-dot');
+      const kLbl = document.getElementById('kitchen-printer-btn-label');
+      const kBtn = document.getElementById('btn-kitchen-printer');
+      if (kDot) kDot.className = `w-2 h-2 rounded-full shrink-0 ${kSlot.connected ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`;
+      if (kLbl) kLbl.innerText = kSlot.connected ? `Dapur: ${kSlot.name || 'Aktif'}` : 'Printer Dapur';
+      if (kBtn) {
+        kBtn.className = kSlot.connected
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 hover:border-emerald-400 text-[11px] font-headline font-bold text-emerald-800 cursor-pointer transition-colors'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white border border-border-subtle hover:border-primary text-[11px] font-headline font-semibold text-slate-600 hover:text-primary cursor-pointer transition-colors';
+      }
+
+      // 4. Update Modal Tabs & Active Slot Card
+      const target = activePrinterModalTarget;
+      const isCashier = target === 'cashier';
+      const isBar = target === 'bar';
+      const slot = printers[target];
+
+      const tabC = document.getElementById('kp-tab-cashier');
+      const tabB = document.getElementById('kp-tab-bar');
+      const tabK = document.getElementById('kp-tab-kitchen');
+      const tabDotC = document.getElementById('kp-tab-dot-cashier');
+      const tabDotB = document.getElementById('kp-tab-dot-bar');
+      const tabDotK = document.getElementById('kp-tab-dot-kitchen');
+      if (tabDotC) tabDotC.className = `w-1.5 h-1.5 rounded-full shrink-0 ${cSlot.connected ? 'bg-emerald-500' : 'bg-slate-400'}`;
+      if (tabDotB) tabDotB.className = `w-1.5 h-1.5 rounded-full shrink-0 ${bSlot.connected ? 'bg-emerald-500' : 'bg-slate-400'}`;
+      if (tabDotK) tabDotK.className = `w-1.5 h-1.5 rounded-full shrink-0 ${kSlot.connected ? 'bg-emerald-500' : 'bg-slate-400'}`;
+
+      const idleTabCls = 'py-1.5 px-2 rounded-lg text-slate-600 hover:text-on-surface font-headline font-semibold text-[11px] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all';
+      if (tabC) tabC.className = isCashier ? 'py-1.5 px-2 rounded-lg bg-white text-primary font-headline font-bold text-[11px] shadow-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all' : idleTabCls;
+      if (tabB) tabB.className = isBar ? 'py-1.5 px-2 rounded-lg bg-white text-blue-700 font-headline font-bold text-[11px] shadow-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all' : idleTabCls;
+      if (tabK) tabK.className = (!isCashier && !isBar) ? 'py-1.5 px-2 rounded-lg bg-white text-amber-800 font-headline font-bold text-[11px] shadow-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-all' : idleTabCls;
+
+      const iconWrap = document.getElementById('kp-header-icon-wrap');
+      const testLbl = document.getElementById('kp-btn-test-label');
+      const tipText = document.getElementById('kp-tip-text');
+      if (iconWrap) {
+        iconWrap.className = isCashier
+          ? 'w-9 h-9 rounded-xl bg-blue-50 text-primary border border-blue-200 flex items-center justify-center shrink-0'
+          : isBar
+            ? 'w-9 h-9 rounded-xl bg-sky-50 text-blue-700 border border-blue-200 flex items-center justify-center shrink-0'
+            : 'w-9 h-9 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0';
+      }
+      if (testLbl) testLbl.innerText = isCashier ? 'Test Print Struk Kasir' : isBar ? 'Test Print Tiket Bar (BOT)' : 'Test Print KOT Dapur';
+      if (tipText) {
+        tipText.innerHTML = isCashier
+          ? '<strong>Printer Kasir (Struk):</strong> Otomatis mencetak <strong>Struk Pelanggan lengkap</strong> (semua menu Bar &amp; Kitchen + harga, pajak, &amp; kembalian) via Bluetooth tanpa pop-up.'
+          : isBar
+            ? '<strong>Printer Bar (BOT):</strong> Otomatis mencetak khusus item ber-station <strong>Bar</strong> (tanpa harga, lengkap dengan Ice/Hot, gula, add-on &amp; catatan) untuk Barista saat <strong>Auto Print</strong> aktif.'
+            : '<strong>Printer Dapur (KOT):</strong> Hanya mencetak item ber-station <strong>Kitchen / Dapur</strong> (tanpa harga) ke printer Chef saat <strong>Auto Print</strong> aktif atau tombol Cetak Ulang KOT diklik.';
+      }
+
+      const sDot = document.getElementById('kp-status-dot');
+      const sTitle = document.getElementById('kp-status-title');
+      const sSub = document.getElementById('kp-status-sub');
+      const badge = document.getElementById('kp-mode-badge');
+      const discBtn = document.getElementById('kp-btn-disconnect');
+      const sCard = document.getElementById('kp-status-card');
+
+      if (slot.connected) {
+        if (sCard) sCard.className = 'p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-3';
+        if (sDot) sDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0';
+        if (sTitle) sTitle.innerText = slot.name || `${getPrinterLabel(target)} Thermal`;
+        if (sSub) sSub.innerText = slot.mode === 'ble'
+          ? 'Siap silent print via Bluetooth BLE (ESC/POS)'
+          : 'Siap silent print via COM Port / USB Serial (ESC/POS)';
+        if (badge) {
+          badge.innerText = slot.mode === 'ble' ? 'BLE Aktif' : 'Serial Aktif';
+          badge.className = 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-headline font-bold shrink-0';
+        }
+        if (discBtn) discBtn.classList.remove('hidden');
+      } else {
+        if (sCard) sCard.className = 'p-3.5 rounded-xl bg-slate-50 border border-border-subtle flex items-center justify-between gap-3';
+        if (sDot) sDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0';
+        if (sTitle) sTitle.innerText = `${getPrinterLabel(target)} Belum Terhubung`;
+        if (sSub) sSub.innerText = isBar ? 'Auto-print Bar aktif otomatis setelah printer terhubung' : 'Fallback aktif: Browser Print (window.print)';
+        if (badge) {
+          badge.innerText = 'Offline';
+          badge.className = 'px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-headline font-bold shrink-0';
+        }
+        if (discBtn) discBtn.classList.add('hidden');
+      }
+    }
+
+    async function connectPrinterBluetooth(target) {
+      if (!navigator.bluetooth) {
+        showAdminToast('Browser ini tidak mendukung Web Bluetooth. Gunakan Google Chrome di Desktop/Android (HTTPS atau localhost).', 'amber', { title: 'Bluetooth Tidak Didukung' });
+        return;
+      }
+      const slot = printers[target];
+      const label = getPrinterLabel(target);
+      const btn = document.getElementById('kp-btn-ble');
+      if (btn) btn.disabled = true;
+      try {
+        await disconnectPrinter(target, true);
+        const device = await navigator.bluetooth.requestDevice({
+          acceptAllDevices: true,
+          optionalServices: BLE_PRINTER_SERVICES
+        });
+        const server = await device.gatt.connect();
+        let writableChar = null;
+        const services = await server.getPrimaryServices().catch(() => []);
+        for (const svc of services) {
+          const chars = await svc.getCharacteristics().catch(() => []);
+          for (const ch of chars) {
+            if (ch.properties.writeWithoutResponse || ch.properties.write) {
+              writableChar = ch;
+              break;
+            }
+          }
+          if (writableChar) break;
+        }
+        if (!writableChar) {
+          for (const uuid of BLE_PRINTER_SERVICES) {
+            try {
+              const svc = await server.getPrimaryService(uuid);
+              const chars = await svc.getCharacteristics();
+              const found = chars.find(c => c.properties.writeWithoutResponse || c.properties.write);
+              if (found) { writableChar = found; break; }
+            } catch (_) {}
+          }
+        }
+        if (!writableChar) {
+          try { device.gatt.disconnect(); } catch (_) {}
+          throw new Error('Perangkat Bluetooth ini tidak memiliki service cetak BLE GATT. Jika printer tipe Bluetooth Classic (SPP), coba opsi COM Port / USB di bawah.');
+        }
+
+        slot.connected = true;
+        slot.mode = 'ble';
+        slot.name = device.name || `${label} BT`;
+        slot.bleDevice = device;
+        slot.bleCharacteristic = writableChar;
+
+        device.addEventListener('gattserverdisconnected', () => {
+          if (slot.bleDevice === device) {
+            slot.connected = false;
+            slot.mode = null;
+            slot.bleCharacteristic = null;
+            updateAllPrintersUI();
+            showAdminToast(`Koneksi ${label} (Bluetooth) terputus. Cetak otomatis fallback ke dialog browser.`, 'amber', { title: 'Printer Terputus', icon: 'bluetooth_disabled' });
+          }
+        });
+
+        updateAllPrintersUI();
+        showAdminToast(`Berhasil terhubung ke ${slot.name} (${label} BLE).`, 'emerald', { title: `${label} Siap`, icon: 'bluetooth_connected' });
+      } catch (err) {
+        if (err && err.name === 'NotFoundError') return;
+        showAdminToast(err.message || 'Gagal menghubungkan printer Bluetooth.', 'rose', { title: 'Gagal Koneksi BLE', duration: 6500 });
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function connectPrinterSerial(target) {
+      if (!('serial' in navigator)) {
+        showAdminToast('Web Serial hanya tersedia di Google Chrome / Edge Desktop.', 'amber', { title: 'Serial Tidak Didukung' });
+        return;
+      }
+      const slot = printers[target];
+      const label = getPrinterLabel(target);
+      const btn = document.getElementById('kp-btn-serial');
+      const baud = Number(document.getElementById('kp-serial-baud')?.value || 9600);
+      if (btn) btn.disabled = true;
+      try {
+        await disconnectPrinter(target, true);
+        const port = await navigator.serial.requestPort();
+        await port.open({ baudRate: baud });
+        slot.connected = true;
+        slot.mode = 'serial';
+        slot.name = `Serial (${baud})`;
+        slot.serialPort = port;
+        updateAllPrintersUI();
+        showAdminToast(`Berhasil terhubung ke ${label} (${slot.name}).`, 'emerald', { title: `${label} Siap`, icon: 'usb' });
+      } catch (err) {
+        if (err && err.name === 'NotFoundError') return;
+        showAdminToast(err.message || 'Gagal membuka COM Port / USB Serial.', 'rose', { title: 'Gagal Koneksi Serial' });
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function disconnectPrinter(target, silent = false) {
+      const slot = printers[target];
+      if (!slot) return;
+      const label = getPrinterLabel(target);
+      try {
+        if (slot.bleDevice && slot.bleDevice.gatt && slot.bleDevice.gatt.connected) {
+          slot.bleDevice.gatt.disconnect();
+        }
+      } catch (_) {}
+      try {
+        if (slot.serialPort) {
+          await slot.serialPort.close();
+        }
+      } catch (_) {}
+      slot.connected = false;
+      slot.mode = null;
+      slot.name = '';
+      slot.bleDevice = null;
+      slot.bleCharacteristic = null;
+      slot.serialPort = null;
+      updateAllPrintersUI();
+      if (!silent) {
+        showAdminToast(`${label} diputuskan. Fallback kembali ke dialog print browser.`, 'blue', { title: 'Printer Diputuskan' });
+      }
+    }
+
+    function connectActivePrinterBluetooth() { return connectPrinterBluetooth(activePrinterModalTarget); }
+    function connectActivePrinterSerial() { return connectPrinterSerial(activePrinterModalTarget); }
+    function disconnectActivePrinter() { return disconnectPrinter(activePrinterModalTarget, false); }
+    function connectKitchenPrinterBluetooth() { return connectPrinterBluetooth('kitchen'); }
+    function connectKitchenPrinterSerial() { return connectPrinterSerial('kitchen'); }
+    function disconnectKitchenPrinter(silent = false) { return disconnectPrinter('kitchen', silent); }
+
+    function encodeEscPosText(str) {
+      const clean = String(str || '')
+        .replace(/•/g, '-')
+        .replace(/[–—]/g, '-')
+        .replace(/[^\x20-\x7E\n]/g, ' ');
+      const bytes = [];
+      for (let i = 0; i < clean.length; i++) bytes.push(clean.charCodeAt(i) & 0x7f);
+      return bytes;
+    }
+
+    function formatEscPosLR(left, right, width = 32) {
+      const l = String(left || '');
+      const r = String(right || '');
+      const spaces = Math.max(1, width - l.length - r.length);
+      if (l.length + r.length + 1 <= width) return l + ' '.repeat(spaces) + r;
+      return l.slice(0, Math.max(1, width - r.length - 1)) + ' ' + r;
+    }
+
+    function wrapKotLine(text, width = 32, indent = '') {
+      const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return [];
+      const lines = [];
+      let cur = indent;
+      for (const w of words) {
+        const sep = cur === indent ? '' : ' ';
+        if ((cur + sep + w).length <= width) {
+          cur += sep + w;
+        } else {
+          if (cur !== indent) lines.push(cur);
+          cur = indent + w;
+        }
+      }
+      if (cur !== indent) lines.push(cur);
+      return lines;
+    }
+
+    function buildEscPosReceiptBytes(order, amountPaid, isTest = false) {
+      const ESC = 0x1b;
+      const GS = 0x1d;
+      const st = getStoreSettings();
+      const out = [];
+      const push = (...arr) => out.push(...arr);
+      const line = (s = '') => { push(...encodeEscPosText(s), 0x0a); };
+      const sep = (ch = '-') => line(ch.repeat(32));
+
+      push(ESC, 0x40);
+      // Store Header (centered)
+      push(ESC, 0x61, 0x01, ESC, 0x45, 0x01, GS, 0x21, 0x01);
+      line((st.storeName || 'DORE COFFEE & PASTRY').toUpperCase().slice(0, 32));
+      push(GS, 0x21, 0x00, ESC, 0x45, 0x00);
+      if (st.address) wrapKotLine(st.address, 32).forEach(l => line(l));
+      if (st.phone) line(`Telp: ${st.phone}`);
+      if (isTest) { push(ESC, 0x45, 0x01); line('*** TEST PRINT STRUK KASIR ***'); push(ESC, 0x45, 0x00); }
+      sep('-');
+
+      // Order Metadata
+      push(ESC, 0x61, 0x00);
+      const isWalkIn = !order.table || order.table === '00' || order.table === 'Take Away' || order.orderType === 'Take Away';
+      line(formatEscPosLR('No Nota', '#' + order.id));
+      line(formatEscPosLR('Nama', String(order.customerName || 'Tamu').slice(0, 20)));
+      line(formatEscPosLR('Meja', isWalkIn ? 'Take Away' : `Meja ${String(order.table).padStart(2, '0')}`));
+      line(formatEscPosLR('Kasir', String((currentAdminUser && currentAdminUser.name) || 'Kasir & Barista').slice(0, 20)));
+      line(formatEscPosLR('Waktu', order.timeString || (new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB')));
+      sep('-');
+
+      // All Items (Bar & Kitchen) with prices
+      for (const i of (order.items || [])) {
+        const qty = Number(i.quantity || 1);
+        const sub = Number(i.subtotal || (Number(i.price || 0) * qty));
+        line(formatEscPosLR(`${i.name || '-'} x${qty}`, formatRupiah(sub)));
+        const mods = [
+          i.temperature && i.temperature !== '-' ? i.temperature : '',
+          i.sugar && i.sugar !== '-' ? i.sugar : ''
+        ].filter(Boolean);
+        if (mods.length) wrapKotLine(mods.join(' - '), 32, '  ').forEach(l => line(l));
+        if (Array.isArray(i.addons) && i.addons.length) {
+          i.addons.forEach(a => wrapKotLine('+ ' + a, 32, '  ').forEach(l => line(l)));
+        }
+        if (i.notes && String(i.notes).trim()) {
+          wrapKotLine('* ' + String(i.notes).trim(), 32, '  ').forEach(l => line(l));
+        }
+      }
+
+      if (order.specialInstructions && String(order.specialInstructions).trim()) {
+        sep('-');
+        wrapKotLine('Catatan: ' + String(order.specialInstructions).trim(), 32).forEach(l => line(l));
+      }
+      sep('-');
+
+      // Totals
+      const tPct = order.taxPercent !== undefined && order.taxPercent !== null ? Number(order.taxPercent) : st.taxPercent;
+      const sPct = Number(order.servicePercent || 0);
+      const subtotal = order.subtotal !== undefined && order.subtotal !== null ? Number(order.subtotal) : (order.total ? Math.round(order.total / (1 + (tPct + sPct) / 100)) : 0);
+      const tax = order.tax !== undefined && order.tax !== null ? Number(order.tax) : Math.round(subtotal * (tPct / 100));
+      const serviceFee = Number(order.serviceFee || 0);
+      const total = order.total || (subtotal + tax + serviceFee);
+      const paid = Number(amountPaid || total);
+      const change = Math.max(0, paid - total);
+
+      line(formatEscPosLR('Subtotal', formatRupiah(subtotal)));
+      line(formatEscPosLR(`Pajak (${formatRateLabel(tPct)})`, formatRupiah(tax)));
+      if (serviceFee > 0) line(formatEscPosLR(`Tax Service (${formatRateLabel(sPct)})`, formatRupiah(serviceFee)));
+      push(ESC, 0x45, 0x01);
+      line(formatEscPosLR('TOTAL', formatRupiah(total)));
+      push(ESC, 0x45, 0x00);
+      line(formatEscPosLR('Metode', order.paymentMethod || 'Cash'));
+      line(formatEscPosLR('Bayar', formatRupiah(paid)));
+      line(formatEscPosLR('Kembali', formatRupiah(change)));
+      sep('-');
+
+      // Footer
+      push(ESC, 0x61, 0x01);
+      line('Terima Kasih Atas Kunjungan Anda!');
+      line('Follow IG: @dore.coffee');
+      line('');
+      line('');
+      line('');
+      push(GS, 0x56, 0x42, 0x00);
+      return new Uint8Array(out);
+    }
+
+    function buildEscPosKotBytes(order, ticketItems, isTest = false, stationType = 'kitchen') {
+      const isBar = stationType === 'bar';
+      const ESC = 0x1b;
+      const GS = 0x1d;
+      const out = [];
+      const push = (...arr) => out.push(...arr);
+      const line = (s = '') => { push(...encodeEscPosText(s), 0x0a); };
+      const sep = (ch = '-') => line(ch.repeat(32));
+
+      push(ESC, 0x40);
+      push(ESC, 0x61, 0x01, ESC, 0x45, 0x01);
+      if (isBar) {
+        line(isTest ? '*** TEST PRINT BAR ***' : '*** BAR / BARISTA ***');
+        push(GS, 0x21, 0x01);
+        line('BAR ORDER TICKET');
+        push(GS, 0x21, 0x00);
+        line(isTest ? 'DORE POS - PRINTER BAR SIAP' : '(BOT - STATUS: LUNAS)');
+      } else {
+        line(isTest ? '*** TEST PRINT KOT ***' : '*** DAPUR / CHEF ***');
+        push(GS, 0x21, 0x01);
+        line('KITCHEN ORDER TICKET');
+        push(GS, 0x21, 0x00);
+        line(isTest ? 'DORE POS - PRINTER SIAP' : '(KOT - STATUS: LUNAS)');
+      }
+      push(ESC, 0x45, 0x00);
+      sep('=');
+
+      push(ESC, 0x61, 0x00);
+      const isWalkIn = !order.table || order.table === '00' || order.table === 'Take Away' || order.orderType === 'Take Away';
+      const tableTxt = isWalkIn ? 'WALK-IN / TAKE AWAY' : `MEJA ${String(order.table).padStart(2, '0')}`;
+      line(`Order : #${order.id}`);
+      push(ESC, 0x45, 0x01, GS, 0x21, 0x01);
+      line(`Meja  : ${tableTxt}`);
+      push(GS, 0x21, 0x00, ESC, 0x45, 0x00);
+      line(`Nama  : ${String(order.customerName || 'Tamu').slice(0, 24)}`);
+      line(`Waktu : ${order.timeString || (new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB')}`);
+      line(`Kasir : ${String((currentAdminUser && currentAdminUser.name) || 'Kasir & Barista').slice(0, 24)}`);
+      sep('-');
+
+      for (const it of ticketItems) {
+        const qty = Number(it.quantity || 1);
+        push(ESC, 0x45, 0x01, GS, 0x21, 0x01);
+        wrapKotLine(`${qty}x ${it.name || '-'}`, 30).forEach(l => line(l));
+        push(GS, 0x21, 0x00, ESC, 0x45, 0x00);
+
+        const mods = [
+          it.temperature && it.temperature !== '-' ? it.temperature : '',
+          it.sugar && it.sugar !== '-' ? it.sugar : ''
+        ].filter(Boolean);
+        if (mods.length) wrapKotLine(mods.join(' - '), 32, '  - ').forEach(l => line(l));
+
+        const addonsArr = Array.isArray(it.addons) ? it.addons.filter(Boolean) : [];
+        addonsArr.forEach(a => {
+          const cleanAddon = String(a).replace(/\s*\(\+[^)]+\)\s*$/, '').trim();
+          wrapKotLine(cleanAddon, 32, '  + ').forEach(l => line(l));
+        });
+
+        if (it.notes && String(it.notes).trim()) {
+          push(ESC, 0x45, 0x01);
+          wrapKotLine(String(it.notes).trim(), 32, '  * ').forEach(l => line(l));
+          push(ESC, 0x45, 0x00);
+        }
+        line('');
+      }
+
+      if (order.specialInstructions && String(order.specialInstructions).trim()) {
+        sep('-');
+        push(ESC, 0x45, 0x01);
+        line('CATATAN PESANAN:');
+        wrapKotLine(String(order.specialInstructions).trim(), 32).forEach(l => line(l));
+        push(ESC, 0x45, 0x00);
+      }
+
+      sep('=');
+      push(ESC, 0x61, 0x01);
+      line('TIKET PRODUKSI (TANPA HARGA)');
+      line('');
+      line('');
+      line('');
+      push(GS, 0x56, 0x42, 0x00);
+      return new Uint8Array(out);
+    }
+
+    async function sendRawBytesToPrinter(target, bytes) {
+      const slot = printers[target];
+      if (!slot || !slot.connected) throw new Error('Printer belum terhubung');
+      if (slot.mode === 'ble' && slot.bleCharacteristic) {
+        const ch = slot.bleCharacteristic;
+        const chunkSize = 80;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          const chunk = bytes.slice(i, i + chunkSize);
+          if (ch.properties.writeWithoutResponse) {
+            await ch.writeValueWithoutResponse(chunk);
+          } else {
+            await ch.writeValue(chunk);
+          }
+          await new Promise(r => setTimeout(r, 15));
+        }
+        return;
+      }
+      if (slot.mode === 'serial' && slot.serialPort && slot.serialPort.writable) {
+        const writer = slot.serialPort.writable.getWriter();
+        try {
+          await writer.write(bytes);
+        } finally {
+          writer.releaseLock();
+        }
+        return;
+      }
+      throw new Error('Saluran printer tidak aktif');
+    }
+
+    async function sendRawBytesToKitchenPrinter(bytes) {
+      return sendRawBytesToPrinter('kitchen', bytes);
+    }
+
+    async function testPrintActivePrinter() {
+      if (activePrinterModalTarget === 'cashier') {
+        const st = getStoreSettings();
+        const sub = 38000;
+        const tx = Math.round(sub * (st.taxPercent / 100));
+        const svc = Math.round(sub * (st.servicePercent / 100));
+        const tot = sub + tx + svc;
+        const sampleOrder = {
+          id: 'TEST-STRUK',
+          table: '04',
+          customerName: 'Uji Struk Kasir',
+          timeString: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
+          subtotal: sub,
+          tax: tx,
+          serviceFee: svc,
+          taxPercent: st.taxPercent,
+          servicePercent: st.servicePercent,
+          total: tot,
+          paymentMethod: 'Cash',
+          items: [
+            { name: 'Americano', quantity: 1, price: 15000, subtotal: 15000, temperature: 'Ice', sugar: 'Normal (100%)', station: 'bar' },
+            { name: 'Nasi Goreng Telur', quantity: 1, price: 23000, subtotal: 23000, station: 'kitchen', notes: 'Tidak pedas' }
+          ]
+        };
+        if (printers.cashier.connected) {
+          try {
+            const bytes = buildEscPosReceiptBytes(sampleOrder, 50000, true);
+            await sendRawBytesToPrinter('cashier', bytes);
+            showAdminToast(`Test print Struk terkirim ke ${printers.cashier.name}!`, 'emerald', { title: 'Test Print Berhasil', icon: 'check_circle' });
+            return;
+          } catch (err) {
+            showAdminToast('Gagal kirim ke Printer Kasir: ' + err.message, 'rose', { title: 'Test Print Gagal' });
+            return;
+          }
+        }
+        prepareReceiptData(sampleOrder, 50000);
+        executePrintReceipt();
+        return;
+      }
+      if (activePrinterModalTarget === 'bar') {
+        return testPrintBarPrinter();
+      }
+      return testPrintKitchenPrinter();
+    }
+
+    async function testPrintBarPrinter() {
+      const sampleOrder = {
+        id: 'TEST-BOT',
+        table: '04',
+        customerName: 'Uji Printer Bar',
+        timeString: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
+        specialInstructions: 'Koneksi ESC/POS Bar berhasil!'
+      };
+      const sampleItems = [
+        { name: 'Americano', quantity: 1, station: 'bar', temperature: 'Ice', sugar: 'Less Sugar (50%)', addons: ['Extra Espresso Shot'], notes: 'Es sedikit' },
+        { name: 'Matcha Latte', quantity: 1, station: 'bar', temperature: 'Hot', sugar: 'Normal (100%)', notes: '' }
+      ];
+      if (printers.bar.connected) {
+        try {
+          const bytes = buildEscPosKotBytes(sampleOrder, sampleItems, true, 'bar');
+          await sendRawBytesToPrinter('bar', bytes);
+          showAdminToast(`Test print Tiket Bar terkirim ke ${printers.bar.name}!`, 'emerald', { title: 'Test Print Berhasil', icon: 'check_circle' });
+          return;
+        } catch (err) {
+          showAdminToast('Gagal kirim ke Printer Bar: ' + err.message, 'rose', { title: 'Test Print Gagal' });
+          return;
+        }
+      }
+      renderAndBrowserPrintKot(sampleOrder, sampleItems, 'bar');
+    }
+
+    async function testPrintKitchenPrinter() {
+      const sampleOrder = {
+        id: 'TEST-KOT',
+        table: '04',
+        customerName: 'Uji Printer Dapur',
+        timeString: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB',
+        specialInstructions: 'Koneksi ESC/POS berhasil!'
+      };
+      const sampleItems = [
+        { name: 'Nasi Goreng Telur', quantity: 1, station: 'kitchen', addons: ['Telur Tambahan'], notes: 'Tidak pedas' },
+        { name: 'Kentang Goreng', quantity: 2, station: 'kitchen', notes: '' }
+      ];
+      if (printers.kitchen.connected) {
+        try {
+          const bytes = buildEscPosKotBytes(sampleOrder, sampleItems, true);
+          await sendRawBytesToPrinter('kitchen', bytes);
+          showAdminToast(`Test print KOT terkirim ke ${printers.kitchen.name}!`, 'emerald', { title: 'Test Print Berhasil', icon: 'check_circle' });
+          return;
+        } catch (err) {
+          showAdminToast('Gagal kirim ke printer: ' + err.message, 'rose', { title: 'Test Print Gagal' });
+          return;
+        }
+      }
+      renderAndBrowserPrintKot(sampleOrder, sampleItems);
+    }
+
+    function isAutoKotEnabled() {
+      return localStorage.getItem('dore_auto_kot') === '1';
+    }
+
+    function toggleAutoKot(enabled) {
+      localStorage.setItem('dore_auto_kot', enabled ? '1' : '0');
+      showAdminToast(
+        enabled ? 'Auto Print aktif: tiket Bar & KOT Dapur otomatis dicetak saat pesanan lunas dikonfirmasi.' : 'Auto Print dinonaktifkan.',
+        'blue',
+        { title: 'Auto Print', icon: 'print' }
+      );
+    }
+
+    async function acceptPaidOrder(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      await updateOrderStatus(orderId, 'processing');
+      if (order && order.paymentStatus === 'paid') {
+        const latestOrder = orders.find(o => o.id === orderId) || order;
+        const kitchenItems = getOrderKitchenItems(latestOrder);
+        const barItems = getOrderBarItems(latestOrder);
+        const hasKitchenItems = kitchenItems.length > 0;
+        const hasBarItems = barItems.length > 0;
+        const autoEnabled = isAutoKotEnabled();
+        const shouldAutoKot = hasKitchenItems && autoEnabled;
+        const shouldAutoBar = hasBarItems && autoEnabled && barPrinter.connected;
+
+        const payMethodUpper = String(latestOrder.paymentMethod || '').toUpperCase();
+        const isDigitalQris = payMethodUpper.includes('QRIS') && !payMethodUpper.includes('KASIR');
+
+        // Auto-print Tiket Bar silent jika Printer Bar Bluetooth/Serial terhubung
+        if (shouldAutoBar) {
+          printBarTicket(orderId, { silentOnly: true });
+        }
+
+        if (isDigitalQris) {
+          // QRIS Instan dari HP pelanggan sudah punya struk digital, jadi Printer Kasir tidak perlu auto-print
+          if (shouldAutoKot) {
+            printKitchenTicket(orderId);
+          }
+          if (!hasKitchenItems) {
+            showAdminToast(
+              shouldAutoBar
+                ? `Pesanan #${orderId} diterima! Tiket Bar otomatis dicetak (struk digital di HP pelanggan).`
+                : `Pesanan #${orderId} diterima! Masuk Proses (Bar Only • struk digital di HP pelanggan).`,
+              'emerald',
+              { title: 'Pesanan Diterima', icon: 'local_cafe' }
+            );
+            return;
+          }
+          if (shouldAutoKot) {
+            showAdminToast(
+              shouldAutoBar
+                ? `Pesanan #${orderId} diterima! Tiket Bar & KOT Dapur otomatis dicetak.`
+                : `Pesanan #${orderId} diterima! KOT Dapur diproses (struk digital di HP pelanggan).`,
+              'emerald',
+              { title: 'Pesanan Diterima', icon: 'restaurant' }
+            );
+          } else {
+            showAdminToast(`Pesanan #${orderId} masuk Proses (${kitchenItems.length} menu dapur). Klik untuk cetak KOT.`, 'emerald', {
+              title: 'Siap Dicetak ke Dapur',
+              icon: 'restaurant',
+              duration: 7000,
+              onClick: () => printKitchenTicket(orderId)
+            });
+          }
+          return;
+        }
+
+        // Non-QRIS Instan: otomatis cetak struk kasir + KOT dapur
+        prepareReceiptData(latestOrder, latestOrder.amountPaid || latestOrder.total);
+        if (shouldAutoKot && kitchenPrinter.connected) {
+          printKitchenTicket(orderId);
+          executePrintReceipt();
+        } else {
+          executePrintReceipt(shouldAutoKot ? () => printKitchenTicket(orderId) : null);
+        }
+
+        if (!hasKitchenItems) {
+          showAdminToast(
+            shouldAutoBar
+              ? `Pesanan #${orderId} diterima! Struk kasir & Tiket Bar otomatis dicetak.`
+              : `Pesanan #${orderId} diterima! Struk dicetak & pesanan Bar Only masuk Proses.`,
+            'emerald',
+            { title: 'Pesanan Diterima', icon: 'local_cafe' }
+          );
+          return;
+        }
+        if (shouldAutoKot) {
+          showAdminToast(
+            shouldAutoBar
+              ? `Pesanan #${orderId} diterima! Struk, Tiket Bar & KOT Dapur diproses.`
+              : `Pesanan #${orderId} diterima! Struk kasir & KOT dapur diproses.`,
+            'emerald',
+            { title: 'Pesanan Diterima', icon: 'restaurant' }
+          );
+        } else {
+          showAdminToast(`Pesanan #${orderId} masuk Proses (${kitchenItems.length} menu dapur). Klik untuk cetak KOT.`, 'emerald', {
+            title: 'Siap Dicetak ke Dapur',
+            icon: 'restaurant',
+            duration: 7000,
+            onClick: () => printKitchenTicket(orderId)
+          });
+        }
+      }
+    }
+
+    function renderAndBrowserPrintKot(order, ticketItems, stationType = 'kitchen') {
+      const isBar = stationType === 'bar';
+      const stHeader = document.getElementById('kot-station-header');
+      const mainTitle = document.getElementById('kot-main-title');
+      const subTitle = document.getElementById('kot-sub-title');
+      if (stHeader) stHeader.innerText = isBar ? '*** BAR / BARISTA ***' : '*** DAPUR / CHEF ***';
+      if (mainTitle) mainTitle.innerText = isBar ? 'BAR ORDER TICKET' : 'KITCHEN ORDER TICKET';
+      if (subTitle) subTitle.innerText = isBar ? '(BOT — STATUS: LUNAS)' : '(KOT — STATUS: LUNAS)';
+
+      document.getElementById('kot-id').innerText = '#' + order.id;
+      const isWalkIn = !order.table || order.table === '00' || order.table === 'Take Away' || order.orderType === 'Take Away';
+      document.getElementById('kot-table').innerText = isWalkIn ? 'WALK-IN / TAKE AWAY' : `MEJA ${String(order.table).padStart(2, '0')}`;
+      document.getElementById('kot-customer').innerText = order.customerName || 'Tamu';
+      document.getElementById('kot-time').innerText = order.timeString || (new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB');
+      document.getElementById('kot-cashier').innerText = (currentAdminUser && currentAdminUser.name) ? currentAdminUser.name : 'Kasir & Barista';
+
+      const kotItemsEl = document.getElementById('kot-items');
+      kotItemsEl.innerHTML = ticketItems.map(i => {
+        const tempPart = i.temperature && i.temperature !== '-' ? i.temperature : '';
+        const sugarPart = i.sugar && i.sugar !== '-' ? i.sugar : '';
+        const mods = [tempPart, sugarPart].filter(Boolean).join(' • ');
+        const addonsArr = Array.isArray(i.addons) ? i.addons.filter(Boolean) : [];
+        return `
+          <div style="margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px dotted #999;">
+            <div style="font-size: 13px; font-weight: bold; line-height: 1.25;">
+              ${Number(i.quantity || 1)}x ${escapeHtml(i.name || '-')}
+            </div>
+            ${mods ? `<div style="font-size: 10px; margin-left: 10px; margin-top: 2px;">• ${escapeHtml(mods)}</div>` : ''}
+            ${addonsArr.map(a => `<div style="font-size: 10px; margin-left: 10px;">+ ${escapeHtml(String(a).replace(/\s*\(\+[^)]+\)\s*$/, ''))}</div>`).join('')}
+            ${i.notes ? `<div style="font-size: 10px; margin-left: 10px; margin-top: 2px; font-weight: bold; font-style: italic;">* ${escapeHtml(i.notes)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const notesWrap = document.getElementById('kot-notes-wrap');
+      const notesEl = document.getElementById('kot-notes');
+      if (notesWrap && notesEl) {
+        if (order.specialInstructions && order.specialInstructions.trim()) {
+          notesEl.innerText = order.specialInstructions.trim();
+          notesWrap.style.display = 'block';
+        } else {
+          notesWrap.style.display = 'none';
+        }
+      }
+
+      const kotEl = document.getElementById('printable-kot');
+      if (!kotEl) return;
+      kotEl.classList.remove('hidden');
+      document.body.classList.add('printing-kot');
+
+      let finished = false;
+      const cleanup = () => {
+        if (finished) return;
+        finished = true;
+        kotEl.classList.add('hidden');
+        document.body.classList.remove('printing-kot');
+      };
+      window.addEventListener('afterprint', cleanup, { once: true });
+
+      setTimeout(() => {
+        window.print();
+        setTimeout(cleanup, 800);
+      }, 150);
+    }
+
+    async function printKitchenTicket(orderId) {
+      const order = orders.find(o => o.id === orderId);
+      if (!order) {
+        showAdminToast('Data pesanan tidak ditemukan.', 'amber');
+        return;
+      }
+      // Guard 1: KOT hanya boleh dicetak untuk pesanan yang sudah LUNAS
+      if (order.paymentStatus !== 'paid') {
+        showAdminToast('Pesanan belum lunas! Konfirmasi pembayaran terlebih dahulu sebelum mencetak KOT ke dapur.', 'amber', {
+          title: 'KOT Ditolak (Belum Lunas)',
+          icon: 'lock'
+        });
+        return;
+      }
+      // Guard 2: Hanya item ber-station Kitchen yang diteruskan ke dapur
+      const kitchenItems = getOrderKitchenItems(order);
+      if (!kitchenItems.length) {
+        showAdminToast(`Pesanan #${order.id} hanya berisi menu Barista (tidak ada item Kitchen untuk dicetak).`, 'blue', {
+          title: 'Tidak Perlu KOT (Bar Only)',
+          icon: 'local_cafe'
+        });
+        return;
+      }
+
+      // Silent direct ESC/POS print jika printer dapur (Bluetooth BLE / Serial) terhubung
+      if (kitchenPrinter.connected) {
+        try {
+          const bytes = buildEscPosKotBytes(order, kitchenItems, false);
+          await sendRawBytesToKitchenPrinter(bytes);
+          showAdminToast(`KOT #${order.id} (${kitchenItems.length} menu dapur) terkirim otomatis ke ${kitchenPrinter.name}!`, 'emerald', {
+            title: 'KOT Tercetak di Dapur',
+            icon: 'restaurant'
+          });
+          return;
+        } catch (err) {
+          console.error('Direct KOT print error, falling back to browser print:', err);
+          showAdminToast('Gagal kirim ke printer dapur, membuka dialog print browser...', 'amber', { title: 'Fallback Print KOT' });
+        }
+      }
+
+      renderAndBrowserPrintKot(order, kitchenItems, 'kitchen');
+    }
+
+    async function printBarTicket(orderId, opts = {}) {
+      const silentOnly = Boolean(opts && opts.silentOnly);
+      const order = orders.find(o => o.id === orderId);
+      if (!order) {
+        if (!silentOnly) showAdminToast('Data pesanan tidak ditemukan.', 'amber');
+        return;
+      }
+      if (order.paymentStatus !== 'paid') {
+        if (!silentOnly) {
+          showAdminToast('Pesanan belum lunas! Konfirmasi pembayaran terlebih dahulu sebelum mencetak tiket Bar.', 'amber', {
+            title: 'Tiket Bar Ditolak (Belum Lunas)',
+            icon: 'lock'
+          });
+        }
+        return;
+      }
+      const barItems = getOrderBarItems(order);
+      if (!barItems.length) {
+        if (!silentOnly) {
+          showAdminToast(`Pesanan #${order.id} tidak memiliki menu Bar (khusus Kitchen).`, 'blue', {
+            title: 'Tidak Ada Item Bar',
+            icon: 'restaurant'
+          });
+        }
+        return;
+      }
+
+      if (barPrinter.connected) {
+        try {
+          const bytes = buildEscPosKotBytes(order, barItems, false, 'bar');
+          await sendRawBytesToPrinter('bar', bytes);
+          showAdminToast(`Tiket Bar #${order.id} (${barItems.length} menu Bar) terkirim otomatis ke ${barPrinter.name}!`, 'emerald', {
+            title: 'Tiket Bar Tercetak',
+            icon: 'local_cafe'
+          });
+          return;
+        } catch (err) {
+          console.error('Direct Bar ticket print error:', err);
+          if (silentOnly) {
+            showAdminToast('Gagal kirim ke Printer Bar (Bluetooth/Serial).', 'amber', { title: 'Gagal Print Bar' });
+            return;
+          }
+          showAdminToast('Gagal kirim ke Printer Bar, membuka dialog print browser...', 'amber', { title: 'Fallback Print Bar' });
+        }
+      }
+
+      if (silentOnly) return;
+      renderAndBrowserPrintKot(order, barItems, 'bar');
     }
 
     async function confirmPaymentAndPrint() {
@@ -4363,19 +5997,47 @@
         // Sinkronkan stok terbaru setelah pembayaran mengurangi stok
         refreshMenuData();
 
-        // Otomatis langsung print struk
+        // Otomatis langsung print struk (+ Tiket Bar silent jika Printer Bar terhubung + KOT dapur jika Auto Tiket aktif)
+        const paidOrderId = activePayOrder.id;
         const receiptOrder = (paidOrder && paidOrder.id) ? paidOrder : activePayOrder;
+        const hasKitchenItems = getOrderKitchenItems(receiptOrder).length > 0;
+        const hasBarItems = getOrderBarItems(receiptOrder).length > 0;
+        const autoEnabled = nextStatus === 'processing' && isAutoKotEnabled();
+        const shouldAutoKot = autoEnabled && hasKitchenItems;
+        const shouldAutoBar = autoEnabled && hasBarItems && barPrinter.connected;
+
         prepareReceiptData(receiptOrder, amountPaid);
         closePaymentModal();
-        executePrintReceipt();
+
+        if (shouldAutoBar) {
+          printBarTicket(paidOrderId, { silentOnly: true });
+        }
+        if (shouldAutoKot && kitchenPrinter.connected) {
+          // Silent ESC/POS langsung kirim ke printer dapur tanpa menunggu dialog browser!
+          printKitchenTicket(paidOrderId);
+          executePrintReceipt();
+        } else {
+          executePrintReceipt(shouldAutoKot ? () => printKitchenTicket(paidOrderId) : null);
+        }
         showAdminToast(
           nextStatus === 'processing'
-            ? `Pembayaran #${activePayOrder.id} diterima! Struk dicetak & pesanan masuk Proses.`
-            : `Pembayaran #${activePayOrder.id} berhasil diselesaikan!`,
-          'emerald'
+            ? (!hasKitchenItems
+                ? (shouldAutoBar
+                    ? `Pembayaran #${paidOrderId} diterima! Struk & Tiket Bar diproses.`
+                    : `Pembayaran #${paidOrderId} diterima! Pesanan Bar Only masuk Proses.`)
+                : shouldAutoKot
+                  ? (shouldAutoBar
+                      ? `Pembayaran #${paidOrderId} diterima! Struk, Tiket Bar & KOT Dapur diproses.`
+                      : `Pembayaran #${paidOrderId} diterima! Struk & KOT dapur diproses.`)
+                  : `Pembayaran #${paidOrderId} diterima! Klik di sini untuk cetak KOT dapur.`)
+            : `Pembayaran #${paidOrderId} berhasil diselesaikan!`,
+          'emerald',
+          nextStatus === 'processing' && hasKitchenItems && !shouldAutoKot
+            ? { title: 'Pembayaran Diterima', icon: 'restaurant', duration: 7500, onClick: () => printKitchenTicket(paidOrderId) }
+            : {}
         );
       } catch (err) {
-        alert('Gagal memproses pembayaran: ' + err.message);
+        showAdminToast('Gagal memproses pembayaran: ' + err.message, 'rose', { title: 'Pembayaran Gagal' });
       }
     }
 
@@ -4384,7 +6046,7 @@
         await updateOrderStatus(orderId, 'completed');
         showAdminToast(`Pesanan #${orderId} (QRIS Lunas) selesai disajikan ke meja!`, 'emerald');
       } catch (err) {
-        alert('Gagal menyelesaikan pesanan: ' + err.message);
+        showAdminToast('Gagal menyelesaikan pesanan: ' + err.message, 'rose', { title: 'Gagal Menyelesaikan Pesanan' });
       }
     }
 
@@ -4396,16 +6058,43 @@
     }
 
     function prepareReceiptData(order, amountPaid) {
+      lastPreparedReceipt = { order, amountPaid };
+      const st = getStoreSettings();
+      const recStoreName = document.getElementById('rec-store-name');
+      const recStoreAddr = document.getElementById('rec-store-address');
+      const recStorePhone = document.getElementById('rec-store-phone');
+      if (recStoreName) recStoreName.innerText = (st.storeName || 'DORE Coffee & Pastry').toUpperCase();
+      if (recStoreAddr) {
+        recStoreAddr.innerText = st.address || '';
+        recStoreAddr.style.display = st.address ? 'block' : 'none';
+      }
+      if (recStorePhone) {
+        recStorePhone.innerText = st.phone ? `Telp: ${st.phone}` : '';
+        recStorePhone.style.display = st.phone ? 'block' : 'none';
+      }
+
       document.getElementById('rec-id').innerText = order.id;
       const recCust = document.getElementById('rec-customer');
       if (recCust) recCust.innerText = order.customerName || 'Tamu';
       document.getElementById('rec-table').innerText = order.table === '00' || order.table === 'Take Away' ? 'Take Away' : order.table;
-      document.getElementById('rec-cashier').innerText = (currentAdminUser && currentAdminUser.name) ? currentAdminUser.name : 'Admin DORE';
+      document.getElementById('rec-cashier').innerText = (currentAdminUser && currentAdminUser.name) ? currentAdminUser.name : 'Kasir & Barista';
       document.getElementById('rec-time').innerText = order.timeString || (new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB');
 
-      const subtotal = order.subtotal || (order.total ? Math.round(order.total / 1.1) : 0);
-      const tax = order.tax !== undefined ? order.tax : Math.round(subtotal * 0.10);
-      const total = order.total || (subtotal + tax);
+      const tPct = order.taxPercent !== undefined && order.taxPercent !== null ? Number(order.taxPercent) : st.taxPercent;
+      const sPct = Number(order.servicePercent || 0);
+      const subtotal = order.subtotal !== undefined && order.subtotal !== null ? Number(order.subtotal) : (order.total ? Math.round(order.total / (1 + (tPct + sPct) / 100)) : 0);
+      const tax = order.tax !== undefined && order.tax !== null ? Number(order.tax) : Math.round(subtotal * (tPct / 100));
+      const serviceFee = Number(order.serviceFee || 0);
+      const total = order.total || (subtotal + tax + serviceFee);
+
+      const recTaxLabel = document.getElementById('rec-tax-label');
+      if (recTaxLabel) recTaxLabel.innerText = `Pajak (${formatRateLabel(tPct)}):`;
+      const recSvcRow = document.getElementById('rec-service-row');
+      const recSvcLabel = document.getElementById('rec-service-label');
+      const recSvcEl = document.getElementById('rec-service');
+      if (recSvcRow) recSvcRow.style.display = serviceFee > 0 ? 'flex' : 'none';
+      if (recSvcLabel) recSvcLabel.innerText = `Tax Service (${formatRateLabel(sPct)}):`;
+      if (recSvcEl) recSvcEl.innerText = formatRupiah(serviceFee);
 
       document.getElementById('rec-subtotal').innerText = formatRupiah(subtotal);
       document.getElementById('rec-tax').innerText = formatRupiah(tax);
@@ -4425,6 +6114,9 @@
             ${i.temperature !== '-' ? i.temperature : ''} ${i.sugar !== '-' ? '• ' + i.sugar : ''}
           </div>
         ` : ''}
+        ${(Array.isArray(i.addons) && i.addons.length) ? i.addons.map(a => `
+          <div style="font-size: 9px; color: #333; margin-left: 6px; margin-bottom: 1px;">+ ${escapeHtml(a)}</div>
+        `).join('') : ''}
         ${i.notes ? `
           <div style="font-size: 9px; color: #000; margin-left: 6px; margin-bottom: 3px; font-style: italic;">
             * ${i.notes}
@@ -5255,7 +6947,7 @@
       if (!filtered.length) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="9" class="p-10 text-center text-text-muted">
+            <td colspan="10" class="p-10 text-center text-text-muted">
               <span class="material-symbols-outlined text-[36px] opacity-30 block mb-1">restaurant_menu</span>
               <span class="text-xs font-semibold">Tidak ada menu yang cocok dengan filter saat ini.</span>
             </td>
@@ -5290,6 +6982,12 @@
               <span class="px-2 py-0.5 rounded-full uppercase font-bold text-[10px] ${isCategoryActive(p.category) ? 'bg-slate-100 text-slate-700' : 'bg-slate-200 text-slate-500 line-through'}">${getCategoryDisplayName(p.category)}</span>
               ${!isCategoryActive(p.category) ? '<span class="block text-[9px] font-bold text-amber-700 mt-0.5">Kategori Nonaktif</span>' : ''}
             </td>
+            <td class="p-3.5 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-headline font-bold text-[10px] ${p.station === 'kitchen' ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-blue-50 text-primary border border-blue-200/80'}">
+                <span class="material-symbols-outlined text-[12px]">${p.station === 'kitchen' ? 'restaurant' : 'local_cafe'}</span>
+                <span>${p.station === 'kitchen' ? 'Kitchen' : 'Bar'}</span>
+              </span>
+            </td>
             <td class="p-3.5 whitespace-nowrap">${badgeHtml}</td>
             <td class="p-3.5 whitespace-nowrap">
               <span class="font-headline font-bold text-primary block tabular-nums">${formatRupiah(p.price)}</span>
@@ -5315,10 +7013,12 @@
                   <span class="material-symbols-outlined text-[15px]">inventory_2</span>
                   <span>Stok</span>
                 </button>
-                <button type="button" onclick="openEditMenuModal(${p.id})" title="Edit Detail Menu" class="px-2.5 py-1.5 rounded-lg bg-primary hover:opacity-95 text-white font-headline font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer transition-opacity">
-                  <span class="material-symbols-outlined text-[15px]">edit</span>
-                  <span>Edit</span>
-                </button>
+                ${isOwnerOrAdmin() ? `
+                  <button type="button" onclick="openEditMenuModal(${p.id})" title="Edit Detail Menu" class="px-2.5 py-1.5 rounded-lg bg-primary hover:opacity-95 text-white font-headline font-bold text-[11px] inline-flex items-center gap-1 cursor-pointer transition-opacity">
+                    <span class="material-symbols-outlined text-[15px]">edit</span>
+                    <span>Edit</span>
+                  </button>
+                ` : ''}
               </div>
             </td>
           </tr>
@@ -5428,6 +7128,10 @@
 
     // Add New Menu Modal (menggunakan modal yang sama dengan Edit Menu)
     function openAddMenuModal() {
+      if (!isOwnerOrAdmin()) {
+        showAdminToast('Hanya Owner & Admin yang dapat menambah menu baru.', 'amber');
+        return;
+      }
       populateAdminMenuCategoryOptions('add');
       const activeCats = ((menuData && menuData.categories) || []).filter(c => c.id && c.id !== 'all' && c.isActive !== false);
       if (!activeCats.length) {
@@ -5452,6 +7156,7 @@
       const costInput = document.getElementById('edit-menu-cost');
       if (costInput) costInput.value = '';
       document.getElementById('edit-menu-category').value = activeCats[0].id;
+      setEditMenuStation((activeCats[0].id === 'food' || activeCats[0].id === 'snack') ? 'kitchen' : 'bar');
       document.getElementById('edit-menu-image-url').value = '';
       document.getElementById('edit-menu-badge-input').value = '';
       document.getElementById('edit-menu-stock').value = 25;
@@ -5464,6 +7169,7 @@
       }
 
       highlightEditBadgeChip('');
+      renderEditMenuAddonsList([]);
       updateEditMenuPreview();
 
       const modal = document.getElementById('edit-menu-modal');
@@ -5474,6 +7180,10 @@
 
     // Edit Menu Modal
     function openEditMenuModal(productId) {
+      if (!isOwnerOrAdmin()) {
+        showAdminToast('Kasir hanya dapat mengubah stok & status ketersediaan menu.', 'amber');
+        return;
+      }
       const prod = (menuData && menuData.products || []).find(p => p.id === productId);
       if (!prod) return;
       populateAdminMenuCategoryOptions('edit', prod.category);
@@ -5494,6 +7204,7 @@
       const costInput = document.getElementById('edit-menu-cost');
       if (costInput) costInput.value = Number(prod.costPrice || 0) > 0 ? Number(prod.costPrice).toLocaleString('id-ID') : '';
       document.getElementById('edit-menu-category').value = prod.category || 'coffee';
+      setEditMenuStation(prod.station === 'kitchen' ? 'kitchen' : 'bar');
       document.getElementById('edit-menu-image-url').value = prod.image || '';
       document.getElementById('edit-menu-badge-input').value = prod.badge || '';
       document.getElementById('edit-menu-stock').value = prod.stock !== undefined ? prod.stock : 25;
@@ -5506,6 +7217,7 @@
       }
 
       highlightEditBadgeChip(prod.badge || '');
+      renderEditMenuAddonsList(Array.isArray(prod.addons) ? prod.addons : []);
       updateEditMenuPreview();
 
       const modal = document.getElementById('edit-menu-modal');
@@ -5562,6 +7274,110 @@
         el.className = 'text-xs font-headline font-bold text-rose-600 mt-1 tabular-nums';
         el.innerText = `-${formatRupiah(Math.abs(margin))} (HPP melebihi harga jual)`;
       }
+    }
+
+    function setEditMenuStation(val) {
+      const st = val === 'kitchen' ? 'kitchen' : 'bar';
+      const barRadio = document.getElementById('edit-menu-station-bar');
+      const kitRadio = document.getElementById('edit-menu-station-kitchen');
+      if (barRadio) barRadio.checked = st === 'bar';
+      if (kitRadio) kitRadio.checked = st === 'kitchen';
+      syncEditStationCards();
+    }
+
+    function syncEditStationCards() {
+      const isKitchen = Boolean(document.getElementById('edit-menu-station-kitchen')?.checked);
+      const barCard = document.getElementById('edit-station-card-bar');
+      const kitCard = document.getElementById('edit-station-card-kitchen');
+      if (barCard) {
+        barCard.className = !isKitchen
+          ? 'flex items-center gap-2 p-2.5 rounded-xl border-2 border-primary bg-blue-50/50 cursor-pointer transition-all'
+          : 'flex items-center gap-2 p-2.5 rounded-xl border border-border-subtle bg-slate-50 hover:bg-slate-100/70 cursor-pointer transition-all';
+      }
+      if (kitCard) {
+        kitCard.className = isKitchen
+          ? 'flex items-center gap-2 p-2.5 rounded-xl border-2 border-amber-500 bg-amber-50/60 cursor-pointer transition-all'
+          : 'flex items-center gap-2 p-2.5 rounded-xl border border-border-subtle bg-slate-50 hover:bg-slate-100/70 cursor-pointer transition-all';
+      }
+    }
+
+    function handleEditCategoryChange() {
+      const isNew = !(document.getElementById('edit-menu-id')?.value || '').trim();
+      if (isNew) {
+        const cat = String(document.getElementById('edit-menu-category')?.value || '').toLowerCase();
+        setEditMenuStation((cat === 'food' || cat === 'snack') ? 'kitchen' : 'bar');
+      }
+      updateEditMenuPreview();
+    }
+
+    function renderEditMenuAddonsList(addons = []) {
+      const container = document.getElementById('edit-menu-addons-list');
+      if (!container) return;
+      if (!addons.length) {
+        container.innerHTML = `
+          <div class="p-2.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 text-center text-[11px] text-text-muted">
+            Belum ada add-on untuk menu ini. Klik <strong>+ Tambah Add-on</strong> atau pilih preset di bawah.
+          </div>
+        `;
+        return;
+      }
+      container.innerHTML = addons.map((addon, idx) => `
+        <div class="edit-addon-row p-2.5 rounded-xl bg-slate-50 border border-border-subtle space-y-1.5" data-row-idx="${idx}">
+          <div class="flex items-center gap-1.5">
+            <input type="text" class="edit-addon-name flex-1 min-w-0 h-8 px-2.5 text-xs font-semibold bg-white border border-border-subtle rounded-lg focus:outline-none focus:border-primary" maxlength="60" placeholder="Nama add-on (mis. Extra Espresso Shot)" value="${escapeAttr(addon.name || '')}"/>
+            <div class="relative flex items-center w-28 shrink-0">
+              <span class="absolute left-2 text-[10px] font-bold text-slate-400 pointer-events-none">+Rp</span>
+              <input type="text" inputmode="numeric" class="edit-addon-price w-full h-8 pl-8 pr-2 text-xs font-bold bg-white border border-border-subtle rounded-lg focus:outline-none focus:border-primary tabular-nums" oninput="this.value = this.value.replace(/\\D/g,'') ? Number(this.value.replace(/\\D/g,'')).toLocaleString('id-ID') : ''" placeholder="0" value="${Number(addon.price || 0) > 0 ? Number(addon.price).toLocaleString('id-ID') : ''}"/>
+            </div>
+            <button type="button" onclick="removeEditMenuAddonRow(this)" title="Hapus add-on" class="w-8 h-8 rounded-lg bg-white border border-border-subtle hover:border-rose-200 hover:bg-rose-50 text-slate-400 hover:text-rose-600 flex items-center justify-center shrink-0 cursor-pointer transition-colors">
+              <span class="material-symbols-outlined text-[16px]">delete</span>
+            </button>
+          </div>
+          <input type="text" class="edit-addon-desc w-full h-7 px-2.5 text-[11px] bg-white border border-border-subtle rounded-lg focus:outline-none focus:border-primary text-slate-600" maxlength="100" placeholder="Deskripsi singkat (opsional, mis. Ekstra kafein & rasa pekat)" value="${escapeAttr(addon.description || '')}"/>
+        </div>
+      `).join('');
+    }
+
+    function readEditMenuAddonsFromDOM() {
+      const rows = document.querySelectorAll('#edit-menu-addons-list .edit-addon-row');
+      const result = [];
+      for (const row of rows) {
+        const name = (row.querySelector('.edit-addon-name')?.value || '').trim();
+        const rawPrice = (row.querySelector('.edit-addon-price')?.value || '').replace(/\D/g, '');
+        const price = rawPrice ? Number(rawPrice) : 0;
+        const description = (row.querySelector('.edit-addon-desc')?.value || '').trim();
+        result.push({ name, description, price });
+      }
+      return result;
+    }
+
+    function addEditMenuAddonRow(initial = { name: '', description: '', price: 0 }) {
+      const current = readEditMenuAddonsFromDOM();
+      if (current.length >= 20) {
+        showAdminToast('Maksimal 20 add-on per menu.', 'amber');
+        return;
+      }
+      current.push(initial);
+      renderEditMenuAddonsList(current);
+      const inputs = document.querySelectorAll('#edit-menu-addons-list .edit-addon-name');
+      if (inputs.length && !initial.name) inputs[inputs.length - 1].focus();
+    }
+
+    function addPresetMenuAddon(name, description, price) {
+      const current = readEditMenuAddonsFromDOM();
+      const exists = current.some(a => a.name.toLowerCase() === name.toLowerCase());
+      if (exists) {
+        showAdminToast(`Add-on "${name}" sudah ada di daftar.`, 'amber');
+        return;
+      }
+      addEditMenuAddonRow({ name, description, price });
+    }
+
+    function removeEditMenuAddonRow(btn) {
+      const row = btn.closest('.edit-addon-row');
+      if (row) row.remove();
+      const remaining = document.querySelectorAll('#edit-menu-addons-list .edit-addon-row');
+      if (!remaining.length) renderEditMenuAddonsList([]);
     }
 
     function highlightEditBadgeChip(badgeVal) {
@@ -5703,6 +7519,15 @@
         return;
       }
 
+      const addonsDraft = readEditMenuAddonsFromDOM().filter(a => a.name !== '' || a.price > 0 || a.description !== '');
+      for (let i = 0; i < addonsDraft.length; i++) {
+        if (!addonsDraft[i].name) {
+          errEl.innerText = `Nama add-on #${i + 1} wajib diisi (atau hapus baris yang kosong).`;
+          errEl.classList.remove('hidden');
+          return;
+        }
+      }
+
       const btn = document.getElementById('btn-save-edit-menu');
       btn.disabled = true;
       btn.innerHTML = '<span class="material-symbols-outlined text-[17px] animate-spin">progress_activity</span><span>Menyimpan...</span>';
@@ -5736,7 +7561,9 @@
           stock,
           lowStockThreshold,
           isAvailable,
-          isDrink
+          isDrink,
+          station: document.getElementById('edit-menu-station-kitchen')?.checked ? 'kitchen' : 'bar',
+          addons: addonsDraft
         };
         if (isOwnerOrAdmin()) {
           payload.costPrice = costPrice;
@@ -5888,6 +7715,10 @@
     }
 
     async function openManageCategoriesModal() {
+      if (!isOwnerOrAdmin()) {
+        showAdminToast('Hanya Owner & Admin yang dapat mengelola kategori menu.', 'amber');
+        return;
+      }
       resetCategoryForm();
       document.getElementById('cat-delete-guard-alert').classList.add('hidden');
       const modal = document.getElementById('manage-categories-modal');
@@ -6160,7 +7991,9 @@
       revenueBar: null,
       categoryDonut: null,
       txLine: null,
-      peakHours: null
+      peakHours: null,
+      profitCompareBar: null,
+      revenueCompDonut: null
     };
 
     const CATEGORY_PALETTE = [
@@ -6886,6 +8719,179 @@
           }
         });
       }
+
+      // 5. GROUPED BAR CHART: Perbandingan Omzet, HPP & Estimasi Laba Kotor
+      const netSalesSeries = isSingleDay ? activeHours.map(h => Number(h.netSales || 0)) : dailyTrend.map(d => Number(d.netSales || 0));
+      const cogsSeries = isSingleDay ? activeHours.map(h => Number(h.cogs || 0)) : dailyTrend.map(d => Number(d.cogs || 0));
+      const profitSeries = isSingleDay ? activeHours.map(h => Number(h.grossProfit || 0)) : dailyTrend.map(d => Number(d.grossProfit || 0));
+
+      const profitTitleEl = document.getElementById('rep-profit-chart-title');
+      const profitSubEl = document.getElementById('rep-profit-chart-sub');
+      const profitBadgeEl = document.getElementById('rep-profit-chart-badge');
+      if (profitTitleEl) profitTitleEl.innerText = isSingleDay ? 'Perbandingan Omzet, HPP & Laba (Per Jam)' : 'Perbandingan Omzet, HPP & Laba Kotor';
+      if (profitSubEl) profitSubEl.innerText = `Omzet sebelum pajak vs harga modal (HPP) & laba kotor (${rep.period?.label || ''})`;
+      if (profitBadgeEl) profitBadgeEl.innerText = `Margin ${Number(summary.grossMarginPct || 0)}%`;
+
+      const profitHasData = netSalesSeries.some(v => v > 0) || cogsSeries.some(v => v > 0);
+      const profitEmptyEl = document.getElementById('chart-profit-empty');
+      if (profitEmptyEl) profitEmptyEl.classList.toggle('hidden', profitHasData);
+
+      if (reportCharts.profitCompareBar) reportCharts.profitCompareBar.destroy();
+      const profitCtx = document.getElementById('chart-profit-compare')?.getContext('2d');
+      if (profitCtx) {
+        reportCharts.profitCompareBar = new Chart(profitCtx, {
+          type: 'bar',
+          data: {
+            labels: trendLabels,
+            datasets: [
+              {
+                label: 'Omzet (Sebelum PB1)',
+                data: netSalesSeries,
+                backgroundColor: '#1E3A8A',
+                borderRadius: 5,
+                borderSkipped: false,
+                maxBarThickness: 18
+              },
+              {
+                label: 'Harga Modal (HPP)',
+                data: cogsSeries,
+                backgroundColor: '#E11D48',
+                borderRadius: 5,
+                borderSkipped: false,
+                maxBarThickness: 18
+              },
+              {
+                label: 'Estimasi Laba Kotor',
+                data: profitSeries,
+                backgroundColor: '#059669',
+                borderRadius: 5,
+                borderSkipped: false,
+                maxBarThickness: 18
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0F172A',
+                padding: 10,
+                cornerRadius: 10,
+                callbacks: {
+                  title: items => trendFullLabels[items[0].dataIndex] || items[0].label,
+                  label: ctx => ` ${ctx.dataset.label}: ${formatRupiah(ctx.parsed.y)}`
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: '#64748B', font: { size: 10, family: 'Inter' }, maxRotation: 0, autoSkipPadding: 8 }
+              },
+              y: {
+                beginAtZero: true,
+                grid: { color: '#F1F5F9' },
+                border: { display: false },
+                ticks: {
+                  color: '#64748B',
+                  font: { size: 10, family: 'Inter' },
+                  callback: v => v >= 1000000 ? `Rp ${(v / 1000000).toFixed(1)}jt` : v >= 1000 ? `Rp ${Math.round(v / 1000)}rb` : `Rp ${v}`
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // 6. DOUGHNUT CHART: Komposisi Pendapatan Kotor (Estimasi Laba, HPP, Pajak PB1, Layanan)
+      const compRevenue = Number(summary.totalRevenue || 0);
+      const compProfit = Math.max(0, Number(summary.grossProfit || 0));
+      const compCogs = Math.max(0, Number(summary.totalCogs || 0));
+      const compTax = Math.max(0, Number(summary.totalTax || 0));
+      const compSvc = Math.max(0, Number(summary.totalServiceFee || 0));
+
+      const compBadge = document.getElementById('rep-comp-chart-badge');
+      if (compBadge) compBadge.innerText = formatRupiah(compRevenue);
+
+      const compItems = [
+        { label: 'Estimasi Laba Kotor', value: compProfit, color: '#059669', sub: 'Omzet − HPP' },
+        { label: 'Total Harga Modal (HPP)', value: compCogs, color: '#E11D48', sub: 'Biaya bahan & kemasan' },
+        { label: 'Pajak PB1', value: compTax, color: '#D97706', sub: 'Pajak restoran terbayar' }
+      ];
+      if (compSvc > 0) {
+        compItems.push({ label: 'Tax Service', value: compSvc, color: '#2563EB', sub: 'Service charge' });
+      }
+      const compSum = compItems.reduce((s, it) => s + it.value, 0);
+      const compHasData = compSum > 0;
+      const compEmpty = document.getElementById('chart-comp-empty');
+      if (compEmpty) compEmpty.classList.toggle('hidden', compHasData);
+
+      if (reportCharts.revenueCompDonut) reportCharts.revenueCompDonut.destroy();
+      const compCtx = document.getElementById('chart-revenue-comp')?.getContext('2d');
+      if (compCtx && compHasData) {
+        reportCharts.revenueCompDonut = new Chart(compCtx, {
+          type: 'doughnut',
+          data: {
+            labels: compItems.map(it => it.label),
+            datasets: [{
+              data: compItems.map(it => it.value),
+              backgroundColor: compItems.map(it => it.color),
+              borderColor: '#FFFFFF',
+              borderWidth: 2.5,
+              hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0F172A',
+                padding: 10,
+                cornerRadius: 10,
+                callbacks: {
+                  label: ctx => {
+                    const val = Number(ctx.parsed || 0);
+                    const pct = compSum > 0 ? ((val / compSum) * 100).toFixed(1) : '0.0';
+                    return ` ${ctx.label}: ${formatRupiah(val)} (${pct}%)`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      const compLegend = document.getElementById('rep-comp-legend');
+      if (compLegend) {
+        if (!compHasData) {
+          compLegend.innerHTML = '<p class="text-xs text-text-muted text-center py-6">Belum ada transaksi terbayar untuk dibandingkan.</p>';
+        } else {
+          compLegend.innerHTML = compItems.map(it => {
+            const pct = compSum > 0 ? ((it.value / compSum) * 100).toFixed(1) : '0.0';
+            return `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50/90 border border-slate-100">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${it.color}"></span>
+                  <div class="min-w-0">
+                    <span class="font-headline font-bold text-xs text-slate-800 block truncate">${it.label}</span>
+                    <span class="text-[10px] text-text-muted block">${it.sub}</span>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="font-headline font-bold text-xs text-on-surface block tabular-nums">${pct}%</span>
+                  <span class="text-[10px] text-text-muted block tabular-nums">${formatRupiah(it.value)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
     }
 
     function renderPopularMenus(rep) {
@@ -7223,6 +9229,153 @@
         `;
       }).join('');
     }
+
+    // =========================================================================
+    // PENGATURAN TOKO (UC-11 — Owner & Admin Only)
+    // =========================================================================
+    let storeSettingsState = {
+      storeName: 'DORE Coffee & Pastry',
+      tagline: 'Artisanal Coffee & Delightful Kitchen',
+      address: 'Jl. Kopi Harapan No. 42, Jakarta',
+      phone: '0812-3456-7890',
+      taxPercent: 10,
+      servicePercent: 0
+    };
+
+    function formatRateLabel(pct) {
+      const n = Number(pct || 0);
+      return Number.isInteger(n) ? `${n}%` : `${n}%`;
+    }
+
+    function getStoreSettings() {
+      const s = (menuData && menuData.settings) ? menuData.settings : storeSettingsState;
+      return {
+        storeName: s.storeName || storeSettingsState.storeName,
+        tagline: s.tagline || '',
+        address: s.address || '',
+        phone: s.phone || '',
+        taxPercent: s.taxPercent !== undefined && s.taxPercent !== null ? Number(s.taxPercent) : 10,
+        servicePercent: s.servicePercent !== undefined && s.servicePercent !== null ? Number(s.servicePercent) : 0
+      };
+    }
+
+    function applyStoreSettingsLocally(next) {
+      if (!next) return;
+      storeSettingsState = {
+        storeName: next.storeName || 'DORE Coffee & Pastry',
+        tagline: next.tagline || '',
+        address: next.address || '',
+        phone: next.phone || '',
+        taxPercent: Number(next.taxPercent || 0),
+        servicePercent: Number(next.servicePercent || 0)
+      };
+      if (menuData) menuData.settings = { ...storeSettingsState };
+      renderPosCart();
+      renderLiveOrders();
+      const setView = document.getElementById('view-settings');
+      if (setView && !setView.classList.contains('hidden')) {
+        populateStoreSettingsForm(storeSettingsState);
+      }
+    }
+
+    function populateStoreSettingsForm(s) {
+      const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val ?? ''; };
+      setVal('set-store-name', s.storeName || '');
+      setVal('set-store-tagline', s.tagline || '');
+      setVal('set-store-address', s.address || '');
+      setVal('set-store-phone', s.phone || '');
+      setVal('set-tax-percent', s.taxPercent ?? 10);
+      setVal('set-service-percent', s.servicePercent ?? 0);
+      setVal('set-wifi-ssid', s.wifiSsid || 'DORE_Guest');
+      setVal('set-wifi-password', s.wifiPassword || 'dorecoffee2026');
+      setVal('set-about-title', s.aboutTitle || 'Tentang DORE Coffee & Pastry');
+      setVal('set-about-badge', s.aboutBadge ?? '100% Halal');
+      setVal('set-about-description', s.aboutDescription || 'Kami memanggang biji kopi artisan pilihan dan membuat pastry segar setiap pagi. Jika ada masukan rasa atau preferensi seduhan, beri tahu barista kami.');
+      setVal('set-hours-weekday', s.hoursWeekday || '06:30 – 22:00');
+      setVal('set-hours-weekend', s.hoursWeekend || '06:30 – 03:00');
+      updateSettingsTaxPreview();
+    }
+
+    function updateSettingsTaxPreview() {
+      const base = 50000;
+      const taxPct = Math.max(0, Math.min(100, Number(document.getElementById('set-tax-percent')?.value || 0)));
+      const svcPct = Math.max(0, Math.min(100, Number(document.getElementById('set-service-percent')?.value || 0)));
+      const tax = Math.round(base * (taxPct / 100));
+      const svc = Math.round(base * (svcPct / 100));
+      const total = base + tax + svc;
+      const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.innerText = t; };
+      setTxt('set-sim-tax-label', `Pajak (${formatRateLabel(taxPct)})`);
+      setTxt('set-sim-tax', formatRupiah(tax));
+      const svcRow = document.getElementById('set-sim-service-row');
+      if (svcRow) svcRow.classList.toggle('hidden', svcPct <= 0);
+      setTxt('set-sim-service-label', `Tax Service (${formatRateLabel(svcPct)})`);
+      setTxt('set-sim-service', formatRupiah(svc));
+      setTxt('set-sim-total', formatRupiah(total));
+    }
+
+    async function loadStoreSettings() {
+      if (!isOwnerOrAdmin()) return;
+      try {
+        const res = await authFetch('/api/settings', { skipAuthRedirect: true });
+        if (!res.ok) return;
+        const data = await res.json();
+        applyStoreSettingsLocally(data);
+        populateStoreSettingsForm(data);
+      } catch (err) {
+        console.error('loadStoreSettings error:', err);
+      }
+    }
+
+    async function saveStoreSettings(e) {
+      e.preventDefault();
+      if (!isOwnerOrAdmin()) return;
+      const btn = document.getElementById('btn-save-store-settings');
+      const payload = {
+        storeName: (document.getElementById('set-store-name')?.value || '').trim(),
+        tagline: (document.getElementById('set-store-tagline')?.value || '').trim(),
+        address: (document.getElementById('set-store-address')?.value || '').trim(),
+        phone: (document.getElementById('set-store-phone')?.value || '').trim(),
+        taxPercent: Number(document.getElementById('set-tax-percent')?.value || 0),
+        servicePercent: Number(document.getElementById('set-service-percent')?.value || 0),
+        wifiSsid: (document.getElementById('set-wifi-ssid')?.value || '').trim(),
+        wifiPassword: (document.getElementById('set-wifi-password')?.value || '').trim(),
+        aboutTitle: (document.getElementById('set-about-title')?.value || '').trim(),
+        aboutBadge: (document.getElementById('set-about-badge')?.value || '').trim(),
+        aboutDescription: (document.getElementById('set-about-description')?.value || '').trim(),
+        hoursWeekday: (document.getElementById('set-hours-weekday')?.value || '').trim(),
+        hoursWeekend: (document.getElementById('set-hours-weekend')?.value || '').trim()
+      };
+      if (!payload.storeName) {
+        showAdminToast('Nama toko wajib diisi.', 'amber');
+        return;
+      }
+      if (btn) btn.disabled = true;
+      try {
+        const res = await authFetch('/api/settings', {
+          method: 'PUT',
+          skipAuthRedirect: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Gagal menyimpan pengaturan toko');
+        applyStoreSettingsLocally(data);
+        showAdminToast('Pengaturan toko, pajak, dan tax service berhasil disimpan & disinkronkan.', 'emerald', {
+          title: 'Pengaturan Disimpan',
+          icon: 'storefront'
+        });
+      } catch (err) {
+        showAdminToast(err.message || 'Gagal menyimpan pengaturan toko.', 'rose', { title: 'Gagal Menyimpan' });
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    // Hydrate Auto KOT toggle checkbox on page load
+    (function initAutoKotToggle() {
+      const cb = document.getElementById('pos-auto-kot-toggle');
+      if (cb) cb.checked = isAutoKotEnabled();
+    })();
 
     // =========================================================================
     // PENGATURAN PROFIL ADMIN & UBAH PASSWORD (SUPABASE AUTH + AVATARS BUCKET)
@@ -7564,7 +9717,7 @@
         return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-headline font-bold bg-blue-50 text-primary border border-blue-200">Admin</span>';
       }
       if (r === 'kasir') {
-        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-headline font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Kasir</span>';
+        return '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-headline font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Kasir &amp; Barista</span>';
       }
       return `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-headline font-bold bg-slate-100 text-slate-600">${escHtml(role || 'Tamu')}</span>`;
     }
@@ -7620,8 +9773,10 @@
       email: 'Email',
       role: 'Role',
       category: 'Kategori',
+      station: 'Station Pembuatan',
       price: 'Harga Jual',
       cost_price: 'Harga Modal (HPP)',
+      addons: 'Tambahan (Add-ons)',
       stock: 'Stok',
       delta: 'Selisih Stok',
       low_stock_threshold: 'Batas Stok Menipis',
@@ -7653,7 +9808,12 @@
       address: 'Alamat',
       phone: 'Telepon',
       tax_percent: 'Pajak (%)',
-      service_percent: 'Biaya Layanan (%)'
+      service_percent: 'Tax Service (%)',
+      tagline: 'Tagline',
+      address: 'Alamat',
+      phone: 'Telepon',
+      tax_percent: 'Pajak (%)',
+      service_percent: 'Tax Service (%)'
     };
 
     function formatDiffFieldValue(key, val) {

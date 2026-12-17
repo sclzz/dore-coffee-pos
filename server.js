@@ -25,6 +25,22 @@ app.use(cors());
 app.use(express.json({ limit: '8mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
+function normalizeProductAddons(raw) {
+  if (!Array.isArray(raw)) return [];
+  const cleaned = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const name = String(item.name || '').trim().slice(0, 60);
+    if (!name) continue;
+    const description = String(item.description || '').trim().slice(0, 100);
+    const price = Math.max(0, Math.round(Number(item.price || 0)));
+    if (!Number.isFinite(price)) continue;
+    cleaned.push({ name, description, price });
+    if (cleaned.length >= 20) break;
+  }
+  return cleaned;
+}
+
 // Helper mappers (snake_case DB <-> camelCase API)
 function mapProduct(p, includeCost = false) {
   const stock = p.stock !== undefined && p.stock !== null ? Number(p.stock) : 0;
@@ -46,6 +62,8 @@ function mapProduct(p, includeCost = false) {
     stock,
     lowStockThreshold,
     isOrderable: isAvailable && stock > 0,
+    station: p.station === 'kitchen' ? 'kitchen' : 'bar',
+    addons: normalizeProductAddons(p.addons),
   };
   if (includeCost) {
     mapped.costPrice = Number(p.cost_price || 0);
@@ -83,9 +101,12 @@ function mapOrder(o) {
     customerName: o.customer_name,
     orderType: o.order_type,
     items: o.items || [],
-    subtotal: o.subtotal,
-    tax: o.tax,
-    total: o.total,
+    subtotal: Number(o.subtotal || 0),
+    tax: Number(o.tax || 0),
+    serviceFee: Number(o.service_fee || 0),
+    taxPercent: o.tax_percent !== undefined && o.tax_percent !== null ? Number(o.tax_percent) : 10,
+    servicePercent: o.service_percent !== undefined && o.service_percent !== null ? Number(o.service_percent) : 0,
+    total: Number(o.total || 0),
     specialInstructions: o.special_instructions || '',
     status: o.status,
     paymentStatus: o.payment_status,
@@ -121,7 +142,7 @@ function isStaffAccountActive(user) {
 function formatRoleLabel(role) {
   if (role === 'owner') return 'Owner';
   if (role === 'admin') return 'Admin';
-  if (role === 'kasir') return 'Kasir';
+  if (role === 'kasir') return 'Kasir & Barista';
   return 'User';
 }
 
@@ -330,6 +351,27 @@ app.get('/api/events', (req, res) => {
   });
 });
 
+function mapStoreSettings(s = {}) {
+  return {
+    storeName: s.store_name || 'DORE Coffee & Pastry',
+    tagline: s.tagline || '',
+    address: s.address || '',
+    phone: s.phone || '',
+    taxPercent: Number(s.tax_percent || 0),
+    servicePercent: Number(s.service_percent || 0),
+    wifiSsid: s.wifi_ssid || 'DORE_Guest',
+    wifiPassword: s.wifi_password || 'dorecoffee2026',
+    aboutTitle: s.about_title || 'Tentang DORE Coffee & Pastry',
+    aboutBadge: s.about_badge ?? '100% Halal',
+    aboutDescription:
+      s.about_description ||
+      'Kami memanggang biji kopi artisan pilihan dan membuat pastry segar setiap pagi. Jika ada masukan rasa atau preferensi seduhan, beri tahu barista kami.',
+    hoursWeekday: s.hours_weekday || '06:30 – 22:00',
+    hoursWeekend: s.hours_weekend || '06:30 – 03:00',
+    updatedAt: s.updated_at || null,
+  };
+}
+
 // 1. Menu API (Public — hanya menampilkan kategori aktif & produk dalam kategori aktif)
 app.get('/api/menu', async (req, res) => {
   try {
@@ -359,14 +401,7 @@ app.get('/api/menu', async (req, res) => {
 
     const s = settingsRes.data || {};
     res.json({
-      settings: {
-        storeName: s.store_name || 'DORE Coffee & Pastry',
-        tagline: s.tagline || '',
-        address: s.address || '',
-        phone: s.phone || '',
-        taxPercent: Number(s.tax_percent || 0),
-        servicePercent: Number(s.service_percent || 0),
-      },
+      settings: mapStoreSettings(s),
       categories: activeCats.map((c) => mapCategory(c, c.id === 'all' ? visibleProducts.length : (countByCat[c.id] || 0))),
       products: visibleProducts,
       addons: addonRes.data || [],
@@ -400,14 +435,7 @@ app.get('/api/admin/menu', requireAdmin, async (req, res) => {
     const canViewCost = OWNER_ADMIN_ROLES.has(req.adminRole);
     const s = settingsRes.data || {};
     res.json({
-      settings: {
-        storeName: s.store_name || 'DORE Coffee & Pastry',
-        tagline: s.tagline || '',
-        address: s.address || '',
-        phone: s.phone || '',
-        taxPercent: Number(s.tax_percent || 0),
-        servicePercent: Number(s.service_percent || 0),
-      },
+      settings: mapStoreSettings(s),
       categories: allCats.map((c) => mapCategory(c, c.id === 'all' ? allProds.length : (countByCat[c.id] || 0))),
       products: allProds.map((p) => mapProduct(p, canViewCost)),
       addons: addonRes.data || [],
@@ -844,7 +872,7 @@ app.post('/api/orders', async (req, res) => {
       const [prodCheckRes, catCheckRes] = await Promise.all([
         supabase
           .from('products')
-          .select('id, name, category, stock, is_available, cost_price')
+          .select('id, name, category, stock, is_available, cost_price, station')
           .in('id', productIdsToCheck),
         supabase.from('categories').select('id, name, is_active'),
       ]);
@@ -877,16 +905,32 @@ app.post('/api/orders', async (req, res) => {
         }
       }
 
-      // Snapshot Harga Modal (HPP) saat transaksi dibuat agar perubahan HPP di masa depan tidak mengubah laporan lama
+      // Snapshot Harga Modal (HPP) & Station Pembuatan (bar/kitchen) saat transaksi dibuat
       processedItems.forEach((item) => {
         if (item.productId != null && prodById[String(item.productId)]) {
-          item.costPrice = Number(prodById[String(item.productId)].cost_price || 0);
+          const prod = prodById[String(item.productId)];
+          item.costPrice = Number(prod.cost_price || 0);
+          item.station = prod.station === 'kitchen' ? 'kitchen' : 'bar';
         }
       });
     }
 
-    const tax = Math.round(subtotal * 0.1);
-    const total = subtotal + tax;
+    // Ambil konfigurasi pajak & tarif layanan dinamis dari store_settings
+    const { data: settingsRow } = await supabase
+      .from('store_settings')
+      .select('tax_percent, service_percent')
+      .eq('id', 'default')
+      .maybeSingle();
+    const taxPercent = settingsRow && settingsRow.tax_percent !== null && settingsRow.tax_percent !== undefined
+      ? Math.max(0, Number(settingsRow.tax_percent))
+      : 10;
+    const servicePercent = settingsRow && settingsRow.service_percent !== null && settingsRow.service_percent !== undefined
+      ? Math.max(0, Number(settingsRow.service_percent))
+      : 0;
+
+    const tax = Math.round(subtotal * (taxPercent / 100));
+    const serviceFee = Math.round(subtotal * (servicePercent / 100));
+    const total = subtotal + tax + serviceFee;
     const tableNumber = table ? String(table).padStart(2, '0') : '00';
 
     // Validasi status meja aktif untuk pemesanan di meja
@@ -915,6 +959,9 @@ app.post('/api/orders', async (req, res) => {
       items: processedItems,
       subtotal,
       tax,
+      service_fee: serviceFee,
+      tax_percent: taxPercent,
+      service_percent: servicePercent,
       total,
       special_instructions: req.body.specialInstructions || '',
       status: 'pending',
@@ -925,9 +972,17 @@ app.post('/api/orders', async (req, res) => {
       created_at: now.toISOString(),
     };
 
-    const { error } = await supabase
+    let { error } = await supabase
       .from('orders')
       .insert(insertRow);
+
+    // Fallback aman jika kolom service_fee / tax_percent / service_percent belum dimigrasi di database
+    if (error && (error.code === '42703' || error.code === 'PGRST204' || /service_fee|tax_percent|service_percent/i.test(String(error.message || '')))) {
+      console.warn('orders missing optional fee columns, retrying insert without them:', error.message);
+      const { service_fee, tax_percent, service_percent, ...legacyRow } = insertRow;
+      const retry = await supabase.from('orders').insert(legacyRow);
+      error = retry.error;
+    }
 
     if (error) throw error;
 
@@ -1122,7 +1177,7 @@ app.post('/api/orders/:id/pay', requireAdmin, async (req, res) => {
 });
 
 // Upload Product Image to Supabase Storage (Admin only)
-app.post('/api/products/upload-image', requireAdmin, async (req, res) => {
+app.post('/api/products/upload-image', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
   try {
     const { dataUrl, fileName } = req.body || {};
     if (!dataUrl || typeof dataUrl !== 'string') {
@@ -1213,11 +1268,46 @@ function validateProductPayload(body, isUpdate = false) {
   if (stock !== undefined) updateObj.stock = stock;
   if (lowStockThreshold !== undefined) updateObj.low_stock_threshold = lowStockThreshold;
 
+  if (body.station !== undefined && body.station !== '') {
+    const st = String(body.station).trim().toLowerCase();
+    if (st !== 'bar' && st !== 'kitchen') {
+      return { error: 'Station pembuatan harus berupa "bar" atau "kitchen"' };
+    }
+    updateObj.station = st;
+  } else if (!isUpdate) {
+    const catLower = category.toLowerCase();
+    updateObj.station = (catLower === 'food' || catLower === 'snack') ? 'kitchen' : 'bar';
+  }
+
+  if (body.addons !== undefined) {
+    if (!Array.isArray(body.addons)) {
+      return { error: 'Format daftar add-on tidak valid' };
+    }
+    const normalizedAddons = [];
+    for (let i = 0; i < body.addons.length; i++) {
+      const a = body.addons[i];
+      const aName = String(a?.name || '').trim().slice(0, 60);
+      if (!aName) {
+        return { error: `Nama add-on #${i + 1} wajib diisi` };
+      }
+      const aPrice = Number(a?.price ?? 0);
+      if (!Number.isFinite(aPrice) || aPrice < 0 || !Number.isInteger(aPrice)) {
+        return { error: `Harga add-on "${aName}" harus berupa angka bulat minimal 0` };
+      }
+      const aDesc = String(a?.description || '').trim().slice(0, 100);
+      normalizedAddons.push({ name: aName, description: aDesc, price: aPrice });
+      if (normalizedAddons.length >= 20) break;
+    }
+    updateObj.addons = normalizedAddons;
+  } else if (!isUpdate) {
+    updateObj.addons = [];
+  }
+
   return { data: updateObj };
 }
 
 // Product Management (Admin only)
-app.put('/api/products/:id', requireAdmin, async (req, res) => {
+app.put('/api/products/:id', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
   try {
     const productId = Number(req.params.id);
     if (!Number.isInteger(productId) || productId <= 0) {
@@ -1262,16 +1352,19 @@ app.put('/api/products/:id', requireAdmin, async (req, res) => {
     broadcastEvent('menu_updated', { reason: 'product_edited', productId: mapped.id });
 
     // Compute exact diff for single, non-duplicated activity log
-    const trackedFields = ['name', 'category', 'price', 'cost_price', 'stock', 'low_stock_threshold', 'is_available', 'badge', 'description', 'image'];
+    const trackedFields = ['name', 'category', 'station', 'price', 'cost_price', 'addons', 'stock', 'low_stock_threshold', 'is_available', 'badge', 'description', 'image'];
     const oldValues = {};
     const newValues = {};
     const changedFields = [];
     for (const key of trackedFields) {
       const oldVal = prev[key] ?? null;
       const newVal = data[key] ?? null;
-      if (oldVal !== newVal) {
-        oldValues[key] = oldVal;
-        newValues[key] = newVal;
+      const isDifferent = key === 'addons'
+        ? JSON.stringify(normalizeProductAddons(oldVal)) !== JSON.stringify(normalizeProductAddons(newVal))
+        : oldVal !== newVal;
+      if (isDifferent) {
+        oldValues[key] = key === 'addons' ? `${normalizeProductAddons(oldVal).length} add-on` : oldVal;
+        newValues[key] = key === 'addons' ? `${normalizeProductAddons(newVal).length} add-on` : newVal;
         changedFields.push(key);
       }
     }
@@ -1373,7 +1466,7 @@ app.patch('/api/products/:id/stock', requireAdmin, async (req, res) => {
 
     if (updateErr) throw updateErr;
 
-    const mapped = mapProduct(updated);
+    const mapped = mapProduct(updated, OWNER_ADMIN_ROLES.has(req.adminRole));
     broadcastEvent('menu_updated', { reason: 'stock_updated', productId: mapped.id, stock: mapped.stock });
 
     const oldStock = Number(existing.stock ?? 0);
@@ -1424,7 +1517,7 @@ app.patch('/api/products/:id/stock', requireAdmin, async (req, res) => {
   }
 });
 
-app.post('/api/products', requireAdmin, async (req, res) => {
+app.post('/api/products', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
   try {
     const { id } = req.body || {};
     const validated = validateProductPayload(req.body || {}, Boolean(id));
@@ -1513,7 +1606,7 @@ app.post('/api/products', requireAdmin, async (req, res) => {
   }
 });
 
-app.delete('/api/products/:id', requireAdmin, async (req, res) => {
+app.delete('/api/products/:id', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
   try {
     const productId = Number(req.params.id);
     const { data: existing } = await req.db
@@ -1577,7 +1670,7 @@ app.get('/api/categories', requireAdmin, async (req, res) => {
   }
 });
 
-app.post('/api/categories', requireAdmin, async (req, res) => {
+app.post('/api/categories', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
   try {
     const name = String(req.body?.name || '').trim();
     const description = String(req.body?.description || '').trim();
@@ -1652,7 +1745,7 @@ app.post('/api/categories', requireAdmin, async (req, res) => {
   }
 });
 
-app.put('/api/categories/:id', requireAdmin, async (req, res) => {
+app.put('/api/categories/:id', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
   try {
     const catId = String(req.params.id || '').trim();
     if (!catId || catId === 'all') {
@@ -1744,7 +1837,7 @@ app.put('/api/categories/:id', requireAdmin, async (req, res) => {
   }
 });
 
-app.patch('/api/categories/:id/status', requireAdmin, async (req, res) => {
+app.patch('/api/categories/:id/status', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
   try {
     const catId = String(req.params.id || '').trim();
     if (!catId || catId === 'all') {
@@ -1799,7 +1892,7 @@ app.patch('/api/categories/:id/status', requireAdmin, async (req, res) => {
   }
 });
 
-app.delete('/api/categories/:id', requireAdmin, async (req, res) => {
+app.delete('/api/categories/:id', requireAdmin, requireOwnerOrAdmin, async (req, res) => {
   try {
     const catId = String(req.params.id || '').trim();
     if (!catId || catId === 'all') {
@@ -2052,6 +2145,7 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
         : Math.round(Number(o.total || 0) / 1.1);
       return sum + Math.max(0, Number(o.total || 0) - sub);
     }, 0);
+    const totalServiceFee = paidOrders.reduce((sum, o) => sum + Number(o.service_fee || 0), 0);
     const qrisOrders = paidOrders.filter((o) => String(o.payment_method || '').toLowerCase().includes('qris'));
     const cashOrders = paidOrders.filter((o) => !String(o.payment_method || '').toLowerCase().includes('qris'));
     const qrisCount = qrisOrders.length;
@@ -2071,6 +2165,10 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
         label: labels.shortLabel,
         fullDate: labels.fullLabel,
         revenue: 0,
+        netSales: 0,
+        tax: 0,
+        cogs: 0,
+        grossProfit: 0,
         transactions: 0,
         paidTransactions: 0,
       };
@@ -2083,11 +2181,36 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
       transactions: 0,
       paidTransactions: 0,
       revenue: 0,
+      netSales: 0,
+      tax: 0,
+      cogs: 0,
+      grossProfit: 0,
     }));
 
     ordersList.forEach((o) => {
       const isPaid = o.payment_status === 'paid';
       const orderTotal = Number(o.total || 0);
+      const orderNetSales = o.subtotal !== undefined && o.subtotal !== null
+        ? Number(o.subtotal)
+        : Math.round(orderTotal / 1.1);
+      const orderTax = o.tax !== undefined && o.tax !== null
+        ? Number(o.tax)
+        : Math.max(0, orderTotal - orderNetSales);
+      let orderCogs = 0;
+      if (isPaid && Array.isArray(o.items)) {
+        o.items.forEach((item) => {
+          const qty = Number(item.quantity || 1);
+          const snapCost = item.costPrice !== undefined && item.costPrice !== null ? Number(item.costPrice) : 0;
+          const itemNameLower = String(item.name || '').trim().toLowerCase();
+          const prodCost =
+            (item.productId != null && productCostById[String(item.productId)]) ||
+            productCostByName[itemNameLower] ||
+            0;
+          const unitCost = snapCost > 0 ? snapCost : prodCost;
+          if (unitCost > 0) orderCogs += unitCost * qty;
+        });
+      }
+      const orderGrossProfit = orderNetSales - orderCogs;
       const dKey = toWibDateKey(o.created_at);
       const hr = toWibHour(o.created_at);
 
@@ -2096,6 +2219,10 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
         if (isPaid) {
           dailyMap[dKey].paidTransactions += 1;
           dailyMap[dKey].revenue += orderTotal;
+          dailyMap[dKey].netSales += orderNetSales;
+          dailyMap[dKey].tax += orderTax;
+          dailyMap[dKey].cogs += orderCogs;
+          dailyMap[dKey].grossProfit += orderGrossProfit;
         }
       }
 
@@ -2104,6 +2231,10 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
         if (isPaid) {
           hourlyTrend[hr].paidTransactions += 1;
           hourlyTrend[hr].revenue += orderTotal;
+          hourlyTrend[hr].netSales += orderNetSales;
+          hourlyTrend[hr].tax += orderTax;
+          hourlyTrend[hr].cogs += orderCogs;
+          hourlyTrend[hr].grossProfit += orderGrossProfit;
         }
       }
     });
@@ -2227,6 +2358,7 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
         totalRevenue,
         netSalesSubtotal,
         totalTax,
+        totalServiceFee,
         totalCogs,
         grossProfit,
         grossMarginPct,
@@ -2694,14 +2826,7 @@ app.get('/api/settings', requireAdmin, async (req, res) => {
       .maybeSingle();
     if (error) throw error;
     const s = data || {};
-    res.json({
-      storeName: s.store_name || 'DORE Coffee & Pastry',
-      tagline: s.tagline || '',
-      address: s.address || '',
-      phone: s.phone || '',
-      taxPercent: Number(s.tax_percent || 0),
-      servicePercent: Number(s.service_percent || 0),
-    });
+    res.json(mapStoreSettings(s));
   } catch (err) {
     console.error('GET /api/settings error:', err);
     res.status(500).json({ error: 'Gagal memuat pengaturan toko' });
@@ -2719,13 +2844,32 @@ app.put('/api/settings', requireAdmin, requireOwnerOrAdmin, async (req, res) => 
     const storeName = String(req.body?.storeName || '').trim();
     if (!storeName) return res.status(400).json({ error: 'Nama toko wajib diisi' });
 
+    const rawTax = req.body?.taxPercent ?? prev?.tax_percent ?? 10;
+    const rawService = req.body?.servicePercent ?? prev?.service_percent ?? 0;
+    const taxPercent = Number(rawTax);
+    const servicePercent = Number(rawService);
+    if (!Number.isFinite(taxPercent) || taxPercent < 0 || taxPercent > 100) {
+      return res.status(400).json({ error: 'Pajak (%) harus berupa angka antara 0 sampai 100' });
+    }
+    if (!Number.isFinite(servicePercent) || servicePercent < 0 || servicePercent > 100) {
+      return res.status(400).json({ error: 'Tarif layanan (%) harus berupa angka antara 0 sampai 100' });
+    }
+
     const updateObj = {
       store_name: storeName,
-      tagline: String(req.body?.tagline || '').trim(),
-      address: String(req.body?.address || '').trim(),
-      phone: String(req.body?.phone || '').trim(),
-      tax_percent: Math.max(0, Number(req.body?.taxPercent ?? prev?.tax_percent ?? 10)),
-      service_percent: Math.max(0, Number(req.body?.servicePercent ?? prev?.service_percent ?? 0)),
+      tagline: String(req.body?.tagline ?? prev?.tagline ?? '').trim(),
+      address: String(req.body?.address ?? prev?.address ?? '').trim(),
+      phone: String(req.body?.phone ?? prev?.phone ?? '').trim(),
+      tax_percent: Math.round(taxPercent * 100) / 100,
+      service_percent: Math.round(servicePercent * 100) / 100,
+      wifi_ssid: String(req.body?.wifiSsid ?? prev?.wifi_ssid ?? 'DORE_Guest').trim(),
+      wifi_password: String(req.body?.wifiPassword ?? prev?.wifi_password ?? 'dorecoffee2026').trim(),
+      about_title: String(req.body?.aboutTitle ?? prev?.about_title ?? 'Tentang DORE Coffee & Pastry').trim(),
+      about_badge: String(req.body?.aboutBadge ?? prev?.about_badge ?? '100% Halal').trim(),
+      about_description: String(req.body?.aboutDescription ?? prev?.about_description ?? '').trim(),
+      hours_weekday: String(req.body?.hoursWeekday ?? prev?.hours_weekday ?? '06:30 – 22:00').trim(),
+      hours_weekend: String(req.body?.hoursWeekend ?? prev?.hours_weekend ?? '06:30 – 03:00').trim(),
+      updated_at: new Date().toISOString(),
     };
 
     const { data, error } = await req.db
@@ -2738,7 +2882,21 @@ app.put('/api/settings', requireAdmin, requireOwnerOrAdmin, async (req, res) => 
 
     const oldValues = {};
     const newValues = {};
-    for (const k of Object.keys(updateObj)) {
+    for (const k of [
+      'store_name',
+      'tagline',
+      'address',
+      'phone',
+      'tax_percent',
+      'service_percent',
+      'wifi_ssid',
+      'wifi_password',
+      'about_title',
+      'about_badge',
+      'about_description',
+      'hours_weekday',
+      'hours_weekend',
+    ]) {
       if ((prev?.[k] ?? null) !== (data?.[k] ?? null)) {
         oldValues[k] = prev?.[k] ?? null;
         newValues[k] = data?.[k] ?? null;
@@ -2757,14 +2915,12 @@ app.put('/api/settings', requireAdmin, requireOwnerOrAdmin, async (req, res) => 
       });
     }
 
-    res.json({
-      storeName: data.store_name,
-      tagline: data.tagline || '',
-      address: data.address || '',
-      phone: data.phone || '',
-      taxPercent: Number(data.tax_percent || 0),
-      servicePercent: Number(data.service_percent || 0),
-    });
+    const payload = mapStoreSettings(data);
+
+    broadcastEvent('settings_updated', payload);
+    broadcastEvent('menu_updated', { reason: 'settings_updated' });
+
+    res.json(payload);
   } catch (err) {
     console.error('PUT /api/settings error:', err);
     res.status(500).json({ error: 'Gagal memperbarui pengaturan toko' });
