@@ -109,6 +109,61 @@
       animation: tabTopProgress 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
       transform-origin: left center;
     }
+
+    /* Unified Smooth Motion System (GPU-accelerated: transform & opacity) */
+    .modal-backdrop {
+      opacity: 0;
+      overscroll-behavior: contain;
+      touch-action: none;
+      transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity;
+    }
+    .modal-backdrop.is-open {
+      opacity: 1;
+    }
+    .modal-backdrop .modal-sheet {
+      max-height: 90vh;
+      max-height: 90dvh;
+      touch-action: auto;
+      overscroll-behavior: contain;
+      transform: translateY(32px);
+      opacity: 0;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+    .modal-backdrop.is-open .modal-sheet {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .modal-backdrop .modal-dialog {
+      max-height: 92vh;
+      max-height: 92dvh;
+      touch-action: auto;
+      overscroll-behavior: contain;
+      transform: translateY(12px) scale(0.96);
+      opacity: 0;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+    .modal-backdrop.is-open .modal-dialog {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    .modal-scroll-body {
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .modal-backdrop,
+      .modal-backdrop .modal-sheet,
+      .modal-backdrop .modal-dialog {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-bg-canvas text-on-surface antialiased min-h-screen flex flex-col pb-12">
@@ -306,8 +361,8 @@
   </main>
 
   <!-- Modal Struk Digital Pelanggan (QRIS Instan) -->
-  <div id="digital-receipt-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 transition-opacity">
-    <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl relative animate-[popIn_0.3s_cubic-bezier(0.175,0.885,0.32,1.275)] max-h-[92vh] flex flex-col">
+  <div id="digital-receipt-modal" onclick="if (event.target === this) closeDigitalReceiptModal()" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl relative max-h-[92vh] flex flex-col modal-dialog">
       
       <!-- Close button on top right -->
       <button type="button" onclick="closeDigitalReceiptModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 transition-colors">
@@ -315,7 +370,7 @@
       </button>
 
       <!-- Scrollable receipt content -->
-      <div class="overflow-y-auto pr-1 flex-1 space-y-4">
+      <div class="pr-1 flex-1 space-y-4 modal-scroll-body">
         
         <!-- Header Receipt -->
         <div class="text-center pt-2">
@@ -389,8 +444,8 @@
   </div>
 
   <!-- Panggil Pelayan & Bantuan Modal (Bottom Sheet with Animations) -->
-  <div id="waiter-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end transition-opacity">
-    <div class="w-full max-w-md mx-auto bg-surface-card rounded-t-[28px] max-h-[90vh] flex flex-col shadow-2xl animate-[slideUp_0.25s_ease-out]">
+  <div id="waiter-modal" onclick="if (event.target === this) closeWaiterModal()" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end modal-backdrop">
+    <div class="w-full max-w-md mx-auto bg-surface-card rounded-t-[28px] max-h-[90vh] flex flex-col shadow-2xl modal-sheet">
       <!-- Header -->
       <div class="px-5 py-4 border-b border-border-subtle flex items-center justify-between shrink-0 bg-white rounded-t-[28px]">
         <div class="flex items-center gap-2.5">
@@ -411,7 +466,7 @@
       </div>
 
       <!-- Modal Body -->
-      <div class="p-4 overflow-y-auto space-y-4 flex-1 bg-slate-50/50">
+      <div class="p-4 space-y-4 flex-1 bg-slate-50/50 modal-scroll-body">
 
         <!-- Animated Calling State Card -->
         <div id="waiter-anim-card" class="bg-gradient-to-br from-amber-500 via-amber-600 to-yellow-600 text-white rounded-2xl p-5 shadow-lg relative overflow-hidden text-center transition-all">
@@ -504,6 +559,71 @@
     const orderId = urlParams.get('id');
     let currentOrder = null;
     let hasAutoOpenedReceipt = false;
+
+    // Smooth Modal & Drawer Helpers (with iOS/Android body scroll lock)
+    const modalCloseTimers = new Map();
+    const openModalIds = new Set();
+    let lockedScrollY = 0;
+
+    function lockBodyScroll() {
+      if (document.body.dataset.scrollLocked === '1') return;
+      lockedScrollY = window.scrollY || window.pageYOffset || 0;
+      document.body.dataset.scrollLocked = '1';
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${lockedScrollY}px`;
+      document.body.style.left = '0';
+      document.body.style.right = '0';
+      document.body.style.width = '100%';
+      document.body.style.overflow = 'hidden';
+    }
+
+    function unlockBodyScroll() {
+      if (document.body.dataset.scrollLocked !== '1') return;
+      if (openModalIds.size > 0) return;
+      delete document.body.dataset.scrollLocked;
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.left = '';
+      document.body.style.right = '';
+      document.body.style.width = '';
+      document.body.style.overflow = '';
+      window.scrollTo(0, lockedScrollY);
+    }
+
+    function openAnimatedModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const pendingTimer = modalCloseTimers.get(id);
+      if (pendingTimer) {
+        clearTimeout(pendingTimer);
+        modalCloseTimers.delete(id);
+      }
+      openModalIds.add(id);
+      lockBodyScroll();
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          el.classList.add('is-open');
+        });
+      });
+    }
+
+    function closeAnimatedModal(id, delayMs = 300) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('is-open');
+      const pendingTimer = modalCloseTimers.get(id);
+      if (pendingTimer) clearTimeout(pendingTimer);
+      const timer = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+        modalCloseTimers.delete(id);
+        openModalIds.delete(id);
+        unlockBodyScroll();
+      }, delayMs);
+      modalCloseTimers.set(id, timer);
+    }
 
     // Loading UX Helpers (Boot Loader + Indeterminate Top Bar + Navigation Spinners)
     let activeTopProgressCount = 0;
@@ -804,18 +924,14 @@
       document.getElementById('waiter-modal-table-badge').innerText = 'Meja ' + table;
       document.getElementById('waiter-anim-table-text').innerText = 'Meja ' + table;
       
-      const modal = document.getElementById('waiter-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      openAnimatedModal('waiter-modal');
 
       // Auto trigger default waiter call with sound and animation
       sendWaiterRequest('Panggil Pelayan');
     }
 
     function closeWaiterModal() {
-      const modal = document.getElementById('waiter-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      closeAnimatedModal('waiter-modal', 300);
     }
 
     async function sendWaiterRequest(serviceType) {
@@ -915,15 +1031,11 @@
         `;
       }).join('');
 
-      const modal = document.getElementById('digital-receipt-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      openAnimatedModal('digital-receipt-modal');
     }
 
     function closeDigitalReceiptModal() {
-      const modal = document.getElementById('digital-receipt-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      closeAnimatedModal('digital-receipt-modal', 260);
     }
 
     function copyWifiTracker() {

@@ -126,6 +126,104 @@
       animation: tabTopProgress 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
       transform-origin: left center;
     }
+
+    /* Unified Smooth Motion System (GPU-accelerated: transform & opacity) */
+    .modal-backdrop {
+      opacity: 0;
+      overscroll-behavior: contain;
+      touch-action: none;
+      transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: opacity;
+    }
+    .modal-backdrop.is-open {
+      opacity: 1;
+    }
+    .modal-backdrop .modal-sheet {
+      max-height: 92vh;
+      max-height: 92dvh;
+      touch-action: auto;
+      overscroll-behavior: contain;
+      transform: translateY(32px);
+      opacity: 0;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+    .modal-backdrop.is-open .modal-sheet {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    .modal-backdrop .modal-dialog {
+      max-height: 92vh;
+      max-height: 92dvh;
+      touch-action: auto;
+      overscroll-behavior: contain;
+      transform: translateY(12px) scale(0.96);
+      opacity: 0;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+    .modal-backdrop.is-open .modal-dialog {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    .modal-scroll-body {
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    .floating-cart-wrap {
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform, opacity;
+    }
+    .floating-cart-wrap.is-open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .category-btn {
+      transition: background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .category-btn:active {
+      transform: scale(0.95);
+    }
+
+    @keyframes menuCardIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .menu-card-in {
+      animation: menuCardIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+      will-change: transform, opacity;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .modal-backdrop,
+      .modal-backdrop .modal-sheet,
+      .modal-backdrop .modal-dialog,
+      .floating-cart-wrap,
+      .category-btn,
+      .menu-card-in {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body class="bg-bg-canvas text-on-surface antialiased min-h-screen flex flex-col pb-28">
@@ -224,7 +322,7 @@
   </main>
 
   <!-- Sticky Floating Cart Bar (Above Bottom Navigation) -->
-  <div id="floating-cart" class="fixed bottom-20 left-0 right-0 z-40 max-w-md mx-auto px-4 hidden">
+  <div id="floating-cart" class="fixed bottom-20 left-0 right-0 z-40 max-w-md mx-auto px-4 hidden floating-cart-wrap">
     <div class="bg-primary text-white rounded-2xl p-3.5 shadow-xl flex items-center justify-between border border-blue-800">
       <div class="flex items-center gap-3">
         <div class="relative w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
@@ -265,10 +363,10 @@
   </nav>
 
   <!-- Table Orders History & Status Drawer -->
-  <div id="table-orders-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end transition-opacity">
-    <div class="w-full max-w-md mx-auto bg-surface-card rounded-t-[28px] max-h-[85vh] flex flex-col shadow-2xl animate-[slideUp_0.25s_ease-out]">
+  <div id="table-orders-modal" onclick="if (event.target === this) closeTableOrdersModal()" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end modal-backdrop">
+    <div class="w-full max-w-md mx-auto bg-surface-card rounded-t-[28px] max-h-[85vh] flex flex-col shadow-2xl modal-sheet">
       <!-- Header -->
-      <div class="p-4 border-b border-border-subtle flex items-center justify-between">
+      <div class="p-4 border-b border-border-subtle flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
           <div class="w-8 h-8 rounded-lg bg-accent-light text-primary flex items-center justify-center">
             <span class="material-symbols-outlined text-[18px]">receipt_long</span>
@@ -284,17 +382,17 @@
       </div>
 
       <!-- Body -->
-      <div class="p-4 overflow-y-auto space-y-3 flex-1" id="table-orders-container">
+      <div class="p-4 space-y-3 flex-1 modal-scroll-body" id="table-orders-container">
         <!-- Injected by JS -->
       </div>
     </div>
   </div>
 
   <!-- Bantuan & Layanan Meja Modal (Updated with WiFi, About Cafe & Service Animation) -->
-  <div id="help-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end transition-opacity">
-    <div class="w-full max-w-md mx-auto bg-surface-card rounded-t-[28px] max-h-[92vh] flex flex-col shadow-2xl animate-[slideUp_0.25s_ease-out]">
+  <div id="help-modal" onclick="if (event.target === this) closeHelpModal()" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end modal-backdrop">
+    <div class="w-full max-w-md mx-auto bg-surface-card rounded-t-[28px] max-h-[92vh] flex flex-col shadow-2xl modal-sheet">
       <!-- Header -->
-      <div class="p-4 border-b border-border-subtle flex items-center justify-between">
+      <div class="p-4 border-b border-border-subtle flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
           <div class="w-8 h-8 rounded-lg bg-accent-light text-primary flex items-center justify-center">
             <span class="material-symbols-outlined text-[18px]">room_service</span>
@@ -310,7 +408,7 @@
       </div>
 
       <!-- Body -->
-      <div class="p-4 overflow-y-auto space-y-4 flex-1">
+      <div class="p-4 space-y-4 flex-1 modal-scroll-body">
 
         <!-- Live Alert Notification Banner (Animated when service requested) -->
         <div id="service-alert-banner" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs items-center gap-3 animate-[fadeIn_0.3s_ease-out] shadow-sm">
@@ -467,8 +565,8 @@
   </div>
 
   <!-- Drink Customization Bottom Sheet Modal (Pixel-Perfect from Stitch Screenshot) -->
-  <div id="customize-modal" class="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end transition-opacity">
-    <div class="w-full max-w-md mx-auto bg-surface-card rounded-t-[28px] max-h-[92vh] flex flex-col shadow-2xl animate-[slideUp_0.25s_ease-out]">
+  <div id="customize-modal" onclick="if (event.target === this) closeCustomizeModal()" class="fixed inset-0 z-[60] bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end modal-backdrop">
+    <div class="w-full max-w-md mx-auto bg-surface-card rounded-t-[28px] max-h-[92vh] flex flex-col shadow-2xl modal-sheet">
       
       <!-- Drag Handle -->
       <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto my-2 shrink-0"></div>
@@ -485,7 +583,7 @@
       </div>
 
       <!-- Body -->
-      <div class="p-4 overflow-y-auto space-y-4 flex-1">
+      <div class="p-4 space-y-4 flex-1 modal-scroll-body">
         
         <!-- 1. Product Summary Card -->
         <div class="bg-white rounded-2xl p-3.5 border border-border-subtle flex items-center gap-3.5 shadow-xs">
@@ -635,8 +733,8 @@
   </div>
 
   <!-- Cart Drawer Modal (Checkout Sheet) -->
-  <div id="cart-drawer" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end transition-opacity">
-    <div class="w-full max-w-md mx-auto bg-surface-card rounded-t-[28px] max-h-[92vh] flex flex-col shadow-2xl animate-[slideUp_0.25s_ease-out]">
+  <div id="cart-drawer" onclick="if (event.target === this) closeCartDrawer()" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end modal-backdrop">
+    <div class="w-full max-w-md mx-auto bg-surface-card rounded-t-[28px] max-h-[92vh] flex flex-col shadow-2xl modal-sheet">
       <!-- Header -->
       <div class="px-5 py-4 border-b border-border-subtle flex items-center justify-between gap-3 shrink-0 bg-white rounded-t-[28px]">
         <div class="flex items-center gap-3 min-w-0">
@@ -666,7 +764,7 @@
       </div>
 
       <!-- Scrollable Cart Content -->
-      <div class="p-4 overflow-y-auto space-y-4 flex-1 bg-slate-50/50">
+      <div class="p-4 space-y-4 flex-1 bg-slate-50/50 modal-scroll-body">
         
         <!-- Cart Items List Container -->
         <div class="space-y-3" id="cart-items-container">
@@ -769,8 +867,8 @@
   </div>
 
   <!-- QRIS Payment & Verification Modal -->
-  <div id="qris-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-surface-card rounded-2xl border border-border-subtle p-6 shadow-xl relative overflow-hidden transition-all">
+  <div id="qris-modal" onclick="if (event.target === this) closeQrisModal()" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-sm bg-surface-card rounded-2xl border border-border-subtle p-6 shadow-xl relative overflow-hidden modal-dialog">
       
       <!-- Close button -->
       <button type="button" onclick="closeQrisModal()" aria-label="Tutup" class="absolute top-4 right-4 w-8 h-8 rounded-lg text-text-muted hover:text-on-surface hover:bg-slate-100 flex items-center justify-center transition-colors">
@@ -939,6 +1037,72 @@
 
       const timer = setTimeout(dismiss, duration);
       toast.addEventListener('click', () => clearTimeout(timer), { once: true });
+    }
+
+    // Smooth Modal & Drawer Helpers (fade + slide/scale in & out + iOS/Android body scroll lock)
+    const modalCloseTimers = new Map();
+    const openModalIds = new Set();
+    let lockedScrollY = 0;
+
+    function lockBodyScroll() {
+      if (document.body.dataset.scrollLocked === '1') return;
+      lockedScrollY = window.scrollY || window.pageYOffset || 0;
+      document.body.dataset.scrollLocked = '1';
+      document.body.style.position = 'fixed';
+      document.body.style.top = `-${lockedScrollY}px`;
+      document.body.style.left = '0';
+      document.body.style.right = '0';
+      document.body.style.width = '100%';
+      document.body.style.overflow = 'hidden';
+    }
+
+    function unlockBodyScroll() {
+      if (document.body.dataset.scrollLocked !== '1') return;
+      if (openModalIds.size > 0) return;
+      delete document.body.dataset.scrollLocked;
+      document.body.style.position = '';
+      document.body.style.top = '';
+      document.body.style.left = '';
+      document.body.style.right = '';
+      document.body.style.width = '';
+      document.body.style.overflow = '';
+      window.scrollTo(0, lockedScrollY);
+    }
+
+    function openAnimatedModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const pendingTimer = modalCloseTimers.get(id);
+      if (pendingTimer) {
+        clearTimeout(pendingTimer);
+        modalCloseTimers.delete(id);
+      }
+      openModalIds.add(id);
+      lockBodyScroll();
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      // Force reflow on next frame so CSS transition runs smoothly
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          el.classList.add('is-open');
+        });
+      });
+    }
+
+    function closeAnimatedModal(id, delayMs = 300) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('is-open');
+      const pendingTimer = modalCloseTimers.get(id);
+      if (pendingTimer) clearTimeout(pendingTimer);
+      const timer = setTimeout(() => {
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+        modalCloseTimers.delete(id);
+        openModalIds.delete(id);
+        unlockBodyScroll();
+      }, delayMs);
+      modalCloseTimers.set(id, timer);
     }
 
     // Loading UX Helpers (Boot Loader + Indeterminate Top Bar + Button Spinners)
@@ -1149,9 +1313,10 @@
       activeCategory = catId;
       document.querySelectorAll('.category-btn').forEach(btn => {
         if (btn.getAttribute('data-cat') === catId) {
-          btn.className = 'category-btn shrink-0 px-4 py-2 rounded-full font-headline font-semibold text-xs transition-all shadow-sm flex items-center gap-1.5 bg-primary text-white';
+          btn.className = 'category-btn shrink-0 px-4 py-2 rounded-full font-headline font-semibold text-xs shadow-sm flex items-center gap-1.5 bg-primary text-white';
+          btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         } else {
-          btn.className = 'category-btn shrink-0 px-4 py-2 rounded-full font-headline font-semibold text-xs transition-all shadow-sm flex items-center gap-1.5 bg-surface-card text-text-muted hover:text-on-surface border border-border-subtle';
+          btn.className = 'category-btn shrink-0 px-4 py-2 rounded-full font-headline font-semibold text-xs shadow-sm flex items-center gap-1.5 bg-surface-card text-text-muted hover:text-on-surface border border-border-subtle';
         }
       });
       renderProducts();
@@ -1207,15 +1372,16 @@
         return;
       }
 
-      grid.innerHTML = filtered.map(p => {
+      grid.innerHTML = filtered.map((p, idx) => {
         const stock = p.stock !== undefined && p.stock !== null ? Number(p.stock) : 25;
         const threshold = p.lowStockThreshold !== undefined && p.lowStockThreshold !== null ? Number(p.lowStockThreshold) : 5;
         const orderable = isProductOrderable(p);
         const isLow = orderable && stock <= threshold;
         const unavailLabel = p.isAvailable === false ? 'Tidak Tersedia' : 'Habis';
+        const delayMs = Math.min(idx, 10) * 26;
 
         return `
-        <article ${orderable ? `onclick="openCustomizeModal(${p.id})"` : ''} class="group flex flex-col justify-between bg-surface-card rounded-2xl overflow-hidden border border-border-subtle shadow-sm transition-transform ${
+        <article ${orderable ? `onclick="openCustomizeModal(${p.id})"` : ''} style="animation-delay: ${delayMs}ms" class="menu-card-in group flex flex-col justify-between bg-surface-card rounded-2xl overflow-hidden border border-border-subtle shadow-sm transition-transform duration-200 ${
           orderable ? 'active:scale-[0.98] cursor-pointer' : 'opacity-70 cursor-not-allowed'
         }">
           <div class="relative w-full aspect-square overflow-hidden bg-slate-100">
@@ -1395,9 +1561,7 @@
       selectSugar(selectedSugar);
       calcModalTotal();
 
-      const modal = document.getElementById('customize-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      openAnimatedModal('customize-modal');
     }
 
     function openCustomizeModal(productId) {
@@ -1442,9 +1606,7 @@
 
     function closeCustomizeModal() {
       editingCartIndex = null;
-      const modal = document.getElementById('customize-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      closeAnimatedModal('customize-modal', 300);
     }
 
     function selectTemp(temp) {
@@ -1620,11 +1782,23 @@
       const { grandTotal: totalAmount } = computeCustomerTotals();
 
       if (totalItems > 0) {
-        floatCart.classList.remove('hidden');
         badge.innerText = totalItems;
         totalPriceEl.innerText = formatRupiah(totalAmount);
+        if (floatCart.classList.contains('hidden')) {
+          floatCart.classList.remove('hidden');
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => floatCart.classList.add('is-open'));
+          });
+        } else {
+          floatCart.classList.add('is-open');
+        }
       } else {
-        floatCart.classList.add('hidden');
+        floatCart.classList.remove('is-open');
+        setTimeout(() => {
+          if (!floatCart.classList.contains('is-open')) {
+            floatCart.classList.add('hidden');
+          }
+        }, 280);
       }
     }
 
@@ -1732,14 +1906,11 @@
       // Update CTA button label
       selectPaymentMethod(selectedPaymentMethod);
 
-      drawer.classList.remove('hidden');
-      drawer.classList.add('flex');
+      openAnimatedModal('cart-drawer');
     }
 
     function closeCartDrawer() {
-      const drawer = document.getElementById('cart-drawer');
-      drawer.classList.add('hidden');
-      drawer.classList.remove('flex');
+      closeAnimatedModal('cart-drawer', 300);
     }
 
     function changeCartQty(idx, delta) {
@@ -1948,16 +2119,12 @@
         }
       }, 1000);
 
-      const modal = document.getElementById('qris-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      openAnimatedModal('qris-modal');
     }
 
     function closeQrisModal() {
       clearInterval(qrisTimerInterval);
-      const modal = document.getElementById('qris-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      closeAnimatedModal('qris-modal', 260);
     }
 
     async function simulateQrisPaymentSuccess() {
@@ -2151,9 +2318,7 @@
         </div>
       `;
 
-      const modal = document.getElementById('table-orders-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      openAnimatedModal('table-orders-modal');
 
       const emptyStateHtml = `
         <div class="py-12 text-center text-text-muted">
@@ -2236,9 +2401,7 @@
     }
 
     function closeTableOrdersModal() {
-      const modal = document.getElementById('table-orders-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      closeAnimatedModal('table-orders-modal', 300);
     }
 
     // Help & Feedback Functions
@@ -2247,15 +2410,11 @@
     function openHelpModal() {
       document.getElementById('help-table-title').innerText = 'Meja ' + currentTable;
       resetFeedbackForm();
-      const modal = document.getElementById('help-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      openAnimatedModal('help-modal');
     }
 
     function closeHelpModal() {
-      const modal = document.getElementById('help-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      closeAnimatedModal('help-modal', 300);
     }
 
     function callWaiter() {
