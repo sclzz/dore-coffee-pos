@@ -117,9 +117,29 @@
     .animate-error-banner {
       animation: errorBannerIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+    @keyframes tabTopProgress {
+      0% { transform: translateX(-100%) scaleX(0.28); }
+      50% { transform: translateX(40%) scaleX(0.5); }
+      100% { transform: translateX(220%) scaleX(0.28); }
+    }
+    .tab-top-progress-bar {
+      animation: tabTopProgress 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      transform-origin: left center;
+    }
   </style>
 </head>
 <body class="bg-bg-canvas text-on-surface antialiased min-h-screen flex flex-col pb-28">
+
+  <!-- Initial App Boot Loader -->
+  <div id="app-boot-loader" class="fixed inset-0 z-[100] bg-bg-canvas/95 backdrop-blur-sm flex flex-col items-center justify-center transition-opacity duration-300">
+    <div class="relative w-16 h-16 flex items-center justify-center mb-3">
+      <div class="absolute inset-0 rounded-full border-2 border-primary/15"></div>
+      <div class="absolute inset-0 rounded-full border-2 border-transparent border-t-primary animate-spin"></div>
+      <img src="/logo-dore.png?v=2" alt="DORE" class="w-10 h-10 object-contain"/>
+    </div>
+    <p class="font-headline font-bold text-sm text-primary tracking-tight">DORE Coffee &amp; Pastry</p>
+    <p id="app-boot-status" class="text-[11px] text-text-muted mt-0.5 transition-opacity duration-150">Memuat info toko...</p>
+  </div>
 
   <!-- Toast Notification Container (Always above modals) -->
   <div id="toast-container" class="fixed top-4 left-0 right-0 z-[100] max-w-md mx-auto px-4 pointer-events-none flex flex-col gap-2"></div>
@@ -141,6 +161,10 @@
           <span id="current-table-label">Meja 04</span>
         </div>
       </div>
+    </div>
+    <!-- Thin Indeterminate Top Loading Bar -->
+    <div id="top-progress-bar" class="hidden absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue-100/80 overflow-hidden pointer-events-none" aria-hidden="true">
+      <div class="tab-top-progress-bar h-full w-1/2 bg-gradient-to-r from-blue-500 via-primary to-blue-500 rounded-full"></div>
     </div>
   </header>
 
@@ -790,9 +814,9 @@
         <p class="text-[11px] text-slate-500">Scan dengan BCA, GoPay, OVO, Dana, ShopeePay, atau m-Banking apa saja.</p>
 
         <!-- Simulated Payment Button for Quick Interactive Demo -->
-        <button onclick="simulateQrisPaymentSuccess()" class="w-full py-3 px-4 rounded-xl bg-status-ready text-white font-headline font-bold text-xs shadow-md active:scale-98 transition-all flex items-center justify-center gap-2">
-          <span class="material-symbols-outlined text-[18px]">verified</span>
-          <span>Simulasi Bayar Berhasil (Klik Selesai)</span>
+        <button type="button" id="btn-qris-confirm" onclick="simulateQrisPaymentSuccess()" class="w-full py-3 px-4 rounded-xl bg-status-ready text-white font-headline font-bold text-xs shadow-md active:scale-98 transition-all flex items-center justify-center gap-2 disabled:opacity-75 disabled:cursor-not-allowed">
+          <span id="btn-qris-confirm-icon" class="material-symbols-outlined text-[18px]">verified</span>
+          <span id="btn-qris-confirm-label">Simulasi Bayar Berhasil (Klik Selesai)</span>
         </button>
       </div>
 
@@ -917,6 +941,63 @@
       toast.addEventListener('click', () => clearTimeout(timer), { once: true });
     }
 
+    // Loading UX Helpers (Boot Loader + Indeterminate Top Bar + Button Spinners)
+    let activeTopProgressCount = 0;
+
+    function setBootStatus(text) {
+      const el = document.getElementById('app-boot-status');
+      if (el) el.textContent = text;
+    }
+
+    function hideBootLoader() {
+      const loader = document.getElementById('app-boot-loader');
+      if (!loader || loader.dataset.hidden === '1') return;
+      loader.dataset.hidden = '1';
+      loader.classList.add('opacity-0', 'pointer-events-none');
+      setTimeout(() => loader.classList.add('hidden'), 300);
+    }
+
+    function startTopProgress() {
+      activeTopProgressCount++;
+      const bar = document.getElementById('top-progress-bar');
+      if (bar) bar.classList.remove('hidden');
+    }
+
+    function stopTopProgress() {
+      activeTopProgressCount = Math.max(0, activeTopProgressCount - 1);
+      if (activeTopProgressCount === 0) {
+        const bar = document.getElementById('top-progress-bar');
+        if (bar) bar.classList.add('hidden');
+      }
+    }
+
+    function setButtonLoading(btn, iconEl, labelEl, isLoading, loadingText, defaultIcon, defaultText) {
+      if (!btn) return;
+      btn.disabled = isLoading;
+      if (iconEl) {
+        iconEl.textContent = isLoading ? 'progress_activity' : defaultIcon;
+        iconEl.classList.toggle('animate-spin', isLoading);
+      }
+      if (labelEl) {
+        labelEl.textContent = isLoading ? loadingText : defaultText;
+      }
+    }
+
+    function handleOrderLinkClick(linkEl) {
+      if (!linkEl || linkEl.dataset.navigating === '1') return false;
+      linkEl.dataset.navigating = '1';
+      linkEl.classList.add('pointer-events-none', 'opacity-70');
+      const label = linkEl.querySelector('.order-link-label');
+      const icon = linkEl.querySelector('.order-link-icon');
+      if (label) label.textContent = 'Membuka...';
+      if (icon) {
+        icon.textContent = 'progress_activity';
+        icon.classList.add('animate-spin');
+      }
+      startTopProgress();
+      return true;
+    }
+
     // Init from URL Query Param
     function initTable() {
       const urlParams = new URLSearchParams(window.location.search);
@@ -928,10 +1009,10 @@
       document.getElementById('current-table-label').innerText = 'Meja ' + currentTable;
       document.getElementById('welcome-table-label').innerText = 'Meja ' + currentTable;
       document.getElementById('cart-table-sub').innerText = 'Meja ' + currentTable;
-      checkCurrentTableStatus();
     }
 
     async function checkCurrentTableStatus() {
+      startTopProgress();
       try {
         const res = await fetch('/api/tables');
         if (!res.ok) return;
@@ -966,7 +1047,10 @@
           window.location.replace(`/error.html?reason=inactive-table&table=${encodeURIComponent(currentTable)}`);
           return;
         }
-      } catch (_) {}
+      } catch (_) {
+      } finally {
+        stopTopProgress();
+      }
     }
 
     let allCategories = [];
@@ -1002,10 +1086,13 @@
     }
 
     // Fetch Menu
-    async function loadMenu() {
+    async function loadMenu(options = {}) {
+      const isInitial = Boolean(options.isInitial);
+      startTopProgress();
       try {
         const res = await fetch('/api/menu');
         const data = await res.json();
+        if (isInitial) setBootStatus('Menyiapkan tampilan...');
         if (data.settings) {
           storeSettings = {
             storeName: data.settings.storeName || 'DORE Coffee & Pastry',
@@ -1031,6 +1118,9 @@
         updateCartUI();
       } catch (err) {
         console.error('Error loading menu:', err);
+      } finally {
+        stopTopProgress();
+        if (isInitial) hideBootLoader();
       }
     }
 
@@ -1871,11 +1961,14 @@
     }
 
     async function simulateQrisPaymentSuccess() {
-      clearInterval(qrisTimerInterval);
+      const btn = document.getElementById('btn-qris-confirm');
+      const btnIcon = document.getElementById('btn-qris-confirm-icon');
+      const btnLabel = document.getElementById('btn-qris-confirm-label');
+      if (btn && btn.disabled) return;
 
-      // Trigger Celebration Animation View
-      document.getElementById('qris-pending-view').classList.add('hidden');
-      document.getElementById('qris-success-view').classList.remove('hidden');
+      clearInterval(qrisTimerInterval);
+      setButtonLoading(btn, btnIcon, btnLabel, true, 'Memverifikasi Pembayaran...', 'verified', 'Simulasi Bayar Berhasil (Klik Selesai)');
+      startTopProgress();
 
       try {
         const res = await fetch('/api/orders', {
@@ -1890,6 +1983,10 @@
           saveMyOrderId(createdOrder.id, currentTable);
         }
 
+        // Trigger Celebration Animation View once payment/order is confirmed
+        document.getElementById('qris-pending-view').classList.add('hidden');
+        document.getElementById('qris-success-view').classList.remove('hidden');
+
         // Clear cart
         cart = [];
         updateCartUI();
@@ -1902,6 +1999,7 @@
         }, 2200);
 
       } catch (err) {
+        setButtonLoading(btn, btnIcon, btnLabel, false, '', 'verified', 'Simulasi Bayar Berhasil (Klik Selesai)');
         showErrorToast(err.message || 'Gagal memproses pembayaran.', {
           type: 'error',
           title: 'Pembayaran Gagal',
@@ -1911,13 +2009,21 @@
         });
         closeQrisModal();
         loadMenu();
+      } finally {
+        stopTopProgress();
       }
     }
 
     async function submitCashOrder(customerName) {
       const btn = document.getElementById('btn-submit-order');
-      btn.disabled = true;
-      btn.innerText = 'Mengirim Pesanan...';
+      const btnIcon = document.getElementById('btn-submit-icon');
+      const btnLabel = document.getElementById('btn-submit-label');
+      if (btn && btn.disabled) return;
+
+      const prevIcon = btnIcon ? btnIcon.textContent : 'send';
+      const prevLabel = btnLabel ? btnLabel.textContent : 'Kirim Pesanan ke Kasir';
+      setButtonLoading(btn, btnIcon, btnLabel, true, 'Mengirim Pesanan...', prevIcon, prevLabel);
+      startTopProgress();
 
       try {
         const payload = {
@@ -1947,8 +2053,11 @@
         updateCartUI();
         closeCartDrawer();
 
+        setButtonLoading(btn, btnIcon, btnLabel, true, 'Membuka Status Pesanan...', prevIcon, prevLabel);
         window.location.href = `/order-status.html?id=${createdOrder.id}`;
       } catch (err) {
+        stopTopProgress();
+        setButtonLoading(btn, btnIcon, btnLabel, false, '', prevIcon, prevLabel);
         showErrorToast(err.message || 'Gagal mengirim pesanan.', {
           type: 'error',
           title: 'Pesanan Gagal Dikirim',
@@ -1956,7 +2065,6 @@
           duration: 4500,
           shakeEl: document.getElementById('btn-submit-order')
         });
-        btn.disabled = false;
         selectPaymentMethod('cash');
         loadMenu();
       }
@@ -2011,12 +2119,13 @@
 
     async function checkActiveTableOrders() {
       const dot = document.getElementById('nav-active-orders-dot');
+      const myOrderIds = getMyOrderIdsForTable(currentTable);
+      if (!myOrderIds.length) {
+        dot.classList.add('hidden');
+        return;
+      }
+      startTopProgress();
       try {
-        const myOrderIds = getMyOrderIdsForTable(currentTable);
-        if (!myOrderIds.length) {
-          dot.classList.add('hidden');
-          return;
-        }
         const res = await fetch(`/api/orders?table=${encodeURIComponent(currentTable)}&ids=${encodeURIComponent(myOrderIds.join(','))}`);
         if (!res.ok) return;
         const tableOrders = await res.json();
@@ -2026,13 +2135,21 @@
         } else {
           dot.classList.add('hidden');
         }
-      } catch (e) {}
+      } catch (e) {
+      } finally {
+        stopTopProgress();
+      }
     }
 
     async function openTableOrdersModal() {
       document.getElementById('history-table-title').innerText = 'Meja ' + currentTable;
       const container = document.getElementById('table-orders-container');
-      container.innerHTML = '<p class="text-xs text-center text-text-muted py-6">Memuat pesananmu...</p>';
+      container.innerHTML = `
+        <div class="py-10 flex flex-col items-center justify-center gap-2 text-text-muted">
+          <span class="material-symbols-outlined text-[24px] text-primary animate-spin">progress_activity</span>
+          <p class="text-xs font-medium">Memuat pesananmu...</p>
+        </div>
+      `;
 
       const modal = document.getElementById('table-orders-modal');
       modal.classList.remove('hidden');
@@ -2046,13 +2163,14 @@
         </div>
       `;
 
-      try {
-        const myOrderIds = getMyOrderIdsForTable(currentTable);
-        if (!myOrderIds.length) {
-          container.innerHTML = emptyStateHtml;
-          return;
-        }
+      const myOrderIds = getMyOrderIdsForTable(currentTable);
+      if (!myOrderIds.length) {
+        container.innerHTML = emptyStateHtml;
+        return;
+      }
 
+      startTopProgress();
+      try {
         const res = await fetch(`/api/orders?table=${encodeURIComponent(currentTable)}&ids=${encodeURIComponent(myOrderIds.join(','))}`);
         if (!res.ok) throw new Error('Gagal memuat riwayat pesanan');
         const tableOrders = await res.json();
@@ -2102,9 +2220,9 @@
 
               <div class="flex items-center justify-between pt-1 border-t border-slate-100">
                 <span class="font-headline font-bold text-xs text-primary">${formatRupiah(order.total)}</span>
-                <a href="/order-status.html?id=${order.id}" class="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline">
-                  <span>Lacak Status Live</span>
-                  <span class="material-symbols-outlined text-[14px]">arrow_forward</span>
+                <a href="/order-status.html?id=${order.id}" onclick="return handleOrderLinkClick(this)" class="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline">
+                  <span class="order-link-label">Lacak Status Live</span>
+                  <span class="material-symbols-outlined text-[14px] order-link-icon">arrow_forward</span>
                 </a>
               </div>
             </div>
@@ -2112,6 +2230,8 @@
         }).join('');
       } catch (err) {
         container.innerHTML = `<p class="text-xs text-red-500 py-4 text-center">Gagal memuat: ${err.message}</p>`;
+      } finally {
+        stopTopProgress();
       }
     }
 
@@ -2177,6 +2297,7 @@
       banner.classList.remove('hidden');
       banner.classList.add('flex');
 
+      startTopProgress();
       try {
         await fetch('/api/call-waiter', {
           method: 'POST',
@@ -2185,6 +2306,8 @@
         });
       } catch (e) {
         console.warn('Call waiter error:', e);
+      } finally {
+        stopTopProgress();
       }
     }
 
@@ -2236,9 +2359,10 @@
       }
 
       btn.disabled = true;
-      btnIcon.innerText = 'sync';
+      btnIcon.innerText = 'progress_activity';
       btnIcon.classList.add('animate-spin');
       btnLabel.innerText = 'Mengirim...';
+      startTopProgress();
 
       try {
         const res = await fetch('/api/feedback', {
@@ -2266,6 +2390,7 @@
           shakeEl: btn
         });
       } finally {
+        stopTopProgress();
         btn.disabled = false;
         btnIcon.innerText = 'send';
         btnIcon.classList.remove('animate-spin');
@@ -2273,11 +2398,57 @@
       }
     }
 
-    // Startup
-    initTable();
-    loadMenu();
-    checkActiveTableOrders();
-    setInterval(checkActiveTableOrders, 5000);
+    // Reset stuck button/link spinners if user returns via browser back button (bfcache)
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) {
+        activeTopProgressCount = 0;
+        const bar = document.getElementById('top-progress-bar');
+        if (bar) bar.classList.add('hidden');
+        const submitBtn = document.getElementById('btn-submit-order');
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          if (typeof selectPaymentMethod === 'function') selectPaymentMethod(selectedPaymentMethod);
+        }
+        const qrisBtn = document.getElementById('btn-qris-confirm');
+        setButtonLoading(qrisBtn, document.getElementById('btn-qris-confirm-icon'), document.getElementById('btn-qris-confirm-label'), false, '', 'verified', 'Simulasi Bayar Berhasil (Klik Selesai)');
+        document.querySelectorAll('a[data-navigating="1"]').forEach(link => {
+          delete link.dataset.navigating;
+          link.classList.remove('pointer-events-none', 'opacity-70');
+          const lbl = link.querySelector('.order-link-label');
+          const ico = link.querySelector('.order-link-icon');
+          if (lbl) lbl.textContent = 'Lacak Status Live';
+          if (ico) {
+            ico.textContent = 'arrow_forward';
+            ico.classList.remove('animate-spin');
+          }
+        });
+      }
+    });
+
+    // Startup (parallel fetches with dynamic boot status — no artificial delay)
+    async function bootCustomerApp() {
+      initTable();
+      let menuDone = false;
+      let tableDone = false;
+
+      setBootStatus('Memuat info toko...');
+      const tablePromise = checkCurrentTableStatus().finally(() => {
+        tableDone = true;
+        if (!menuDone) setBootStatus('Memuat daftar menu...');
+      });
+      const menuPromise = loadMenu({ isInitial: false }).finally(() => {
+        menuDone = true;
+        if (!tableDone) setBootStatus('Menyiapkan tampilan...');
+      });
+
+      await Promise.allSettled([tablePromise, menuPromise]);
+      setBootStatus('Menyiapkan tampilan...');
+      hideBootLoader();
+      checkActiveTableOrders();
+      setInterval(checkActiveTableOrders, 5000);
+    }
+
+    bootCustomerApp();
   </script>
 </body>
 </html>

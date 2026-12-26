@@ -146,9 +146,30 @@
         display: none !important;
       }
     }
+
+    @keyframes tabTopProgress {
+      0% { transform: translateX(-100%) scaleX(0.28); }
+      50% { transform: translateX(40%) scaleX(0.5); }
+      100% { transform: translateX(220%) scaleX(0.28); }
+    }
+    .tab-top-progress-bar {
+      animation: tabTopProgress 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      transform-origin: left center;
+    }
   </style>
 </head>
 <body class="bg-bg-canvas text-on-surface antialiased min-h-screen flex">
+
+  <!-- Initial Admin Boot Loader -->
+  <div id="admin-boot-loader" class="fixed inset-0 z-[100] bg-bg-canvas/95 backdrop-blur-sm flex flex-col items-center justify-center transition-opacity duration-300">
+    <div class="relative w-16 h-16 flex items-center justify-center mb-3">
+      <div class="absolute inset-0 rounded-full border-2 border-primary/15"></div>
+      <div class="absolute inset-0 rounded-full border-2 border-transparent border-t-primary animate-spin"></div>
+      <img src="/logo-dore.png?v=2" alt="DORE POS" class="w-10 h-10 object-contain"/>
+    </div>
+    <p class="font-headline font-bold text-sm text-primary tracking-tight">DORE POS</p>
+    <p id="admin-boot-status" class="text-[11px] text-text-muted mt-0.5">Menyiapkan terminal kasir &amp; data...</p>
+  </div>
 
   <!-- Mobile Sidebar Backdrop -->
   <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-20 hidden lg:hidden"></div>
@@ -302,7 +323,23 @@
           <span id="header-live-date" class="text-[13px] font-medium text-text-muted leading-none mt-1 tracking-tight">-</span>
         </div>
       </div>
+
+      <!-- Thin Indeterminate Top Loading Bar (for tab switches & background refreshes) -->
+      <div id="tab-top-progress" class="hidden absolute bottom-0 left-0 right-0 h-[2.5px] bg-blue-100/80 overflow-hidden pointer-events-none" aria-hidden="true">
+        <div class="tab-top-progress-bar h-full w-1/2 bg-gradient-to-r from-blue-500 via-primary to-blue-500 rounded-full"></div>
+      </div>
     </header>
+
+    <!-- Content-Area Tab Loading Overlay (keeps sidebar & topbar interactive) -->
+    <div id="tab-content-loader" class="hidden opacity-0 pointer-events-none fixed top-16 right-0 bottom-0 left-0 lg:left-64 z-[15] bg-bg-canvas/90 backdrop-blur-[2px] flex flex-col items-center justify-center transition-opacity duration-200 print-hide">
+      <div class="relative w-14 h-14 flex items-center justify-center mb-3">
+        <div class="absolute inset-0 rounded-full border-2 border-primary/15"></div>
+        <div class="absolute inset-0 rounded-full border-2 border-transparent border-t-primary animate-spin"></div>
+        <img src="/logo-dore.png?v=2" alt="DORE" class="w-8 h-8 object-contain"/>
+      </div>
+      <p id="tab-content-loader-text" class="font-headline font-bold text-xs text-primary tracking-tight">Memuat halaman...</p>
+      <p class="text-[10px] text-text-muted mt-0.5">Mohon tunggu sebentar</p>
+    </div>
 
     <!-- Realtime Alert Banner Container -->
     <div id="admin-toast-container" class="fixed top-20 right-6 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
@@ -3299,6 +3336,85 @@
       return role === 'owner' || role === 'admin';
     }
 
+    // Tab loading helpers (content-area overlay on first async load + thin top bar on refreshes)
+    const loadedTabsOnce = new Set(['pos']);
+    let currentTabLoadSeq = 0;
+    let tabLoaderHideTimer = null;
+
+    function syncTabLoaderPosition() {
+      const loader = document.getElementById('tab-content-loader');
+      if (!loader) return;
+      const sidebar = document.getElementById('admin-sidebar');
+      if (window.innerWidth >= 1024 && sidebar) {
+        const rect = sidebar.getBoundingClientRect();
+        loader.style.left = Math.max(0, Math.round(rect.right)) + 'px';
+      } else {
+        loader.style.left = '0px';
+      }
+    }
+
+    function showTopProgress() {
+      const bar = document.getElementById('tab-top-progress');
+      if (bar) bar.classList.remove('hidden');
+    }
+
+    function hideTopProgress() {
+      const bar = document.getElementById('tab-top-progress');
+      if (bar) bar.classList.add('hidden');
+    }
+
+    function showTabContentLoader(labelText) {
+      const loader = document.getElementById('tab-content-loader');
+      const textEl = document.getElementById('tab-content-loader-text');
+      if (textEl) textEl.textContent = labelText || 'Memuat halaman...';
+      if (!loader) return;
+      clearTimeout(tabLoaderHideTimer);
+      syncTabLoaderPosition();
+      loader.classList.remove('hidden', 'pointer-events-none');
+      requestAnimationFrame(() => {
+        loader.classList.remove('opacity-0');
+        loader.classList.add('opacity-100');
+      });
+    }
+
+    function hideTabContentLoader() {
+      const loader = document.getElementById('tab-content-loader');
+      if (!loader) return;
+      clearTimeout(tabLoaderHideTimer);
+      loader.classList.remove('opacity-100');
+      loader.classList.add('opacity-0', 'pointer-events-none');
+      tabLoaderHideTimer = setTimeout(() => {
+        loader.classList.add('hidden');
+      }, 200);
+    }
+
+    window.addEventListener('resize', () => {
+      const loader = document.getElementById('tab-content-loader');
+      if (loader && !loader.classList.contains('hidden')) {
+        syncTabLoaderPosition();
+      }
+    });
+
+    async function runTabLoader(tabId, labelText, loadFn) {
+      const seq = ++currentTabLoadSeq;
+      const isFirstLoad = !loadedTabsOnce.has(tabId);
+      showTopProgress();
+      if (isFirstLoad) {
+        showTabContentLoader(labelText);
+      }
+      try {
+        await Promise.resolve(loadFn());
+        loadedTabsOnce.add(tabId);
+      } catch (err) {
+        console.error('Error loading tab ' + tabId + ':', err);
+      } finally {
+        if (seq === currentTabLoadSeq) {
+          hideTopProgress();
+          if (isFirstLoad) hideTabContentLoader();
+        }
+      }
+    }
+
     function switchTab(tabId) {
       const ownerAdminOnlyTabs = ['reports', 'history', 'accounts', 'activity', 'feedback', 'settings'];
       if (ownerAdminOnlyTabs.includes(tabId) && !isOwnerOrAdmin()) {
@@ -3344,18 +3460,25 @@
       if (typeof updateTopCounters === 'function') updateTopCounters();
 
       if (window.innerWidth < 1024) toggleSidebar(false);
+
+      if (tabId === 'pos' || tabId === 'menu' || tabId === 'history') {
+        currentTabLoadSeq++;
+        hideTopProgress();
+        hideTabContentLoader();
+      }
+
       if (tabId === 'tables') {
         renderTableCards();
-        refreshTablesData();
+        runTabLoader('tables', 'Memuat Manajemen Meja & QR...', () => refreshTablesData());
       }
       if (tabId === 'menu') renderAdminMenu();
-      if (tabId === 'notifications') loadNotificationsPage();
-      if (tabId === 'reports') loadReports();
+      if (tabId === 'notifications') runTabLoader('notifications', 'Memuat Pusat Notifikasi...', () => loadNotificationsPage());
+      if (tabId === 'reports') runTabLoader('reports', 'Memuat Laporan Penjualan...', () => loadReports());
       if (tabId === 'history') renderSalesHistory();
-      if (tabId === 'accounts') loadAccountsTab();
-      if (tabId === 'activity') loadActivityTab();
-      if (tabId === 'settings') loadStoreSettings();
-      if (tabId === 'feedback') loadFeedbackTab();
+      if (tabId === 'accounts') runTabLoader('accounts', 'Memuat Kelola Akun...', () => loadAccountsTab());
+      if (tabId === 'activity') runTabLoader('activity', 'Memuat Riwayat Aktivitas...', () => loadActivityTab());
+      if (tabId === 'settings') runTabLoader('settings', 'Memuat Pengaturan Toko...', () => loadStoreSettings());
+      if (tabId === 'feedback') runTabLoader('feedback', 'Memuat Ulasan Pelanggan...', () => loadFeedbackTab());
     }
 
     // Audio Alert (preserves existing Web Audio API implementation + optional mute toggle)
@@ -3617,13 +3740,20 @@
         return;
       }
 
+      const bootStatus = document.getElementById('admin-boot-status');
+      const setBootStatus = (msg) => {
+        if (bootStatus) bootStatus.textContent = msg;
+      };
+
       try {
+        setBootStatus('Memverifikasi sesi...');
         const meRes = await authFetch('/api/auth/me');
         const meData = await meRes.json();
         if (meData && meData.user) {
           applyAdminUserUI(meData.user);
         }
 
+        setBootStatus('Memuat menu, pesanan & meja...');
         const [menuRes, ordersRes, tablesRes] = await Promise.all([
           authFetch('/api/admin/menu'),
           authFetch('/api/orders'),
@@ -3633,6 +3763,7 @@
         orders = await ordersRes.json();
         const tablesData = tablesRes.ok ? await tablesRes.json() : [];
         cafeTables = Array.isArray(tablesData) ? tablesData : [];
+        setBootStatus('Menyiapkan dashboard...');
         
         renderPosTableSelect();
         renderPosCart();
@@ -3647,6 +3778,12 @@
         setInterval(refreshOrdersPolling, 8000);
       } catch (err) {
         console.error('Error init admin data:', err);
+      } finally {
+        const loader = document.getElementById('admin-boot-loader');
+        if (loader) {
+          loader.classList.add('opacity-0', 'pointer-events-none');
+          setTimeout(() => loader.classList.add('hidden'), 300);
+        }
       }
     }
 
