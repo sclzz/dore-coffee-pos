@@ -23,6 +23,38 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
 
 app.use(cors());
 app.use(express.json({ limit: '8mb' }));
+
+// Redirect unregistered or inactive table query params directly to dedicated error page (no menu flash)
+app.get(['/', '/index.html'], async (req, res, next) => {
+  const rawTable = req.query.table || req.query.meja;
+  if (rawTable) {
+    const clean = String(rawTable).trim();
+    const tableNum = /^\d+$/.test(clean) ? clean.padStart(2, '0') : clean.toUpperCase();
+    try {
+      const { data: tableInfo, error } = await supabase
+        .from('cafe_tables')
+        .select('number, is_active')
+        .eq('number', tableNum)
+        .maybeSingle();
+      if (!error && !tableInfo) {
+        return res.redirect(
+          302,
+          `/error.html?reason=invalid-table&table=${encodeURIComponent(tableNum)}`
+        );
+      }
+      if (!error && tableInfo && tableInfo.is_active === false) {
+        return res.redirect(
+          302,
+          `/error.html?reason=inactive-table&table=${encodeURIComponent(tableNum)}`
+        );
+      }
+    } catch (err) {
+      console.error('Table redirect check error:', err);
+    }
+  }
+  return next();
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 function normalizeProductAddons(raw) {
@@ -933,14 +965,23 @@ app.post('/api/orders', async (req, res) => {
     const total = subtotal + tax + serviceFee;
     const tableNumber = table ? String(table).padStart(2, '0') : '00';
 
-    // Validasi status meja aktif untuk pemesanan di meja
+    // Validasi meja terdaftar & aktif untuk pemesanan di meja
     if (table && tableNumber !== '00' && tableNumber !== 'Take Away') {
       const { data: tableInfo, error: tableErr } = await supabase
         .from('cafe_tables')
         .select('number, is_active')
         .eq('number', tableNumber)
         .maybeSingle();
-      if (!tableErr && tableInfo && tableInfo.is_active === false) {
+      if (tableErr) {
+        console.error('Table validation error:', tableErr);
+        return res.status(500).json({ error: 'Gagal memvalidasi nomor meja' });
+      }
+      if (!tableInfo) {
+        return res.status(400).json({
+          error: `Meja ${tableNumber} tidak terdaftar. Silakan scan ulang QR code di meja atau hubungi kasir.`,
+        });
+      }
+      if (tableInfo.is_active === false) {
         return res.status(400).json({
           error: `Meja ${tableNumber} sedang tidak aktif. Silakan hubungi kasir atau pindah ke meja lain.`,
         });
@@ -2326,11 +2367,9 @@ app.get('/api/reports/analytics', requireAdmin, requireOwnerOrAdmin, async (req,
 
     const menuEntries = Object.values(menuMap);
     const topMenusByQty = [...menuEntries]
-      .sort((a, b) => b.qty - a.qty || b.revenue - a.revenue)
-      .slice(0, 5);
+      .sort((a, b) => b.qty - a.qty || b.revenue - a.revenue);
     const topMenusByRevenue = [...menuEntries]
-      .sort((a, b) => b.revenue - a.revenue || b.qty - a.qty)
-      .slice(0, 5);
+      .sort((a, b) => b.revenue - a.revenue || b.qty - a.qty);
 
     const periodLabels = {
       today: `Hari Ini (${formatDateKeyLabel(todayKey).fullLabel})`,
@@ -2398,6 +2437,17 @@ app.post('/api/call-waiter', async (req, res) => {
   try {
     const { table, serviceType } = req.body;
     const tableNumber = table ? String(table).padStart(2, '0') : '00';
+    if (tableNumber !== '00') {
+      const { data: tableInfo, error: tableErr } = await supabase
+        .from('cafe_tables')
+        .select('number')
+        .eq('number', tableNumber)
+        .maybeSingle();
+      if (tableErr) throw tableErr;
+      if (!tableInfo) {
+        return res.status(400).json({ error: `Meja ${tableNumber} tidak terdaftar.` });
+      }
+    }
     const timeString =
       new Date().toLocaleTimeString('id-ID', {
         hour: '2-digit',
@@ -3778,6 +3828,24 @@ function getLocalIpAddress() {
   }
   return null;
 }
+
+// 404 Catch-All Handler (JSON for /api/*, redirect to error.html for web pages)
+app.use((req, res) => {
+  if (req.path.startsWith('/api/')) {
+    return res.status(404).json({ error: 'Endpoint tidak ditemukan' });
+  }
+  return res.redirect(302, '/error.html?reason=not-found');
+});
+
+// Global Error Handler (JSON for /api/*, redirect to error.html for web pages)
+app.use((err, req, res, next) => {
+  console.error('Unhandled server error:', err);
+  if (res.headersSent) return next(err);
+  if (req.path.startsWith('/api/')) {
+    return res.status(500).json({ error: 'Terjadi kesalahan pada server' });
+  }
+  return res.redirect(302, '/error.html?reason=server-error');
+});
 
 if (require.main === module) {
   app.listen(PORT, '0.0.0.0', () => {

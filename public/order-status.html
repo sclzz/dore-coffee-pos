@@ -487,14 +487,17 @@
 
     async function fetchOrderStatus() {
       if (!orderId) {
-        document.getElementById('status-title').innerText = 'Pesanan tidak ditemukan';
-        document.getElementById('status-desc').innerText = 'Pastikan URL memiliki parameter ID pesanan yang valid.';
+        window.location.replace('/error.html?reason=order-not-found');
         return;
       }
 
       try {
-        const res = await fetch('/api/orders/' + orderId);
-        if (!res.ok) throw new Error('Order not found');
+        const res = await fetch('/api/orders/' + encodeURIComponent(orderId));
+        if (res.status === 404) {
+          window.location.replace('/error.html?reason=order-not-found&id=' + encodeURIComponent(orderId));
+          return;
+        }
+        if (!res.ok) throw new Error('Order fetch failed');
         const order = await res.json();
         currentOrder = order;
         renderOrder(order);

@@ -36,64 +36,506 @@
     };
   </script>
   <style>
+    /* Slow drifting diagonal DORE watermark pattern */
+    @keyframes doreDrift {
+      from { background-position: 0 0; }
+      to { background-position: 176px 176px; }
+    }
+
     .dore-bg-pattern {
       background-image: url('/logo-dore.png?v=2');
       background-repeat: repeat;
       background-size: 88px 88px;
-      background-position: center;
+      animation: doreDrift 26s linear infinite;
+    }
+
+    /* Ambient floating glow behind card */
+    @keyframes ambientPulse {
+      0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.55; }
+      50% { transform: translate(16px, -12px) scale(1.06); opacity: 0.8; }
+    }
+
+    .ambient-orb {
+      animation: ambientPulse 10s ease-in-out infinite;
+    }
+    .ambient-orb-2 {
+      animation: ambientPulse 13s ease-in-out infinite reverse;
+    }
+
+    /* Card entrance */
+    @keyframes cardEnter {
+      from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .login-card {
+      animation: cardEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Error shake */
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-7px); }
+      36% { transform: translateX(6px); }
+      54% { transform: translateX(-4px); }
+      72% { transform: translateX(3px); }
+      88% { transform: translateX(-1px); }
+    }
+
+    .is-shaking {
+      animation: cardShake 0.42s ease-in-out;
+    }
+
+    /* Logo idle float & interactive states */
+    @keyframes logoFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+
+    @keyframes logoSuccessSpin {
+      0% { transform: scale(1) rotate(0deg); }
+      45% { transform: scale(1.16) rotate(190deg); }
+      100% { transform: scale(1) rotate(360deg); }
+    }
+
+    .logo-wrap {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-halo {
+      position: absolute;
+      inset: 2px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(30, 58, 138, 0.14) 0%, rgba(30, 58, 138, 0) 70%);
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.35s ease, transform 0.35s ease, background 0.35s ease;
+    }
+
+    .logo-wrap.state-email .logo-halo {
+      opacity: 1;
+      transform: scale(1.25);
+    }
+
+    .logo-wrap.state-password .logo-halo {
+      opacity: 1;
+      transform: scale(1.05);
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.18) 0%, rgba(99, 102, 241, 0) 70%);
+    }
+
+    .logo-wrap.state-success .logo-halo {
+      opacity: 1;
+      transform: scale(1.35);
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, rgba(16, 185, 129, 0) 70%);
+    }
+
+    .logo-wrap.state-error .logo-halo {
+      opacity: 1;
+      transform: scale(1.2);
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.2) 0%, rgba(239, 68, 68, 0) 70%);
+    }
+
+    #dore-logo {
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, filter 0.3s ease;
+      will-change: transform, opacity;
+    }
+
+    .logo-wrap.state-idle #dore-logo {
+      animation: logoFloat 3.6s ease-in-out infinite;
+    }
+
+    .logo-wrap.state-password #dore-logo {
+      opacity: 0.58;
+      filter: blur(0.6px) saturate(0.8);
+      transform: scale(0.9) rotate(-14deg);
+    }
+
+    .logo-wrap.state-peek #dore-logo {
+      opacity: 1;
+      filter: none;
+      transform: scale(1.08) rotate(22deg);
+    }
+
+    .logo-wrap.state-success #dore-logo {
+      animation: logoSuccessSpin 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .logo-badge {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 14px;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.16);
+      opacity: 0;
+      transform: scale(0.4);
+      transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease;
+      pointer-events: none;
+    }
+
+    .logo-wrap.state-password .logo-badge {
+      opacity: 1;
+      transform: scale(1);
+      background-color: #475569;
+    }
+
+    .logo-wrap.state-peek .logo-badge {
+      opacity: 1;
+      transform: scale(1);
+      background-color: #1E3A8A;
+    }
+
+    .logo-wrap.state-success .logo-badge {
+      opacity: 1;
+      transform: scale(1);
+      background-color: #059669;
+    }
+
+    /* Floating label inputs */
+    .field-group {
+      position: relative;
+    }
+
+    .field-input {
+      transition: border-color 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+    }
+
+    .field-input:focus {
+      background-color: #FFFFFF;
+      border-color: #1E3A8A;
+      box-shadow: 0 0 0 4px rgba(30, 58, 138, 0.1);
+    }
+
+    .field-input.has-error {
+      border-color: #EF4444;
+      box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.08);
+    }
+
+    .field-icon {
+      transition: color 0.22s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .field-group:focus-within .field-icon {
+      color: #1E3A8A;
+      transform: translateY(-50%) scale(1.12);
+    }
+
+    .field-label {
+      position: absolute;
+      left: 38px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 12px;
+      font-weight: 500;
+      color: #64748B;
+      pointer-events: none;
+      padding: 0 4px;
+      background: transparent;
+      transition: top 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  left 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  font-size 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.2s ease,
+                  background-color 0.2s ease;
+    }
+
+    .field-input:focus + .field-label,
+    .field-input:not(:placeholder-shown) + .field-label {
+      top: 0;
+      left: 12px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #1E3A8A;
+      background-color: #FFFFFF;
+      border-radius: 4px;
+    }
+
+    .field-input:not(:focus):not(:placeholder-shown) + .field-label {
+      color: #475569;
+    }
+
+    /* Submit button shimmer */
+    .btn-login {
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.16s ease, box-shadow 0.22s ease, background-color 0.25s ease;
+    }
+
+    .btn-login::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 25%, rgba(255, 255, 255, 0.2) 50%, transparent 75%);
+      transform: translateX(-100%);
+      transition: transform 0.6s ease;
+      pointer-events: none;
+    }
+
+    .btn-login:hover:not(:disabled)::after {
+      transform: translateX(100%);
+    }
+
+    .btn-login:hover:not(:disabled) {
+      box-shadow: 0 8px 20px rgba(30, 58, 138, 0.28);
+    }
+
+    .btn-login:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    /* Spinner */
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .spinner {
+      width: 16px;
+      height: 16px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #FFFFFF;
+      border-radius: 9999px;
+      animation: spin 0.7s linear infinite;
+    }
+
+    /* Respect reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      .dore-bg-pattern,
+      .ambient-orb,
+      .ambient-orb-2,
+      .login-card,
+      .logo-wrap.state-idle #dore-logo {
+        animation: none !important;
+      }
+      #dore-logo,
+      .field-input,
+      .field-label,
+      .field-icon,
+      .btn-login::after {
+        transition: none !important;
+      }
     }
   </style>
 </head>
-<body class="relative min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/50 overflow-hidden">
+<body class="relative min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/50 overflow-hidden font-body">
 
   <!-- Subtle DORE Logo Watermark Background -->
   <div class="fixed inset-0 pointer-events-none select-none overflow-hidden" aria-hidden="true">
-    <!-- Soft uniform repeating diagonal logo pattern -->
     <div class="absolute -inset-24 dore-bg-pattern opacity-[0.045] -rotate-12 scale-125"></div>
+    <div class="ambient-orb absolute -top-24 -left-24 w-80 h-80 rounded-full bg-blue-200/30 blur-3xl"></div>
+    <div class="ambient-orb-2 absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-indigo-200/30 blur-3xl"></div>
   </div>
 
-  <div class="relative z-10 w-full max-w-sm bg-white/95 backdrop-blur-sm rounded-3xl border border-border-subtle shadow-xl p-6 sm:p-8">
+  <div id="login-card" class="login-card relative z-10 w-full max-w-sm bg-white/95 backdrop-blur-md rounded-3xl border border-border-subtle/90 shadow-[0_20px_50px_rgba(15,23,42,0.08)] p-6 sm:p-8">
     
-    <!-- Brand Header -->
-    <div class="text-center mb-6">
-      <img src="/logo-dore.png?v=2" alt="Logo DORE" class="w-16 h-16 object-contain mx-auto mb-3"/>
-      <h1 class="font-headline font-bold text-xl text-on-surface">DORE Coffee & Pastry</h1>
-      <p class="text-xs text-text-muted mt-1">Sistem Point of Sale & Terminal Kasir</p>
+    <!-- Brand Header with Interactive Logo -->
+    <div class="text-center mb-7">
+      <div id="logo-wrap" class="logo-wrap state-idle">
+        <div class="logo-halo"></div>
+        <img id="dore-logo" src="/logo-dore.png?v=2" alt="Logo DORE" class="relative z-10 w-16 h-16 object-contain select-none"/>
+        <span id="logo-badge" class="logo-badge material-symbols-outlined z-20" aria-hidden="true">lock</span>
+      </div>
+      <h1 class="font-headline font-bold text-xl text-on-surface tracking-tight">DORE Coffee &amp; Pastry</h1>
+      <p class="text-xs text-text-muted mt-1">Sistem Point of Sale &amp; Terminal Kasir</p>
     </div>
 
     <!-- Login Form -->
     <form onsubmit="handleLogin(event)" class="space-y-4">
-      <div>
-        <label class="font-headline font-bold text-xs text-slate-700 mb-1.5 block">Email Admin / Kasir</label>
-        <div class="relative">
-          <span class="material-symbols-outlined absolute left-3 top-3 text-text-muted text-[18px]">mail</span>
-          <input type="email" id="email-input" placeholder="admin@dorecoffee.com" required class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-border-subtle rounded-xl text-xs font-semibold focus:outline-none focus:border-primary text-slate-800"/>
-        </div>
+      <div class="field-group">
+        <span class="field-icon material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-[18px] pointer-events-none">mail</span>
+        <input
+          type="email"
+          id="email-input"
+          placeholder=" "
+          autocomplete="email"
+          required
+          class="field-input w-full pl-9 pr-3 py-3 bg-slate-50/90 border border-border-subtle rounded-xl text-xs font-semibold focus:outline-none text-slate-800"
+        />
+        <label for="email-input" class="field-label">Email Admin / Kasir</label>
       </div>
 
-      <div>
-        <label class="font-headline font-bold text-xs text-slate-700 mb-1.5 block">Password</label>
-        <div class="relative">
-          <span class="material-symbols-outlined absolute left-3 top-3 text-text-muted text-[18px]">lock</span>
-          <input type="password" id="password-input" placeholder="••••••••" required class="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-border-subtle rounded-xl text-xs font-semibold focus:outline-none focus:border-primary text-slate-800"/>
-        </div>
+      <div class="field-group">
+        <span class="field-icon material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-[18px] pointer-events-none">lock</span>
+        <input
+          type="password"
+          id="password-input"
+          placeholder=" "
+          autocomplete="current-password"
+          required
+          class="field-input w-full pl-9 pr-10 py-3 bg-slate-50/90 border border-border-subtle rounded-xl text-xs font-semibold focus:outline-none text-slate-800"
+        />
+        <label for="password-input" class="field-label">Password</label>
+        <button
+          type="button"
+          id="toggle-password"
+          aria-label="Tampilkan password"
+          class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-text-muted hover:text-primary hover:bg-blue-50/80 transition-colors cursor-pointer"
+        >
+          <span id="toggle-password-icon" class="material-symbols-outlined text-[18px] block">visibility</span>
+        </button>
       </div>
 
-      <div id="error-box" class="hidden p-2.5 bg-red-50 text-red-600 rounded-xl text-xs font-medium text-center"></div>
+      <div id="error-box" class="hidden p-2.5 bg-red-50 border border-red-100 text-red-600 rounded-xl text-xs font-medium text-center"></div>
 
-      <button type="submit" id="btn-submit" class="w-full py-3 rounded-xl bg-primary text-white font-headline font-bold text-xs shadow-md active:scale-98 transition-all flex items-center justify-center gap-1.5">
+      <button
+        type="submit"
+        id="btn-submit"
+        class="btn-login w-full py-3 rounded-xl bg-primary text-white font-headline font-bold text-xs shadow-md flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-80 disabled:cursor-wait"
+      >
         <span class="material-symbols-outlined text-[18px]">login</span>
         <span>Masuk ke Dashboard Kasir</span>
       </button>
 
-      <div class="text-center pt-2">
-        <a href="/" class="text-xs text-primary font-semibold hover:underline">← Buka Tampilan Menu Pelanggan (Meja)</a>
+      <div class="pt-3.5 border-t border-slate-100">
+        <a
+          href="/?table=TEST"
+          class="w-full py-2.5 rounded-xl bg-slate-50 border border-border-subtle text-slate-600 font-headline font-semibold text-xs hover:bg-blue-50/70 hover:border-primary/30 hover:text-primary active:scale-[0.98] transition-all flex items-center justify-center gap-1.5"
+        >
+          <span class="material-symbols-outlined text-[16px]">restaurant_menu</span>
+          <span>Lihat Menu Pelanggan</span>
+        </a>
       </div>
     </form>
 
   </div>
 
   <script>
+    const loginCard = document.getElementById('login-card');
+    const logoWrap = document.getElementById('logo-wrap');
+    const doreLogo = document.getElementById('dore-logo');
+    const logoBadge = document.getElementById('logo-badge');
+    const emailInput = document.getElementById('email-input');
+    const passwordInput = document.getElementById('password-input');
+    const togglePasswordBtn = document.getElementById('toggle-password');
+    const togglePasswordIcon = document.getElementById('toggle-password-icon');
+    const errBox = document.getElementById('error-box');
+    const btnSubmit = document.getElementById('btn-submit');
+
+    let isPasswordVisible = false;
+    let isSubmitting = false;
+
+    const DEFAULT_BTN_HTML = '<span class="material-symbols-outlined text-[18px]">login</span><span>Masuk ke Dashboard Kasir</span>';
+
+    function setLogoState(state) {
+      logoWrap.classList.remove('state-idle', 'state-email', 'state-password', 'state-peek', 'state-error', 'state-success');
+      logoWrap.classList.add('state-' + state);
+
+      if (state === 'password') {
+        logoBadge.textContent = 'visibility_off';
+        doreLogo.style.transform = '';
+      } else if (state === 'peek') {
+        logoBadge.textContent = 'visibility';
+        doreLogo.style.transform = '';
+      } else if (state === 'success') {
+        logoBadge.textContent = 'check';
+        doreLogo.style.transform = '';
+      } else if (state === 'idle' || state === 'error') {
+        doreLogo.style.transform = '';
+      }
+    }
+
+    function clearErrorState() {
+      errBox.classList.add('hidden');
+      emailInput.classList.remove('has-error');
+      passwordInput.classList.remove('has-error');
+    }
+
+    function updateEmailLogoTilt() {
+      const len = Math.min(emailInput.value.length, 28);
+      const deg = -16 + (len / 28) * 38;
+      doreLogo.style.transform = `scale(1.06) rotate(${deg.toFixed(1)}deg)`;
+    }
+
+    // Interactive Email field
+    emailInput.addEventListener('focus', () => {
+      if (isSubmitting) return;
+      clearErrorState();
+      setLogoState('email');
+      updateEmailLogoTilt();
+    });
+
+    emailInput.addEventListener('input', () => {
+      if (isSubmitting) return;
+      clearErrorState();
+      if (document.activeElement === emailInput) {
+        updateEmailLogoTilt();
+      }
+    });
+
+    emailInput.addEventListener('blur', () => {
+      if (isSubmitting) return;
+      if (document.activeElement !== passwordInput) {
+        setLogoState('idle');
+      }
+    });
+
+    // Interactive Password field
+    passwordInput.addEventListener('focus', () => {
+      if (isSubmitting) return;
+      clearErrorState();
+      setLogoState(isPasswordVisible ? 'peek' : 'password');
+    });
+
+    passwordInput.addEventListener('input', () => {
+      if (isSubmitting) return;
+      clearErrorState();
+      const len = passwordInput.value.length;
+      if (isPasswordVisible) {
+        const deg = 14 + (len % 6) * 4;
+        doreLogo.style.transform = `scale(1.08) rotate(${deg}deg)`;
+      } else {
+        const deg = -14 - (len % 4) * 3;
+        doreLogo.style.transform = `scale(0.9) rotate(${deg}deg)`;
+      }
+    });
+
+    passwordInput.addEventListener('blur', () => {
+      if (isSubmitting) return;
+      if (document.activeElement !== emailInput && document.activeElement !== togglePasswordBtn) {
+        setLogoState('idle');
+      }
+    });
+
+    // Show / Hide password toggle
+    togglePasswordBtn.addEventListener('click', () => {
+      isPasswordVisible = !isPasswordVisible;
+      passwordInput.type = isPasswordVisible ? 'text' : 'password';
+      togglePasswordIcon.textContent = isPasswordVisible ? 'visibility_off' : 'visibility';
+      togglePasswordBtn.setAttribute('aria-label', isPasswordVisible ? 'Sembunyikan password' : 'Tampilkan password');
+      passwordInput.focus();
+      if (!isSubmitting) {
+        setLogoState(isPasswordVisible ? 'peek' : 'password');
+      }
+    });
+
+    function triggerShakeError(message) {
+      errBox.textContent = message;
+      errBox.classList.remove('hidden');
+      emailInput.classList.add('has-error');
+      passwordInput.classList.add('has-error');
+      setLogoState('error');
+
+      loginCard.classList.remove('is-shaking');
+      void loginCard.offsetWidth; // restart animation
+      loginCard.classList.add('is-shaking');
+    }
+
     // Jika sudah ada token valid, langsung masuk ke dashboard
     (async function checkExistingSession() {
       const token = localStorage.getItem('dore_token');
@@ -110,14 +552,15 @@
 
     async function handleLogin(e) {
       e.preventDefault();
-      const email = document.getElementById('email-input').value.trim();
-      const password = document.getElementById('password-input').value.trim();
-      const errBox = document.getElementById('error-box');
-      const btn = document.getElementById('btn-submit');
+      if (isSubmitting) return;
 
-      btn.disabled = true;
-      btn.innerText = 'Memverifikasi...';
-      errBox.classList.add('hidden');
+      const email = emailInput.value.trim();
+      const password = passwordInput.value.trim();
+
+      isSubmitting = true;
+      clearErrorState();
+      btnSubmit.disabled = true;
+      btnSubmit.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>Memverifikasi...</span>';
 
       try {
         const res = await fetch('/api/auth/login', {
@@ -130,18 +573,24 @@
         if (res.ok && data.success && data.token) {
           localStorage.setItem('dore_token', data.token);
           localStorage.setItem('dore_user', JSON.stringify(data.user));
-          window.location.href = '/admin.html';
+          setLogoState('success');
+          btnSubmit.classList.remove('bg-primary');
+          btnSubmit.classList.add('bg-emerald-600');
+          btnSubmit.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span><span>Berhasil Masuk!</span>';
+          setTimeout(() => {
+            window.location.href = '/admin.html';
+          }, 500);
         } else {
-          errBox.innerText = data.error || 'Email atau password salah';
-          errBox.classList.remove('hidden');
-          btn.disabled = false;
-          btn.innerText = 'Masuk ke Dashboard Kasir';
+          isSubmitting = false;
+          btnSubmit.disabled = false;
+          btnSubmit.innerHTML = DEFAULT_BTN_HTML;
+          triggerShakeError(data.error || 'Email atau password salah');
         }
       } catch (err) {
-        errBox.innerText = 'Terjadi kesalahan jaringan: ' + err.message;
-        errBox.classList.remove('hidden');
-        btn.disabled = false;
-        btn.innerText = 'Masuk ke Dashboard Kasir';
+        isSubmitting = false;
+        btnSubmit.disabled = false;
+        btnSubmit.innerHTML = DEFAULT_BTN_HTML;
+        triggerShakeError('Terjadi kesalahan jaringan: ' + err.message);
       }
     }
   </script>

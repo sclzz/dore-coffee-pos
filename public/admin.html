@@ -249,7 +249,7 @@
           <button type="button" onclick="openProfileSettingsModal('profile')" title="Pengaturan Profil & Password" class="w-7 h-7 rounded-lg text-slate-400 hover:text-primary hover:bg-slate-200/70 flex items-center justify-center cursor-pointer transition-colors shrink-0">
             <span class="material-symbols-outlined text-[18px]">settings</span>
           </button>
-          <button type="button" onclick="handleLogout()" title="Logout" class="w-7 h-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer transition-colors shrink-0">
+          <button type="button" onclick="openLogoutConfirmModal()" title="Logout" class="w-7 h-7 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center cursor-pointer transition-colors shrink-0">
             <span class="material-symbols-outlined text-[18px]">logout</span>
           </button>
         </div>
@@ -820,6 +820,10 @@
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-primary font-headline font-bold text-[11px] shrink-0" id="rep-rev-chart-badge">Rp 0</span>
           </div>
+          <div class="flex items-center flex-wrap gap-x-4 gap-y-1 mb-3 text-[11px] font-semibold text-slate-600">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#1E3A8A] shrink-0"></span>Pendapatan</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-[#F59E0B] shrink-0"></span>Rata-rata Pendapatan</span>
+          </div>
           <div class="relative h-64 w-full">
             <canvas id="chart-revenue-bar"></canvas>
             <div id="chart-revenue-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-text-muted bg-white/85 rounded-xl">
@@ -861,6 +865,10 @@
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-headline font-bold text-[11px] shrink-0" id="rep-tx-chart-badge">0 Transaksi</span>
           </div>
+          <div class="flex items-center flex-wrap gap-x-4 gap-y-1 mb-3 text-[11px] font-semibold text-slate-600">
+            <span class="inline-flex items-center gap-1.5"><span class="w-4 h-2.5 rounded-sm bg-[#2563EB]/15 border-t-2 border-[#2563EB] shrink-0"></span>Jumlah Transaksi</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-[#F59E0B] shrink-0"></span>Rata-rata Transaksi</span>
+          </div>
           <div class="relative h-64 w-full">
             <canvas id="chart-transactions-line"></canvas>
             <div id="chart-transactions-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-text-muted bg-white/85 rounded-xl">
@@ -879,6 +887,11 @@
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-headline font-bold text-[11px] shrink-0" id="rep-peak-hour-badge">Belum ada data</span>
           </div>
+          <div class="flex items-center flex-wrap gap-x-4 gap-y-1 mb-3 text-[11px] font-semibold text-slate-600">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#93C5FD] shrink-0"></span>Transaksi</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#1E3A8A] shrink-0"></span>Jam Puncak</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-[#F59E0B] shrink-0"></span>Rata-rata / Jam</span>
+          </div>
           <div class="relative h-64 w-full">
             <canvas id="chart-peak-hours"></canvas>
             <div id="chart-peak-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-text-muted bg-white/85 rounded-xl">
@@ -888,19 +901,20 @@
           </div>
         </div>
 
-        <!-- Grouped Bar Chart: Perbandingan Omzet, HPP & Estimasi Laba Kotor -->
+        <!-- Combo Chart: 1 Batang (HPP + Laba Kotor) + Label Omzet + Garis Margin (%) -->
         <div class="bg-white rounded-2xl border border-border-subtle p-5 shadow-sm flex flex-col">
           <div class="flex items-start justify-between gap-2 mb-3">
             <div>
-              <h3 class="font-headline font-bold text-sm text-on-surface" id="rep-profit-chart-title">Perbandingan Omzet, HPP &amp; Laba Kotor</h3>
-              <p class="text-[11px] text-text-muted mt-0.5" id="rep-profit-chart-sub">Perbandingan harian omzet sebelum pajak vs harga modal (HPP) &amp; laba kotor</p>
+              <h3 class="font-headline font-bold text-sm text-on-surface" id="rep-profit-chart-title">Omzet, HPP, Laba Kotor &amp; Margin</h3>
+              <p class="text-[11px] text-text-muted mt-0.5" id="rep-profit-chart-sub">Tumpukan HPP &amp; laba kotor (= omzet sebelum PB1) dengan label omzet &amp; tren margin %</p>
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-headline font-bold text-[11px] shrink-0 tabular-nums" id="rep-profit-chart-badge">Margin 0%</span>
           </div>
           <div class="flex items-center flex-wrap gap-x-4 gap-y-1.5 mb-3 text-[11px] font-semibold text-slate-600">
-            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#1E3A8A] shrink-0"></span>Omzet (Sebelum PB1)</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#E11D48] shrink-0"></span>Harga Modal (HPP)</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#059669] shrink-0"></span>Estimasi Laba Kotor</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-[#1E3A8A] shrink-0"></span>Margin Kotor (%)</span>
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-medium text-text-muted ml-auto">Angka di atas batang = Omzet</span>
           </div>
           <div class="relative h-64 w-full">
             <canvas id="chart-profit-compare"></canvas>
@@ -936,11 +950,86 @@
 
       </div>
 
-      <!-- 3. Menu Paling Laris (Top 5) dengan Toggle Qty / Omzet -->
+      <!-- 3. Perbandingan Donat: Food & Snack vs Drink & Coffee (1 Card Terpadu) -->
+      <div class="bg-white rounded-2xl border border-border-subtle p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+          <div>
+            <h3 class="font-headline font-bold text-base text-on-surface">Perbandingan Menu per Grup</h3>
+            <p class="text-[11px] text-text-muted mt-0.5">Komposisi menu terlaris khusus <strong>Food &amp; Snack</strong> dan <strong>Drink &amp; Coffee</strong></p>
+          </div>
+          <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold self-start sm:self-auto">
+            <button type="button" onclick="setGroupDonutMetric('qty')" id="rep-grp-sort-qty" class="px-3 py-1 rounded-lg bg-white text-primary shadow-xs font-bold transition-colors cursor-pointer whitespace-nowrap">
+              Jumlah Terjual
+            </button>
+            <button type="button" onclick="setGroupDonutMetric('revenue')" id="rep-grp-sort-revenue" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition-colors cursor-pointer whitespace-nowrap">
+              Total Omzet
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-0 lg:divide-x lg:divide-slate-100">
+          <!-- Donut: Food & Snack -->
+          <div class="flex flex-col lg:pr-6">
+            <div class="flex items-start justify-between gap-2 mb-4">
+              <div class="min-w-0">
+                <h4 class="font-headline font-bold text-sm text-on-surface truncate">Food &amp; Snack</h4>
+                <p class="text-[11px] text-text-muted mt-0.5 truncate">Khusus menu makanan &amp; camilan</p>
+              </div>
+              <span id="rep-food-donut-badge" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/70 font-headline font-bold text-[11px] shrink-0 tabular-nums">0 pcs</span>
+            </div>
+            <div class="flex flex-col sm:flex-row items-center gap-5 flex-1">
+              <div class="relative w-44 h-44 shrink-0">
+                <canvas id="chart-food-donut"></canvas>
+                <div id="chart-food-center" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                  <span class="text-[10px] font-medium text-text-muted leading-none">Total</span>
+                  <span class="font-headline font-extrabold text-sm text-on-surface mt-1 tabular-nums leading-tight" id="rep-food-center-val">0 pcs</span>
+                </div>
+                <div id="chart-food-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-text-muted bg-white/95 rounded-full">
+                  <span class="text-[11px] text-center px-3">Belum ada data</span>
+                </div>
+              </div>
+              <div class="flex-1 w-full space-y-2 max-h-48 overflow-y-auto pr-1" id="rep-food-donut-legend">
+                <!-- Injected by JS -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Donut: Drink & Coffee -->
+          <div class="flex flex-col pt-6 lg:pt-0 border-t lg:border-t-0 border-slate-100 lg:pl-6">
+            <div class="flex items-start justify-between gap-2 mb-4">
+              <div class="min-w-0">
+                <h4 class="font-headline font-bold text-sm text-on-surface truncate">Drink &amp; Coffee</h4>
+                <p class="text-[11px] text-text-muted mt-0.5 truncate">Khusus menu kopi &amp; minuman</p>
+              </div>
+              <span id="rep-drink-donut-badge" class="px-2.5 py-1 rounded-lg bg-blue-50 text-primary border border-blue-200/70 font-headline font-bold text-[11px] shrink-0 tabular-nums">0 pcs</span>
+            </div>
+            <div class="flex flex-col sm:flex-row items-center gap-5 flex-1">
+              <div class="relative w-44 h-44 shrink-0">
+                <canvas id="chart-drink-donut"></canvas>
+                <div id="chart-drink-center" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                  <span class="text-[10px] font-medium text-text-muted leading-none">Total</span>
+                  <span class="font-headline font-extrabold text-sm text-on-surface mt-1 tabular-nums leading-tight" id="rep-drink-center-val">0 pcs</span>
+                </div>
+                <div id="chart-drink-empty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-text-muted bg-white/95 rounded-full">
+                  <span class="text-[11px] text-center px-3">Belum ada data</span>
+                </div>
+              </div>
+              <div class="flex-1 w-full space-y-2 max-h-48 overflow-y-auto pr-1" id="rep-drink-donut-legend">
+                <!-- Injected by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Menu Paling Laris dengan Toggle Qty / Omzet -->
       <div class="bg-white rounded-2xl border border-border-subtle p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
-            <h3 class="font-headline font-bold text-base text-on-surface">Menu Paling Laris (Top 5)</h3>
+            <div class="flex items-center gap-2">
+              <h3 class="font-headline font-bold text-base text-on-surface">Menu Paling Laris</h3>
+              <span id="rep-popular-count-badge" class="hidden px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-headline font-bold"></span>
+            </div>
             <p class="text-[11px] text-text-muted mt-0.5" id="rep-popular-sub">Berdasarkan jumlah item terjual pada transaksi terbayar</p>
           </div>
           <div class="inline-flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold self-start sm:self-auto">
@@ -2602,6 +2691,39 @@
     </div>
   </div>
 
+  <!-- MODAL KONFIRMASI LOGOUT -->
+  <div id="logout-confirm-modal" class="fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeLogoutConfirmModal()">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-border-subtle overflow-hidden">
+      <div class="p-6 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center mx-auto mb-3.5">
+          <span class="material-symbols-outlined text-[24px]">logout</span>
+        </div>
+        <h3 class="font-headline font-bold text-base text-on-surface">Keluar dari Dashboard?</h3>
+        <p class="text-xs text-text-muted mt-1.5 leading-relaxed">
+          Sesi akun <strong id="logout-confirm-user" class="text-slate-700">kasir/admin</strong> akan diakhiri. Anda perlu login kembali untuk mengakses dashboard.
+        </p>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-border-subtle flex items-center gap-2.5">
+        <button
+          type="button"
+          onclick="closeLogoutConfirmModal()"
+          class="flex-1 py-2.5 rounded-xl bg-white border border-border-subtle text-slate-700 hover:bg-slate-100 font-headline font-bold text-xs transition-colors cursor-pointer"
+        >
+          Batal
+        </button>
+        <button
+          type="button"
+          id="btn-confirm-logout"
+          onclick="confirmLogout()"
+          class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white font-headline font-bold text-xs shadow-sm transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5 disabled:opacity-75 disabled:cursor-wait"
+        >
+          <span class="material-symbols-outlined text-[16px]">logout</span>
+          <span>Ya, Keluar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL RESET PASSWORD KARYAWAN -->
   <div id="reset-password-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeResetPasswordModal()">
     <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
@@ -3359,6 +3481,49 @@
     function getAuthToken() {
       return localStorage.getItem('dore_token') || '';
     }
+
+    function openLogoutConfirmModal() {
+      const modal = document.getElementById('logout-confirm-modal');
+      const userEl = document.getElementById('logout-confirm-user');
+      const btn = document.getElementById('btn-confirm-logout');
+      if (userEl) {
+        userEl.innerText = currentAdminUser?.name || currentAdminUser?.email || 'kasir/admin';
+      }
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<span class="material-symbols-outlined text-[16px]">logout</span><span>Ya, Keluar</span>';
+      }
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeLogoutConfirmModal() {
+      const modal = document.getElementById('logout-confirm-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    async function confirmLogout() {
+      const btn = document.getElementById('btn-confirm-logout');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span>Keluar...</span>';
+      }
+      await handleLogout(false);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('logout-confirm-modal');
+        if (modal && !modal.classList.contains('hidden')) {
+          closeLogoutConfirmModal();
+        }
+      }
+    });
 
     async function handleLogout(skipLog = false) {
       if (typeof teardownNotificationRealtime === 'function') {
@@ -7987,13 +8152,17 @@
     let latestReportData = null;
     let reportsRefreshTimer = null;
 
+    let activeGroupDonutMetric = 'qty'; // 'qty' | 'revenue'
+
     const reportCharts = {
       revenueBar: null,
       categoryDonut: null,
       txLine: null,
       peakHours: null,
       profitCompareBar: null,
-      revenueCompDonut: null
+      revenueCompDonut: null,
+      foodDonut: null,
+      drinkDonut: null
     };
 
     const CATEGORY_PALETTE = [
@@ -8274,8 +8443,8 @@
         hourlyTrend,
         peakHour,
         categoryBreakdown,
-        topMenusByQty: [...menuEntries].sort((a, b) => b.qty - a.qty || b.revenue - a.revenue).slice(0, 5),
-        topMenusByRevenue: [...menuEntries].sort((a, b) => b.revenue - a.revenue || b.qty - a.qty).slice(0, 5)
+        topMenusByQty: [...menuEntries].sort((a, b) => b.qty - a.qty || b.revenue - a.revenue),
+        topMenusByRevenue: [...menuEntries].sort((a, b) => b.revenue - a.revenue || b.qty - a.qty)
       };
     }
 
@@ -8306,6 +8475,7 @@
         renderReportsSummary(rep);
         renderReportsCharts(rep);
         renderPopularMenus(rep);
+        renderGroupMenuDonuts(rep);
       } catch (err) {
         console.error('Error load reports:', err);
       } finally {
@@ -8443,7 +8613,7 @@
       if (txSub) txSub.innerText = `Volume pesanan masuk (${rep.period?.label || ''})`;
       if (txBadge) txBadge.innerText = `${summary.totalOrders || 0} Transaksi`;
 
-      // 1. BAR CHART: Tren Pendapatan
+      // 1. BAR CHART MODERN: Batang Gradasi + Label Nominal + Garis Rata-rata Hari Aktif
       const revHasData = revenueSeries.some(v => v > 0);
       const revEmpty = document.getElementById('chart-revenue-empty');
       if (revEmpty) revEmpty.classList.toggle('hidden', revHasData);
@@ -8451,23 +8621,76 @@
 
       const revCtx = document.getElementById('chart-revenue-bar')?.getContext('2d');
       if (revCtx) {
+        const revActiveValues = revenueSeries.filter(v => v > 0);
+        const revAvgActive = revActiveValues.length > 0
+          ? Math.round(revActiveValues.reduce((sum, v) => sum + v, 0) / revActiveValues.length)
+          : 0;
+        const revBarGrad = revCtx.createLinearGradient(0, 0, 0, 240);
+        revBarGrad.addColorStop(0, '#1E3A8A');
+        revBarGrad.addColorStop(1, '#3B82F6');
+
+        const revLabelPlugin = {
+          id: 'revTopLabels',
+          afterDatasetsDraw(chart) {
+            const { ctx } = chart;
+            const meta = chart.getDatasetMeta(0);
+            if (!meta || meta.hidden) return;
+            ctx.save();
+            ctx.font = '600 9.5px Inter, sans-serif';
+            ctx.fillStyle = '#1E3A8A';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            revenueSeries.forEach((val, i) => {
+              if (!val || val <= 0) return;
+              const bar = meta.data?.[i];
+              if (!bar) return;
+              const label = val >= 1000000
+                ? `${(val / 1000000).toFixed(1).replace(/\.0$/, '')}jt`
+                : val >= 1000
+                  ? `${Math.round(val / 1000)}rb`
+                  : `${val}`;
+              ctx.fillText(label, bar.x, bar.y - 4);
+            });
+            ctx.restore();
+          }
+        };
+
         reportCharts.revenueBar = new Chart(revCtx, {
           type: 'bar',
           data: {
             labels: trendLabels,
-            datasets: [{
-              label: 'Pendapatan',
-              data: revenueSeries,
-              backgroundColor: '#1E3A8A',
-              hoverBackgroundColor: '#3B82F6',
-              borderRadius: 8,
-              borderSkipped: false,
-              maxBarThickness: 36
-            }]
+            datasets: [
+              {
+                label: 'Pendapatan',
+                data: revenueSeries,
+                backgroundColor: revBarGrad,
+                hoverBackgroundColor: '#2563EB',
+                borderRadius: { topLeft: 6, topRight: 6 },
+                borderSkipped: 'bottom',
+                maxBarThickness: 28,
+                order: 1
+              },
+              {
+                type: 'line',
+                label: 'Rata-rata Pendapatan',
+                data: revenueSeries.map(() => revAvgActive),
+                borderColor: '#F59E0B',
+                borderWidth: 1.5,
+                borderDash: [6, 4],
+                fill: false,
+                pointRadius: 0,
+                pointHoverRadius: 0,
+                tension: 0,
+                order: 0
+              }
+            ]
           },
+          plugins: [revLabelPlugin],
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            layout: { padding: { top: 18 } },
+            interaction: { mode: 'index', intersect: false },
             plugins: {
               legend: { display: false },
               tooltip: {
@@ -8476,8 +8699,12 @@
                 cornerRadius: 10,
                 callbacks: {
                   title: items => trendFullLabels[items[0].dataIndex] || items[0].label,
-                  label: ctx => ` Pendapatan: ${formatRupiah(ctx.parsed.y)}`,
-                  afterLabel: ctx => ` Transaksi terbayar: ${paidTxSeries[ctx.dataIndex] || 0}`
+                  label: ctx => {
+                    if (ctx.datasetIndex === 1) {
+                      return revAvgActive > 0 ? ` Rata-rata pendapatan: ${formatRupiah(revAvgActive)}` : null;
+                    }
+                    return ` Pendapatan: ${formatRupiah(ctx.parsed.y)}`;
+                  }
                 }
               }
             },
@@ -8575,7 +8802,7 @@
         }
       }
 
-      // 3. LINE CHART: Tren Jumlah Transaksi Harian
+      // 3. LINE CHART: Tren Jumlah Transaksi Harian + Garis Rata-rata
       const txHasData = txSeries.some(v => v > 0);
       const txEmpty = document.getElementById('chart-transactions-empty');
       if (txEmpty) txEmpty.classList.toggle('hidden', txHasData);
@@ -8583,6 +8810,10 @@
 
       const txCtx = document.getElementById('chart-transactions-line')?.getContext('2d');
       if (txCtx) {
+        const txActiveValues = txSeries.filter(v => v > 0);
+        const txAvgActive = txActiveValues.length > 0
+          ? Number((txActiveValues.reduce((sum, v) => sum + v, 0) / txActiveValues.length).toFixed(1))
+          : 0;
         const gradient = txCtx.createLinearGradient(0, 0, 0, 240);
         gradient.addColorStop(0, 'rgba(59, 130, 246, 0.22)');
         gradient.addColorStop(1, 'rgba(59, 130, 246, 0.01)');
@@ -8591,24 +8822,40 @@
           type: 'line',
           data: {
             labels: trendLabels,
-            datasets: [{
-              label: 'Jumlah Transaksi',
-              data: txSeries,
-              borderColor: '#2563EB',
-              backgroundColor: gradient,
-              fill: true,
-              tension: 0.35,
-              borderWidth: 2.5,
-              pointRadius: 3.5,
-              pointHoverRadius: 6,
-              pointBackgroundColor: '#FFFFFF',
-              pointBorderColor: '#1E3A8A',
-              pointBorderWidth: 2
-            }]
+            datasets: [
+              {
+                label: 'Jumlah Transaksi',
+                data: txSeries,
+                borderColor: '#2563EB',
+                backgroundColor: gradient,
+                fill: true,
+                tension: 0.35,
+                borderWidth: 2.5,
+                pointRadius: 3.5,
+                pointHoverRadius: 6,
+                pointBackgroundColor: '#FFFFFF',
+                pointBorderColor: '#1E3A8A',
+                pointBorderWidth: 2,
+                order: 0
+              },
+              {
+                label: 'Rata-rata Transaksi',
+                data: txSeries.map(() => txAvgActive),
+                borderColor: '#F59E0B',
+                borderWidth: 1.5,
+                borderDash: [6, 4],
+                fill: false,
+                pointRadius: 0,
+                pointHoverRadius: 0,
+                tension: 0,
+                order: 1
+              }
+            ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
             plugins: {
               legend: { display: false },
               tooltip: {
@@ -8617,8 +8864,12 @@
                 cornerRadius: 10,
                 callbacks: {
                   title: items => trendFullLabels[items[0].dataIndex] || items[0].label,
-                  label: ctx => ` Total Transaksi: ${ctx.parsed.y} pesanan`,
-                  afterLabel: ctx => ` Terbayar: ${paidTxSeries[ctx.dataIndex] || 0} pesanan`
+                  label: ctx => {
+                    if (ctx.datasetIndex === 1) {
+                      return txAvgActive > 0 ? ` Rata-rata transaksi: ${txAvgActive} pesanan` : null;
+                    }
+                    return ` Total Transaksi: ${ctx.parsed.y} pesanan`;
+                  }
                 }
               }
             },
@@ -8643,7 +8894,7 @@
         });
       }
 
-      // 4. ANALISIS JAM RAMAI (Peak Hours Bar Chart)
+      // 4. ANALISIS JAM RAMAI (Peak Hours Bar Chart) + Garis Rata-rata
       const peakHasData = activeHours.some(h => h.transactions > 0);
       const peakEmpty = document.getElementById('chart-peak-empty');
       const peakBadge = document.getElementById('rep-peak-hour-badge');
@@ -8659,6 +8910,11 @@
       if (reportCharts.peakHours) reportCharts.peakHours.destroy();
       const peakCtx = document.getElementById('chart-peak-hours')?.getContext('2d');
       if (peakCtx) {
+        const peakTxSeries = activeHours.map(h => Number(h.transactions || 0));
+        const peakActiveValues = peakTxSeries.filter(v => v > 0);
+        const peakAvgActive = peakActiveValues.length > 0
+          ? Number((peakActiveValues.reduce((sum, v) => sum + v, 0) / peakActiveValues.length).toFixed(1))
+          : 0;
         const peakBarColors = activeHours.map(h =>
           peakHour && h.hour === peakHour.hour && h.transactions > 0 ? '#1E3A8A' : '#93C5FD'
         );
@@ -8667,19 +8923,36 @@
           type: 'bar',
           data: {
             labels: activeHours.map(h => h.label),
-            datasets: [{
-              label: 'Transaksi',
-              data: activeHours.map(h => h.transactions),
-              backgroundColor: peakBarColors,
-              hoverBackgroundColor: '#2563EB',
-              borderRadius: 6,
-              borderSkipped: false,
-              maxBarThickness: 28
-            }]
+            datasets: [
+              {
+                label: 'Transaksi',
+                data: peakTxSeries,
+                backgroundColor: peakBarColors,
+                hoverBackgroundColor: '#2563EB',
+                borderRadius: { topLeft: 6, topRight: 6 },
+                borderSkipped: 'bottom',
+                maxBarThickness: 28,
+                order: 1
+              },
+              {
+                type: 'line',
+                label: 'Rata-rata / Jam',
+                data: peakTxSeries.map(() => peakAvgActive),
+                borderColor: '#F59E0B',
+                borderWidth: 1.5,
+                borderDash: [6, 4],
+                fill: false,
+                pointRadius: 0,
+                pointHoverRadius: 0,
+                tension: 0,
+                order: 0
+              }
+            ]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
             plugins: {
               legend: { display: false },
               tooltip: {
@@ -8691,8 +8964,14 @@
                     const h = activeHours[items[0].dataIndex];
                     return h ? `Pukul ${h.label} – ${String((h.hour + 1) % 24).padStart(2, '0')}:00 WIB` : items[0].label;
                   },
-                  label: ctx => ` Jumlah Transaksi: ${ctx.parsed.y} pesanan`,
+                  label: ctx => {
+                    if (ctx.datasetIndex === 1) {
+                      return peakAvgActive > 0 ? ` Rata-rata / jam: ${peakAvgActive} pesanan` : null;
+                    }
+                    return ` Jumlah Transaksi: ${ctx.parsed.y} pesanan`;
+                  },
                   afterLabel: ctx => {
+                    if (ctx.datasetIndex !== 0) return '';
                     const h = activeHours[ctx.dataIndex];
                     return h ? ` Pendapatan Terbayar: ${formatRupiah(h.revenue)}` : '';
                   }
@@ -8720,21 +8999,60 @@
         });
       }
 
-      // 5. GROUPED BAR CHART: Perbandingan Omzet, HPP & Estimasi Laba Kotor
+      // 5. COMBO CHART: 1 Batang (HPP + Estimasi Laba Kotor) + Label Omzet + Garis Margin (%)
       const netSalesSeries = isSingleDay ? activeHours.map(h => Number(h.netSales || 0)) : dailyTrend.map(d => Number(d.netSales || 0));
       const cogsSeries = isSingleDay ? activeHours.map(h => Number(h.cogs || 0)) : dailyTrend.map(d => Number(d.cogs || 0));
       const profitSeries = isSingleDay ? activeHours.map(h => Number(h.grossProfit || 0)) : dailyTrend.map(d => Number(d.grossProfit || 0));
+      const marginSeries = netSalesSeries.map((omzet, i) => (omzet > 0 ? Number(((profitSeries[i] / omzet) * 100).toFixed(1)) : null));
 
       const profitTitleEl = document.getElementById('rep-profit-chart-title');
       const profitSubEl = document.getElementById('rep-profit-chart-sub');
       const profitBadgeEl = document.getElementById('rep-profit-chart-badge');
-      if (profitTitleEl) profitTitleEl.innerText = isSingleDay ? 'Perbandingan Omzet, HPP & Laba (Per Jam)' : 'Perbandingan Omzet, HPP & Laba Kotor';
-      if (profitSubEl) profitSubEl.innerText = `Omzet sebelum pajak vs harga modal (HPP) & laba kotor (${rep.period?.label || ''})`;
+      if (profitTitleEl) profitTitleEl.innerText = isSingleDay ? 'Omzet, HPP, Laba & Margin (Per Jam)' : 'Omzet, HPP, Laba Kotor & Margin';
+      if (profitSubEl) profitSubEl.innerText = `Tumpukan HPP & laba kotor (= omzet sebelum PB1) dengan label omzet & tren margin % (${rep.period?.label || ''})`;
       if (profitBadgeEl) profitBadgeEl.innerText = `Margin ${Number(summary.grossMarginPct || 0)}%`;
 
       const profitHasData = netSalesSeries.some(v => v > 0) || cogsSeries.some(v => v > 0);
       const profitEmptyEl = document.getElementById('chart-profit-empty');
       if (profitEmptyEl) profitEmptyEl.classList.toggle('hidden', profitHasData);
+
+      const omzetLabelPlugin = {
+        id: 'omzetTopLabels',
+        afterDatasetsDraw(chart) {
+          const { ctx } = chart;
+          const barMeta0 = chart.getDatasetMeta(0);
+          const barMeta1 = chart.getDatasetMeta(1);
+          const lineMeta = chart.getDatasetMeta(2);
+          ctx.save();
+          ctx.font = '600 9.5px Inter, sans-serif';
+          ctx.fillStyle = '#1E3A8A';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          netSalesSeries.forEach((omzet, i) => {
+            if (!omzet || omzet <= 0) return;
+            const el0 = barMeta0?.data?.[i];
+            const el1 = barMeta1?.data?.[i];
+            if (!el0 && !el1) return;
+            const x = el1?.x ?? el0?.x;
+            let topY = Math.min(
+              el0 && !barMeta0.hidden ? el0.y : Infinity,
+              el1 && !barMeta1.hidden ? el1.y : Infinity
+            );
+            if (!Number.isFinite(topY)) return;
+            const lineEl = lineMeta && !lineMeta.hidden ? lineMeta.data?.[i] : null;
+            if (lineEl && Number.isFinite(lineEl.y) && Math.abs(lineEl.y - (topY - 8)) < 14) {
+              topY = Math.min(topY, lineEl.y - 4);
+            }
+            const label = omzet >= 1000000
+              ? `${(omzet / 1000000).toFixed(1).replace(/\.0$/, '')}jt`
+              : omzet >= 1000
+                ? `${Math.round(omzet / 1000)}rb`
+                : `${omzet}`;
+            ctx.fillText(label, x, topY - 4);
+          });
+          ctx.restore();
+        }
+      };
 
       if (reportCharts.profitCompareBar) reportCharts.profitCompareBar.destroy();
       const profitCtx = document.getElementById('chart-profit-compare')?.getContext('2d');
@@ -8745,34 +9063,53 @@
             labels: trendLabels,
             datasets: [
               {
-                label: 'Omzet (Sebelum PB1)',
-                data: netSalesSeries,
-                backgroundColor: '#1E3A8A',
-                borderRadius: 5,
-                borderSkipped: false,
-                maxBarThickness: 18
-              },
-              {
                 label: 'Harga Modal (HPP)',
                 data: cogsSeries,
                 backgroundColor: '#E11D48',
-                borderRadius: 5,
-                borderSkipped: false,
-                maxBarThickness: 18
+                stack: 'omzet',
+                yAxisID: 'y',
+                order: 1,
+                borderSkipped: 'bottom',
+                borderRadius: (ctx) => ((profitSeries[ctx.dataIndex] || 0) > 0 ? 0 : { topLeft: 6, topRight: 6 }),
+                maxBarThickness: 28
               },
               {
                 label: 'Estimasi Laba Kotor',
                 data: profitSeries,
                 backgroundColor: '#059669',
-                borderRadius: 5,
-                borderSkipped: false,
-                maxBarThickness: 18
+                stack: 'omzet',
+                yAxisID: 'y',
+                order: 1,
+                borderSkipped: 'bottom',
+                borderRadius: { topLeft: 6, topRight: 6 },
+                maxBarThickness: 28
+              },
+              {
+                type: 'line',
+                label: 'Margin Kotor (%)',
+                data: marginSeries,
+                yAxisID: 'y1',
+                order: 0,
+                borderColor: '#1E3A8A',
+                backgroundColor: '#1E3A8A',
+                borderWidth: 2,
+                borderDash: [4, 4],
+                tension: 0.3,
+                spanGaps: true,
+                fill: false,
+                pointRadius: 3.5,
+                pointHoverRadius: 5,
+                pointBackgroundColor: '#FFFFFF',
+                pointBorderColor: '#1E3A8A',
+                pointBorderWidth: 2
               }
             ]
           },
+          plugins: [omzetLabelPlugin],
           options: {
             responsive: true,
             maintainAspectRatio: false,
+            layout: { padding: { top: 18 } },
             interaction: { mode: 'index', intersect: false },
             plugins: {
               legend: { display: false },
@@ -8782,16 +9119,28 @@
                 cornerRadius: 10,
                 callbacks: {
                   title: items => trendFullLabels[items[0].dataIndex] || items[0].label,
-                  label: ctx => ` ${ctx.dataset.label}: ${formatRupiah(ctx.parsed.y)}`
+                  beforeBody: items => {
+                    const idx = items[0]?.dataIndex ?? 0;
+                    const omzet = Number(netSalesSeries[idx] || 0);
+                    return `Omzet (Sebelum PB1): ${formatRupiah(omzet)}`;
+                  },
+                  label: ctx => {
+                    if (ctx.dataset.type === 'line') {
+                      return ctx.parsed.y === null ? null : ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%`;
+                    }
+                    return ` ${ctx.dataset.label}: ${formatRupiah(ctx.parsed.y)}`;
+                  }
                 }
               }
             },
             scales: {
               x: {
+                stacked: true,
                 grid: { display: false },
                 ticks: { color: '#64748B', font: { size: 10, family: 'Inter' }, maxRotation: 0, autoSkipPadding: 8 }
               },
               y: {
+                stacked: true,
                 beginAtZero: true,
                 grid: { color: '#F1F5F9' },
                 border: { display: false },
@@ -8799,6 +9148,19 @@
                   color: '#64748B',
                   font: { size: 10, family: 'Inter' },
                   callback: v => v >= 1000000 ? `Rp ${(v / 1000000).toFixed(1)}jt` : v >= 1000 ? `Rp ${Math.round(v / 1000)}rb` : `Rp ${v}`
+                }
+              },
+              y1: {
+                position: 'right',
+                min: 0,
+                max: 100,
+                grid: { drawOnChartArea: false },
+                border: { display: false },
+                ticks: {
+                  color: '#1E3A8A',
+                  font: { size: 10, family: 'Inter' },
+                  stepSize: 25,
+                  callback: v => `${v}%`
                 }
               }
             }
@@ -8894,8 +9256,235 @@
       }
     }
 
+    let showAllPopularMenus = false;
+
+    function toggleShowAllPopularMenus() {
+      showAllPopularMenus = !showAllPopularMenus;
+      if (latestReportData) {
+        renderPopularMenus(latestReportData);
+      }
+    }
+
+    function setGroupDonutMetric(mode) {
+      activeGroupDonutMetric = mode;
+      const qtyBtn = document.getElementById('rep-grp-sort-qty');
+      const revBtn = document.getElementById('rep-grp-sort-revenue');
+      if (mode === 'qty') {
+        if (qtyBtn) qtyBtn.className = 'px-3 py-1 rounded-lg bg-white text-primary shadow-xs font-bold transition-colors cursor-pointer whitespace-nowrap';
+        if (revBtn) revBtn.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition-colors cursor-pointer whitespace-nowrap';
+      } else {
+        if (revBtn) revBtn.className = 'px-3 py-1 rounded-lg bg-white text-primary shadow-xs font-bold transition-colors cursor-pointer whitespace-nowrap';
+        if (qtyBtn) qtyBtn.className = 'px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition-colors cursor-pointer whitespace-nowrap';
+      }
+      if (latestReportData) {
+        renderGroupMenuDonuts(latestReportData);
+      }
+    }
+
+    function classifyMenuGroup(item) {
+      const cat = String(item?.categoryName || item?.category || '').trim().toLowerCase();
+      if (!cat || cat === 'additional' || cat === 'lainnya' || cat === 'other' || cat === 'addon' || cat === 'add-on') {
+        return null;
+      }
+      if (/(food|snack|makanan|camilan|pastry|bakery|dessert|cake|roti)/.test(cat)) {
+        return 'food';
+      }
+      if (/(coffee|kopi|drink|minuman|beverage|matcha|tea|teh|non[- ]?coffee|milk|espresso|signature)/.test(cat)) {
+        return 'drink';
+      }
+      return null;
+    }
+
+    const FOOD_DONUT_PALETTE = [
+      '#D97706', // Amber
+      '#EA580C', // Orange
+      '#E11D48', // Rose
+      '#F59E0B', // Gold
+      '#B45309', // Deep Amber
+      '#FB7185', // Soft Rose
+      '#94A3B8'  // Lainnya (Slate)
+    ];
+
+    const DRINK_DONUT_PALETTE = [
+      '#1E3A8A', // Primary Royal Blue
+      '#2563EB', // Bright Blue
+      '#059669', // Emerald
+      '#0891B2', // Cyan
+      '#6366F1', // Indigo
+      '#14B8A6', // Teal
+      '#94A3B8'  // Lainnya (Slate)
+    ];
+
+    function renderSingleGroupDonut({ chartKey, canvasId, emptyId, centerId, centerValId, badgeId, legendId, items, palette, metric }) {
+      const canvas = document.getElementById(canvasId);
+      const emptyEl = document.getElementById(emptyId);
+      const centerEl = document.getElementById(centerId);
+      const centerValEl = document.getElementById(centerValId);
+      const badgeEl = document.getElementById(badgeId);
+      const legendEl = document.getElementById(legendId);
+
+      if (reportCharts[chartKey]) {
+        reportCharts[chartKey].destroy();
+        reportCharts[chartKey] = null;
+      }
+
+      const sorted = [...items].sort((a, b) =>
+        metric === 'revenue'
+          ? (b.revenue || 0) - (a.revenue || 0) || (b.qty || 0) - (a.qty || 0)
+          : (b.qty || 0) - (a.qty || 0) || (b.revenue || 0) - (a.revenue || 0)
+      );
+
+      const totalQty = sorted.reduce((s, i) => s + Number(i.qty || 0), 0);
+      const totalRev = sorted.reduce((s, i) => s + Number(i.revenue || 0), 0);
+      const totalVal = metric === 'revenue' ? totalRev : totalQty;
+      const hasData = totalVal > 0 && sorted.length > 0;
+
+      const totalText = metric === 'revenue' ? formatCompactRupiah(totalRev) : `${totalQty} pcs`;
+      if (badgeEl) badgeEl.innerText = metric === 'revenue' ? formatRupiah(totalRev) : `${totalQty} pcs`;
+      if (centerValEl) centerValEl.innerText = totalText;
+      if (emptyEl) emptyEl.classList.toggle('hidden', hasData);
+      if (centerEl) centerEl.classList.toggle('hidden', !hasData);
+
+      if (!hasData) {
+        if (legendEl) {
+          legendEl.innerHTML = '<p class="text-xs text-text-muted text-center sm:text-left py-4">Belum ada penjualan pada grup ini.</p>';
+        }
+        return;
+      }
+
+      // Kelompokkan setelah top 6 menjadi "Lainnya" agar donat tetap rapi
+      const MAX_SLICES = 6;
+      const displaySlices = sorted.slice(0, MAX_SLICES).map(i => ({
+        label: i.name,
+        qty: Number(i.qty || 0),
+        revenue: Number(i.revenue || 0),
+        value: metric === 'revenue' ? Number(i.revenue || 0) : Number(i.qty || 0)
+      }));
+      if (sorted.length > MAX_SLICES) {
+        const tail = sorted.slice(MAX_SLICES);
+        const tailQty = tail.reduce((s, i) => s + Number(i.qty || 0), 0);
+        const tailRev = tail.reduce((s, i) => s + Number(i.revenue || 0), 0);
+        displaySlices.push({
+          label: `Lainnya (${tail.length} menu)`,
+          qty: tailQty,
+          revenue: tailRev,
+          value: metric === 'revenue' ? tailRev : tailQty
+        });
+      }
+
+      const sliceColors = displaySlices.map((s, idx) =>
+        s.label.startsWith('Lainnya (') ? '#94A3B8' : palette[idx % (palette.length - 1)]
+      );
+
+      const ctx = canvas?.getContext('2d');
+      if (ctx) {
+        reportCharts[chartKey] = new Chart(ctx, {
+          type: 'doughnut',
+          data: {
+            labels: displaySlices.map(s => s.label),
+            datasets: [{
+              data: displaySlices.map(s => s.value),
+              backgroundColor: sliceColors,
+              borderColor: '#FFFFFF',
+              borderWidth: 2,
+              hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '64%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0F172A',
+                padding: 10,
+                cornerRadius: 10,
+                callbacks: {
+                  label: c => {
+                    const s = displaySlices[c.dataIndex];
+                    if (!s) return '';
+                    const pct = ((s.value / totalVal) * 100).toFixed(1).replace(/\.0$/, '');
+                    return metric === 'revenue'
+                      ? ` ${s.label}: ${formatRupiah(s.revenue)} (${pct}%)`
+                      : ` ${s.label}: ${s.qty} pcs (${pct}%)`;
+                  },
+                  afterLabel: c => {
+                    const s = displaySlices[c.dataIndex];
+                    if (!s) return '';
+                    return metric === 'revenue'
+                      ? ` Terjual: ${s.qty} pcs`
+                      : ` Omzet: ${formatRupiah(s.revenue)}`;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      if (legendEl) {
+        legendEl.innerHTML = displaySlices.map((s, idx) => {
+          const pct = ((s.value / totalVal) * 100).toFixed(1).replace(/\.0$/, '');
+          const mainText = metric === 'revenue' ? formatRupiah(s.revenue) : `${s.qty} pcs`;
+          const subText = metric === 'revenue' ? `${s.qty} pcs` : formatRupiah(s.revenue);
+          return `
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${sliceColors[idx]}"></span>
+                <span class="font-headline font-semibold text-slate-800 truncate" title="${escapeAttr(s.label)}">${escapeHtml(s.label)}</span>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="font-headline font-bold text-slate-900 tabular-nums">${pct}%</span>
+                <span class="text-[10px] text-text-muted block tabular-nums">${mainText} · ${subText}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderGroupMenuDonuts(rep) {
+      const allItems = rep?.topMenusByQty || rep?.topMenusByRevenue || [];
+      const foodItems = [];
+      const drinkItems = [];
+
+      allItems.forEach(item => {
+        const grp = classifyMenuGroup(item);
+        if (grp === 'food') foodItems.push(item);
+        else if (grp === 'drink') drinkItems.push(item);
+      });
+
+      renderSingleGroupDonut({
+        chartKey: 'foodDonut',
+        canvasId: 'chart-food-donut',
+        emptyId: 'chart-food-empty',
+        centerId: 'chart-food-center',
+        centerValId: 'rep-food-center-val',
+        badgeId: 'rep-food-donut-badge',
+        legendId: 'rep-food-donut-legend',
+        items: foodItems,
+        palette: FOOD_DONUT_PALETTE,
+        metric: activeGroupDonutMetric
+      });
+
+      renderSingleGroupDonut({
+        chartKey: 'drinkDonut',
+        canvasId: 'chart-drink-donut',
+        emptyId: 'chart-drink-empty',
+        centerId: 'chart-drink-center',
+        centerValId: 'rep-drink-center-val',
+        badgeId: 'rep-drink-donut-badge',
+        legendId: 'rep-drink-donut-legend',
+        items: drinkItems,
+        palette: DRINK_DONUT_PALETTE,
+        metric: activeGroupDonutMetric
+      });
+    }
+
     function renderPopularMenus(rep) {
       const popList = document.getElementById('rep-popular-list');
+      const countBadge = document.getElementById('rep-popular-count-badge');
       if (!popList) return;
 
       const items = activePopularMenuSort === 'revenue'
@@ -8903,46 +9492,160 @@
         : (rep.topMenusByQty || []);
 
       if (!items.length) {
+        if (countBadge) countBadge.classList.add('hidden');
         popList.innerHTML = '<p class="text-xs text-text-muted py-4 text-center">Belum ada data penjualan terbayar pada periode ini.</p>';
         return;
+      }
+
+      if (countBadge) {
+        countBadge.classList.remove('hidden');
+        const showingCount = showAllPopularMenus ? items.length : Math.min(5, items.length);
+        countBadge.innerText = items.length > 5 && !showAllPopularMenus
+          ? `${showingCount} dari ${items.length} menu`
+          : `${items.length} menu terjual`;
       }
 
       const maxMetric = Math.max(
         ...items.map(i => activePopularMenuSort === 'revenue' ? (i.revenue || 0) : (i.qty || 0)),
         1
       );
+      const totalMetric = items.reduce(
+        (sum, i) => sum + (activePopularMenuSort === 'revenue' ? (i.revenue || 0) : (i.qty || 0)),
+        0
+      ) || 1;
+      const formatSharePct = (val) => {
+        const raw = (val / totalMetric) * 100;
+        return `${raw.toFixed(1).replace(/\.0$/, '')}%`;
+      };
 
-      popList.innerHTML = items.map((item, idx) => {
-        const val = activePopularMenuSort === 'revenue' ? (item.revenue || 0) : (item.qty || 0);
-        const pct = Math.max(6, Math.round((val / maxMetric) * 100));
-        const primaryMetric = activePopularMenuSort === 'revenue'
-          ? formatRupiah(item.revenue)
-          : `${item.qty} Terjual`;
-        const secondaryMetric = activePopularMenuSort === 'revenue'
-          ? `${item.qty} Terjual`
-          : formatRupiah(item.revenue);
+      const topThree = items.slice(0, 3);
+      const restItems = showAllPopularMenus ? items.slice(3) : items.slice(3, 5);
+      const hiddenCount = Math.max(0, items.length - 5);
 
-        return `
-          <div class="p-3 rounded-xl bg-slate-50 border border-border-subtle text-xs space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <span class="w-6 h-6 rounded-full bg-primary text-white font-bold text-[11px] flex items-center justify-center shrink-0">${idx + 1}</span>
+      const medalStyles = [
+        {
+          card: 'border-amber-200/90 bg-gradient-to-br from-amber-50/75 via-white to-white',
+          badge: 'bg-amber-500 text-white shadow-sm shadow-amber-200',
+          bar: 'bg-amber-500',
+          metric: 'text-amber-700',
+          rankLabel: '#1 Terlaris'
+        },
+        {
+          card: 'border-slate-200 bg-gradient-to-br from-slate-100/70 via-white to-white',
+          badge: 'bg-slate-500 text-white shadow-sm shadow-slate-200',
+          bar: 'bg-slate-500',
+          metric: 'text-slate-700',
+          rankLabel: '#2'
+        },
+        {
+          card: 'border-orange-200/80 bg-gradient-to-br from-orange-50/60 via-white to-white',
+          badge: 'bg-orange-500 text-white shadow-sm shadow-orange-200',
+          bar: 'bg-orange-500',
+          metric: 'text-orange-700',
+          rankLabel: '#3'
+        }
+      ];
+
+      const topGridCols = topThree.length === 1
+        ? 'grid-cols-1 max-w-md'
+        : topThree.length === 2
+          ? 'grid-cols-1 md:grid-cols-2'
+          : 'grid-cols-1 md:grid-cols-3';
+
+      const podiumHtml = `
+        <div class="grid ${topGridCols} gap-3">
+          ${topThree.map((item, idx) => {
+            const val = activePopularMenuSort === 'revenue' ? (item.revenue || 0) : (item.qty || 0);
+            const pct = Math.max(8, Math.round((val / maxMetric) * 100));
+            const shareText = formatSharePct(val);
+            const primaryMetric = activePopularMenuSort === 'revenue'
+              ? formatRupiah(item.revenue)
+              : `${item.qty} Terjual`;
+            const secondaryMetric = activePopularMenuSort === 'revenue'
+              ? `${item.qty} Terjual`
+              : formatRupiah(item.revenue);
+            const st = medalStyles[idx] || medalStyles[2];
+
+            return `
+              <div class="p-4 rounded-2xl border ${st.card} flex flex-col justify-between gap-3 transition-shadow hover:shadow-sm">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-headline font-bold ${st.badge}">${st.rankLabel}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-white/80 border border-slate-200/70 text-[10px] font-semibold text-text-muted truncate max-w-[120px]">${escapeHtml(item.categoryName || 'Menu')}</span>
+                </div>
                 <div class="min-w-0">
-                  <span class="font-headline font-bold text-slate-800 block truncate">${item.name}</span>
-                  <span class="inline-block text-[10px] text-text-muted">${item.categoryName || 'Menu'}</span>
+                  <h4 class="font-headline font-bold text-sm text-on-surface truncate" title="${escapeAttr(item.name)}">${escapeHtml(item.name)}</h4>
+                  <div class="flex items-baseline justify-between gap-2 mt-1.5">
+                    <span class="font-headline font-extrabold text-lg ${st.metric} tabular-nums leading-none">${primaryMetric}</span>
+                    <span class="text-[11px] font-medium text-text-muted shrink-0">${secondaryMetric}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <div class="flex-1 h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
+                    <div class="h-full ${st.bar} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                  </div>
+                  <span class="text-[11px] font-headline font-bold ${st.metric} tabular-nums shrink-0">${shareText}</span>
                 </div>
               </div>
-              <div class="text-right shrink-0">
-                <span class="font-headline font-bold text-primary block">${primaryMetric}</span>
-                <span class="text-[10px] text-text-muted">${secondaryMetric}</span>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      const restHtml = restItems.length ? `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
+          ${restItems.map((item, idx) => {
+            const rank = idx + 4;
+            const val = activePopularMenuSort === 'revenue' ? (item.revenue || 0) : (item.qty || 0);
+            const pct = Math.max(8, Math.round((val / maxMetric) * 100));
+            const shareText = formatSharePct(val);
+            const primaryMetric = activePopularMenuSort === 'revenue'
+              ? formatRupiah(item.revenue)
+              : `${item.qty} Terjual`;
+            const secondaryMetric = activePopularMenuSort === 'revenue'
+              ? `${item.qty} Terjual`
+              : formatRupiah(item.revenue);
+
+            return `
+              <div class="p-3 rounded-xl bg-slate-50 border border-border-subtle text-xs space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-6 h-6 rounded-full bg-primary/10 text-primary font-headline font-bold text-[11px] flex items-center justify-center shrink-0">${rank}</span>
+                    <div class="min-w-0">
+                      <span class="font-headline font-bold text-slate-800 block truncate">${escapeHtml(item.name)}</span>
+                      <span class="inline-block text-[10px] text-text-muted">${escapeHtml(item.categoryName || 'Menu')}</span>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="font-headline font-bold text-primary block tabular-nums">${primaryMetric}</span>
+                    <span class="text-[10px] text-text-muted">${secondaryMetric}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <div class="flex-1 h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                    <div class="h-full bg-primary rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                  </div>
+                  <span class="text-[10px] font-headline font-bold text-slate-600 tabular-nums shrink-0">${shareText}</span>
+                </div>
               </div>
-            </div>
-            <div class="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
-              <div class="h-full bg-primary rounded-full transition-all duration-300" style="width: ${pct}%"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
+            `;
+          }).join('')}
+        </div>
+      ` : '';
+
+      const toggleBtnHtml = hiddenCount > 0 ? `
+        <div class="pt-2 text-center">
+          <button
+            type="button"
+            onclick="toggleShowAllPopularMenus()"
+            class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-slate-50 border border-border-subtle text-slate-700 hover:bg-blue-50/70 hover:border-primary/30 hover:text-primary font-headline font-semibold text-xs transition-colors cursor-pointer"
+          >
+            <span class="material-symbols-outlined text-[16px]">${showAllPopularMenus ? 'expand_less' : 'expand_more'}</span>
+            <span>${showAllPopularMenus ? 'Tampilkan Top 5 saja' : `Lihat semua (${items.length} menu)`}</span>
+          </button>
+        </div>
+      ` : '';
+
+      popList.innerHTML = podiumHtml + restHtml + toggleBtnHtml;
     }
 
     // Sales History Tab (Riwayat Penjualan — Maks. 6 Bulan Terakhir)
@@ -9154,7 +9857,9 @@
               </td>
               <td class="p-3.5 align-top">
                 <span class="font-semibold text-slate-800 block truncate" title="${escapeAttr(order.customerName || 'Tamu')}">${escapeHtml(order.customerName || 'Tamu')}</span>
-                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${st.cls}">${st.label}</span>
+              </td>
+              <td class="p-3.5 align-top whitespace-nowrap">
+                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${st.cls}">${st.label}</span>
               </td>
               <td class="p-3.5 align-top text-slate-600">
                 <span class="line-clamp-2 leading-relaxed break-words">${escapeHtml(itemsSummary || '-')}</span>
@@ -9201,19 +9906,21 @@
             <div class="overflow-x-auto">
               <table class="w-full min-w-[980px] table-fixed text-left text-xs">
                 <colgroup>
-                  <col class="w-[155px]"/>
+                  <col class="w-[150px]"/>
+                  <col class="w-[100px]"/>
+                  <col class="w-[130px]"/>
                   <col class="w-[105px]"/>
-                  <col class="w-[155px]"/>
                   <col/>
-                  <col class="w-[155px]"/>
-                  <col class="w-[120px]"/>
-                  <col class="w-[96px]"/>
+                  <col class="w-[145px]"/>
+                  <col class="w-[115px]"/>
+                  <col class="w-[92px]"/>
                 </colgroup>
                 <thead class="bg-white border-b border-border-subtle text-slate-500 font-headline font-bold uppercase tracking-wider text-[10px]">
                   <tr>
                     <th class="p-3.5">Order & Waktu</th>
                     <th class="p-3.5">Meja</th>
                     <th class="p-3.5">Pelanggan</th>
+                    <th class="p-3.5">Status</th>
                     <th class="p-3.5">Rincian Menu</th>
                     <th class="p-3.5">Pembayaran</th>
                     <th class="p-3.5">Total</th>

@@ -82,9 +82,47 @@
       transform-origin: top center;
       animation: bellRing 1.6s ease-in-out infinite;
     }
+    @keyframes toastSlideDown {
+      0% { transform: translateY(-24px) scale(0.95); opacity: 0; }
+      70% { transform: translateY(3px) scale(1.01); opacity: 1; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .animate-toast-in {
+      animation: toastSlideDown 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes toastSlideUp {
+      from { transform: translateY(0) scale(1); opacity: 1; }
+      to { transform: translateY(-20px) scale(0.96); opacity: 0; }
+    }
+    .animate-toast-out {
+      animation: toastSlideUp 0.24s ease-in forwards;
+    }
+    @keyframes iconWobble {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-12deg) scale(1.08); }
+      40% { transform: rotate(12deg) scale(1.08); }
+      60% { transform: rotate(-6deg) scale(1.04); }
+      80% { transform: rotate(4deg) scale(1); }
+    }
+    .animate-icon-wobble {
+      animation: iconWobble 0.55s ease-in-out 0.1s;
+    }
+    @keyframes errorBannerIn {
+      0% { opacity: 0; transform: translateY(-6px) scale(0.98); }
+      45% { opacity: 1; transform: translateX(-5px); }
+      65% { transform: translateX(5px); }
+      82% { transform: translateX(-3px); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    .animate-error-banner {
+      animation: errorBannerIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
   </style>
 </head>
 <body class="bg-bg-canvas text-on-surface antialiased min-h-screen flex flex-col pb-28">
+
+  <!-- Toast Notification Container (Always above modals) -->
+  <div id="toast-container" class="fixed top-4 left-0 right-0 z-[100] max-w-md mx-auto px-4 pointer-events-none flex flex-col gap-2"></div>
 
   <!-- Top Navigation Header -->
   <header class="fixed top-0 w-full z-30 bg-surface-card/90 backdrop-blur-xl border-b border-border-subtle shadow-sm">
@@ -136,7 +174,7 @@
       <span class="material-symbols-outlined text-[20px] text-amber-600 shrink-0 mt-0.5">info</span>
       <div class="text-xs leading-relaxed">
         <p class="font-headline font-bold text-amber-950" id="inactive-table-title">Meja sedang tidak aktif</p>
-        <p class="text-amber-800/90 mt-0.5">Meja ini sedang dinonaktifkan sementara untuk pemesanan QR. Silakan hubungi kasir atau pindah ke meja lain yang tersedia.</p>
+        <p class="text-amber-800/90 mt-0.5" id="inactive-table-desc">Meja ini sedang dinonaktifkan sementara untuk pemesanan QR. Silakan hubungi kasir atau pindah ke meja lain yang tersedia.</p>
       </div>
     </div>
 
@@ -788,6 +826,7 @@
     // State
     let currentTable = '04';
     let isCurrentTableInactive = false;
+    let isCurrentTableInvalid = false;
     let allProducts = [];
     let activeCategory = 'all';
     let cart = [];
@@ -808,6 +847,74 @@
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
+    }
+
+    function triggerShake(el) {
+      if (!el) return;
+      el.classList.remove('animate-shake');
+      void el.offsetWidth; // force reflow to re-trigger animation
+      el.classList.add('animate-shake');
+    }
+
+    function showErrorToast(message, options = {}) {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const type = options.type || 'error';
+      const isWarning = type === 'warning';
+      const title = options.title || (isWarning ? 'Perhatian' : 'Oops, Ada Kendala');
+      const iconName = options.icon || (isWarning ? 'warning' : 'error');
+      const duration = Number(options.duration) || 3800;
+
+      if (options.shakeEl) {
+        triggerShake(options.shakeEl);
+      }
+
+      // Limit stacked toasts to keep mobile view clean
+      while (container.children.length >= 2) {
+        container.firstElementChild.remove();
+      }
+
+      const toast = document.createElement('div');
+      toast.setAttribute('role', 'alert');
+      toast.className = [
+        'pointer-events-auto flex items-start gap-3 p-3.5 rounded-2xl bg-white/95 backdrop-blur-md shadow-xl border',
+        isWarning ? 'border-amber-200 border-l-4 border-l-amber-500' : 'border-red-200 border-l-4 border-l-red-500',
+        'animate-toast-in cursor-pointer select-none'
+      ].join(' ');
+
+      const iconWrapClass = isWarning
+        ? 'bg-amber-100 text-amber-600'
+        : 'bg-red-100 text-red-600';
+      const titleColorClass = isWarning ? 'text-amber-950' : 'text-red-950';
+
+      toast.innerHTML = `
+        <div class="w-8 h-8 rounded-full ${iconWrapClass} flex items-center justify-center shrink-0 mt-0.5 animate-icon-wobble">
+          <span class="material-symbols-outlined text-[18px]">${escapeHtml(iconName)}</span>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p class="font-headline font-bold text-xs ${titleColorClass} leading-snug">${escapeHtml(title)}</p>
+          <p class="text-[11px] text-slate-600 mt-0.5 leading-relaxed">${escapeHtml(String(message || 'Terjadi kesalahan.'))}</p>
+        </div>
+        <button type="button" aria-label="Tutup" class="w-6 h-6 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center shrink-0 transition-colors">
+          <span class="material-symbols-outlined text-[16px]">close</span>
+        </button>
+      `;
+
+      let removed = false;
+      const dismiss = () => {
+        if (removed) return;
+        removed = true;
+        toast.classList.remove('animate-toast-in');
+        toast.classList.add('animate-toast-out');
+        setTimeout(() => toast.remove(), 250);
+      };
+
+      toast.addEventListener('click', dismiss);
+      container.appendChild(toast);
+
+      const timer = setTimeout(dismiss, duration);
+      toast.addEventListener('click', () => clearTimeout(timer), { once: true });
     }
 
     // Init from URL Query Param
@@ -831,8 +938,20 @@
         const list = await res.json();
         if (!Array.isArray(list)) return;
         const found = list.find(t => String(t.number).toUpperCase() === String(currentTable).toUpperCase());
-        if (!found) return;
+        const banner = document.getElementById('inactive-table-banner');
+        const bannerTitle = document.getElementById('inactive-table-title');
+        const bannerDesc = document.getElementById('inactive-table-desc');
+        const pill = document.getElementById('current-table-pill');
+        const dot = document.getElementById('current-table-dot');
 
+        if (!found) {
+          isCurrentTableInvalid = true;
+          isCurrentTableInactive = true;
+          window.location.replace(`/error.html?reason=invalid-table&table=${encodeURIComponent(currentTable)}`);
+          return;
+        }
+
+        isCurrentTableInvalid = false;
         const displayLabel = found.label ? `Meja ${found.number} • ${found.label}` : `Meja ${found.number}`;
         const labelEl = document.getElementById('current-table-label');
         const welcomeEl = document.getElementById('welcome-table-label');
@@ -842,22 +961,10 @@
         if (cartSubEl) cartSubEl.innerText = displayLabel;
 
         isCurrentTableInactive = found.isActive === false;
-        const banner = document.getElementById('inactive-table-banner');
-        const bannerTitle = document.getElementById('inactive-table-title');
-        const pill = document.getElementById('current-table-pill');
-        const dot = document.getElementById('current-table-dot');
 
         if (isCurrentTableInactive) {
-          if (bannerTitle) bannerTitle.innerText = `${displayLabel} sedang tidak aktif`;
-          if (banner) banner.classList.remove('hidden');
-          if (pill) {
-            pill.classList.remove('bg-accent-light', 'text-primary', 'border-blue-200');
-            pill.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
-          }
-          if (dot) {
-            dot.classList.remove('bg-status-ready', 'animate-pulse');
-            dot.classList.add('bg-amber-500');
-          }
+          window.location.replace(`/error.html?reason=inactive-table&table=${encodeURIComponent(currentTable)}`);
+          return;
         }
       } catch (_) {}
     }
@@ -1210,7 +1317,12 @@
       const stock = item.stock !== undefined && item.stock !== null ? Number(item.stock) : 25;
       const alreadyInCart = getCartQtyForProduct(item.id);
       if (alreadyInCart >= stock) {
-        alert(`Stok "${item.name}" tersisa ${stock} dan sudah semua ada di keranjangmu.`);
+        showErrorToast(`Stok "${item.name}" tersisa ${stock} dan sudah semua ada di keranjangmu.`, {
+          type: 'warning',
+          title: 'Batas Stok Tercapai',
+          icon: 'inventory_2',
+          shakeEl: document.getElementById('floating-cart')
+        });
         return;
       }
 
@@ -1357,7 +1469,12 @@
       const editingOwnQty = isEditing ? Number(cart[editingCartIndex].quantity || 0) : 0;
       const otherCartQty = Math.max(0, getCartQtyForProduct(currentCustomizingItem.id) - editingOwnQty);
       if (otherCartQty + currentQty > stock) {
-        alert(`Maaf, stok "${currentCustomizingItem.name}" hanya tersisa ${stock}.`);
+        showErrorToast(`Maaf, stok "${currentCustomizingItem.name}" hanya tersisa ${stock}.`, {
+          type: 'warning',
+          title: 'Stok Tidak Mencukupi',
+          icon: 'inventory_2',
+          shakeEl: document.getElementById('customize-modal')?.firstElementChild
+        });
         return;
       }
 
@@ -1542,7 +1659,12 @@
         if (prod && prod.stock !== undefined && prod.stock !== null) {
           const stock = Number(prod.stock);
           if (getCartQtyForProduct(prod.id) + delta > stock) {
-            alert(`Stok "${prod.name}" hanya tersisa ${stock}.`);
+            showErrorToast(`Stok "${prod.name}" hanya tersisa ${stock}.`, {
+              type: 'warning',
+              title: 'Batas Stok Tercapai',
+              icon: 'inventory_2',
+              shakeEl: document.getElementById('cart-items-container')
+            });
             return;
           }
         }
@@ -1647,12 +1769,28 @@
       const customerName = nameInput.value.trim();
 
       if (!cart.length) {
-        alert('Keranjang belanja kosong!');
+        showErrorToast('Pilih menu favoritmu terlebih dahulu sebelum checkout.', {
+          type: 'warning',
+          title: 'Keranjang Kosong',
+          icon: 'remove_shopping_cart',
+          shakeEl: document.getElementById('btn-submit-order')
+        });
+        return;
+      }
+
+      if (isCurrentTableInvalid) {
+        window.location.replace(`/error.html?reason=invalid-table&table=${encodeURIComponent(currentTable)}`);
         return;
       }
 
       if (isCurrentTableInactive) {
-        alert(`Meja ${currentTable} sedang tidak aktif sementara. Silakan hubungi kasir atau pindah ke meja lain untuk memesan.`);
+        showErrorToast(`Meja ${currentTable} sedang tidak aktif sementara. Silakan hubungi kasir atau pindah ke meja lain.`, {
+          type: 'warning',
+          title: 'Meja Tidak Aktif',
+          icon: 'table_bar',
+          shakeEl: document.getElementById('btn-submit-order')
+        });
+        triggerShake(document.getElementById('inactive-table-banner'));
         return;
       }
 
@@ -1764,7 +1902,13 @@
         }, 2200);
 
       } catch (err) {
-        alert('Gagal memproses pembayaran: ' + err.message);
+        showErrorToast(err.message || 'Gagal memproses pembayaran.', {
+          type: 'error',
+          title: 'Pembayaran Gagal',
+          icon: 'credit_card_off',
+          duration: 4500,
+          shakeEl: document.getElementById('btn-submit-order')
+        });
         closeQrisModal();
         loadMenu();
       }
@@ -1805,7 +1949,13 @@
 
         window.location.href = `/order-status.html?id=${createdOrder.id}`;
       } catch (err) {
-        alert('Gagal mengirim pesanan: ' + err.message);
+        showErrorToast(err.message || 'Gagal mengirim pesanan.', {
+          type: 'error',
+          title: 'Pesanan Gagal Dikirim',
+          icon: 'error',
+          duration: 4500,
+          shakeEl: document.getElementById('btn-submit-order')
+        });
         btn.disabled = false;
         selectPaymentMethod('cash');
         loadMenu();
@@ -2009,6 +2159,11 @@
     }
 
     async function requestTableService(serviceType, btnEl = null) {
+      if (isCurrentTableInvalid) {
+        window.location.replace(`/error.html?reason=invalid-table&table=${encodeURIComponent(currentTable)}`);
+        return;
+      }
+
       // Highlight clicked card
       if (btnEl) {
         btnEl.classList.add('bg-blue-50/50', 'border-primary');
@@ -2104,7 +2259,12 @@
         document.getElementById('feedback-form-view').classList.add('hidden');
         document.getElementById('feedback-success-view').classList.remove('hidden');
       } catch (e) {
-        alert('Gagal mengirim masukan: ' + e.message);
+        showErrorToast(e.message || 'Gagal mengirim masukan.', {
+          type: 'error',
+          title: 'Ulasan Gagal Dikirim',
+          icon: 'error',
+          shakeEl: btn
+        });
       } finally {
         btn.disabled = false;
         btnIcon.innerText = 'send';

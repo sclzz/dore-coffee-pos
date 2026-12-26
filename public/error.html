@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Meja Tidak Ditemukan — DORE Coffee & Pastry</title>
+  <link rel="icon" type="image/png" href="/logo-dore.png?v=2"/>
+  <link rel="apple-touch-icon" href="/logo-dore.png?v=2"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#1E3A8A',
+            ink: '#0F172A',
+            canvas: '#F8FAFC',
+            muted: '#64748B',
+            line: '#E2E8F0',
+          },
+          fontFamily: {
+            headline: ['Plus Jakarta Sans', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      -webkit-tap-highlight-color: transparent;
+    }
+    h1, h2, h3, .font-headline {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+    /* Subtle architectural hairline grid */
+    .editorial-grid {
+      background-image:
+        linear-gradient(to right, rgba(15, 23, 42, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.032) 1px, transparent 1px);
+      background-size: 64px 64px;
+    }
+    @keyframes lineSweep {
+      0% { transform: scaleX(0); transform-origin: left; }
+      45% { transform: scaleX(1); transform-origin: left; }
+      55% { transform: scaleX(1); transform-origin: right; }
+      100% { transform: scaleX(0); transform-origin: right; }
+    }
+    @keyframes lineDrawVertical {
+      from { transform: scaleY(0); }
+      to { transform: scaleY(1); }
+    }
+    @keyframes numReveal {
+      from { opacity: 0; transform: translateY(32px) scale(0.96); filter: blur(6px); }
+      to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+    @keyframes fadeRight {
+      from { opacity: 0; transform: translateX(16px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes orbitSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes beamVertical {
+      0% { transform: translateY(-100%); opacity: 0; }
+      35% { opacity: 1; }
+      100% { transform: translateY(260%); opacity: 0; }
+    }
+    .animate-num-reveal { animation: numReveal 0.72s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .animate-line-sweep { animation: lineSweep 3.2s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+    .animate-line-draw { animation: lineDrawVertical 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both; transform-origin: top; }
+    .animate-beam-v { animation: beamVertical 3.4s ease-in-out infinite; }
+    .animate-fade-r-1 { animation: fadeRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.12s both; }
+    .animate-fade-r-2 { animation: fadeRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both; }
+    .animate-fade-r-3 { animation: fadeRight 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.28s both; }
+    .animate-fade-up-4 { animation: fadeUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.36s both; }
+    .animate-orbit { animation: orbitSlow 28s linear infinite; }
+    .outline-num {
+      -webkit-text-stroke: 2px rgba(30, 58, 138, 0.2);
+      color: transparent;
+    }
+    .parallax-target {
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body class="editorial-grid text-ink antialiased min-h-screen flex flex-col justify-between relative overflow-x-hidden">
+
+  <!-- Soft corner radial washes -->
+  <div id="accent-glow" class="pointer-events-none fixed -top-40 -left-40 w-[34rem] h-[34rem] rounded-full bg-rose-200/35 blur-3xl"></div>
+  <div class="pointer-events-none fixed -bottom-40 -right-40 w-[34rem] h-[34rem] rounded-full bg-blue-200/40 blur-3xl"></div>
+
+  <!-- Minimal Centered Brand Header -->
+  <header class="relative z-10 w-full max-w-5xl mx-auto px-6 sm:px-10 pt-8 sm:pt-10 pb-2 flex items-center justify-center">
+    <div class="flex items-center gap-3">
+      <img src="/logo-dore.png?v=2" alt="Logo DORE" class="w-11 h-11 sm:w-12 sm:h-12 object-contain shrink-0" />
+      <div class="leading-none">
+        <span class="font-headline font-extrabold text-primary text-xl sm:text-2xl tracking-tight block">DORE</span>
+        <span class="text-[10px] text-muted font-semibold tracking-[0.24em] uppercase block mt-1">Coffee &amp; Pastry</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Balanced Full-Screen Editorial Split -->
+  <main class="relative z-10 w-full max-w-5xl mx-auto px-6 sm:px-10 py-10 flex-1 flex items-center">
+    <div class="w-full grid grid-cols-1 lg:grid-cols-[minmax(0,0.95fr)_auto_minmax(0,1.15fr)] gap-10 lg:gap-12 items-center">
+
+      <!-- LEFT: Giant Number Stage -->
+      <section class="flex flex-col items-start justify-center">
+        <div class="animate-fade-r-1 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50/90 border border-rose-200/80 mb-5" id="left-eyebrow-wrap">
+          <span id="left-eyebrow-dot" class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+          <span id="left-eyebrow" class="font-headline font-bold text-[10px] uppercase tracking-[0.18em] text-rose-600">
+            Meja Tidak Terdaftar
+          </span>
+        </div>
+
+        <div class="relative inline-block">
+          <!-- Ghost outline (parallax depth 2) -->
+          <div id="giant-num-ghost" class="parallax-target pointer-events-none select-none font-headline font-extrabold text-[8rem] sm:text-[11rem] lg:text-[12.5rem] leading-[0.86] tracking-[-0.06em] outline-num absolute -top-2.5 -left-2.5 sm:-top-3.5 sm:-left-3.5 opacity-85">
+            --
+          </div>
+          <!-- Solid primary number (parallax depth 1) -->
+          <div id="giant-num" class="parallax-target animate-num-reveal relative font-headline font-extrabold text-[8rem] sm:text-[11rem] lg:text-[12.5rem] leading-[0.86] tracking-[-0.06em] text-primary select-none tabular-nums">
+            --
+          </div>
+
+          <!-- Orbiting crosshair accent -->
+          <svg class="hidden sm:block pointer-events-none absolute -right-9 top-3 w-10 h-10 text-primary/25 animate-orbit" viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="16" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 6" />
+            <line x1="20" y1="0" x2="20" y2="8" stroke="currentColor" stroke-width="1.5" />
+            <line x1="20" y1="32" x2="20" y2="40" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+        </div>
+
+        <!-- Animated Sweep Rule -->
+        <div class="relative w-full max-w-[260px] h-[2.5px] bg-line mt-6 overflow-hidden rounded-full">
+          <div id="sweep-bar" class="absolute inset-0 bg-gradient-to-r from-rose-500 via-primary to-primary animate-line-sweep"></div>
+        </div>
+
+        <p id="left-caption" class="animate-fade-r-2 mt-3.5 text-xs text-muted font-medium leading-relaxed max-w-[280px]">
+          Nomor meja tidak cocok dengan daftar meja aktif.
+        </p>
+      </section>
+
+      <!-- CENTER DIVIDER -->
+      <div class="hidden lg:flex justify-center self-stretch py-2 relative" aria-hidden="true">
+        <div class="w-px h-full min-h-[260px] bg-line animate-line-draw relative overflow-hidden">
+          <span class="absolute left-0 right-0 h-20 bg-gradient-to-b from-transparent via-primary to-transparent animate-beam-v"></span>
+        </div>
+      </div>
+      <div class="lg:hidden w-full h-px bg-line" aria-hidden="true"></div>
+
+      <!-- RIGHT: Editorial Headline, Info & 3 Icon Guide Tiles -->
+      <section class="flex flex-col justify-center">
+        <h1 id="error-title" class="animate-fade-r-1 font-headline font-extrabold text-[1.85rem] sm:text-[2.25rem] text-ink tracking-tight leading-[1.14]">
+          Nomor meja ini tidak ditemukan.
+        </h1>
+
+        <p id="error-desc" class="animate-fade-r-2 text-[13.5px] sm:text-sm text-muted mt-3.5 leading-relaxed max-w-md">
+          QR code atau tautan meja yang kamu buka belum terdaftar di sistem DORE Coffee &amp; Pastry. Pastikan kamu memindai QR resmi di atas meja.
+        </p>
+
+        <!-- Live Active Tables Info Strip -->
+        <div id="table-info-row" class="animate-fade-r-3 hidden mt-6 flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/85 backdrop-blur border border-line shadow-xs w-full max-w-md">
+          <span class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[19px]">table_restaurant</span>
+          </span>
+          <div class="leading-tight min-w-0">
+            <span class="text-[10px] uppercase tracking-[0.14em] text-muted font-semibold block">Meja Aktif Saat Ini</span>
+            <span id="table-info-text" class="font-headline font-bold text-sm text-ink">—</span>
+            <span id="inactive-info-text" class="hidden text-[11px] text-amber-700 font-semibold mt-0.5 block"></span>
+          </div>
+          <span class="ml-auto w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+        </div>
+
+        <!-- 3 Rounded Icon Guide Cards (dynamic per error mode) -->
+        <div id="guide-cards" class="animate-fade-up-4 mt-5 grid grid-cols-3 gap-2.5 sm:gap-3 w-full max-w-md">
+          <div class="group flex flex-col items-center justify-center text-center gap-2.5 px-3 py-4 rounded-2xl bg-white/85 hover:bg-white border border-slate-200/70 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+            <div class="w-10 h-10 rounded-full bg-slate-50 group-hover:bg-primary/5 border border-slate-200/70 text-primary flex items-center justify-center shadow-xs transition-colors">
+              <span id="guide-icon-1" class="material-symbols-outlined text-[19px]">tag</span>
+            </div>
+            <span id="guide-label-1" class="text-[11px] font-semibold text-slate-700 leading-snug">Cek nomor<br />meja</span>
+          </div>
+
+          <div class="group flex flex-col items-center justify-center text-center gap-2.5 px-3 py-4 rounded-2xl bg-white/85 hover:bg-white border border-slate-200/70 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+            <div class="w-10 h-10 rounded-full bg-slate-50 group-hover:bg-primary/5 border border-slate-200/70 text-primary flex items-center justify-center shadow-xs transition-colors">
+              <span id="guide-icon-2" class="material-symbols-outlined text-[19px]">qr_code_scanner</span>
+            </div>
+            <span id="guide-label-2" class="text-[11px] font-semibold text-slate-700 leading-snug">Scan ulang<br />QR resmi</span>
+          </div>
+
+          <div class="group flex flex-col items-center justify-center text-center gap-2.5 px-3 py-4 rounded-2xl bg-white/85 hover:bg-white border border-slate-200/70 shadow-xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+            <div class="w-10 h-10 rounded-full bg-slate-50 group-hover:bg-primary/5 border border-slate-200/70 text-primary flex items-center justify-center shadow-xs transition-colors">
+              <span id="guide-icon-3" class="material-symbols-outlined text-[19px]">support_agent</span>
+            </div>
+            <span id="guide-label-3" class="text-[11px] font-semibold text-slate-700 leading-snug">Hubungi<br />kasir</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Minimal Bottom Bar -->
+  <footer class="relative z-10 w-full max-w-5xl mx-auto px-6 sm:px-10 pb-7 pt-4 flex items-center justify-center text-[11px] text-muted border-t border-line/70">
+    <span>&copy; DORE Coffee &amp; Pastry</span>
+  </footer>
+
+  <script>
+    // Subtle mouse parallax on giant number (respects prefers-reduced-motion)
+    (function initParallax() {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const mainNum = document.getElementById('giant-num');
+      const ghostNum = document.getElementById('giant-num-ghost');
+      if (!mainNum || !ghostNum) return;
+      window.addEventListener('mousemove', (e) => {
+        const rx = (e.clientX / window.innerWidth - 0.5) * 2;
+        const ry = (e.clientY / window.innerHeight - 0.5) * 2;
+        mainNum.style.transform = `translate3d(${rx * 10}px, ${ry * 8}px, 0)`;
+        ghostNum.style.transform = `translate3d(${rx * -14}px, ${ry * -10}px, 0)`;
+      }, { passive: true });
+    })();
+
+    function setGuideCards(items) {
+      items.forEach((item, idx) => {
+        const iconEl = document.getElementById(`guide-icon-${idx + 1}`);
+        const labelEl = document.getElementById(`guide-label-${idx + 1}`);
+        if (iconEl) iconEl.innerText = item.icon;
+        if (labelEl) labelEl.innerHTML = item.label;
+      });
+    }
+
+    (async function initErrorPage() {
+      const params = new URLSearchParams(window.location.search);
+      const reason = params.get('reason') || 'invalid-table';
+      const rawTable = params.get('table') || params.get('meja') || '';
+      const rawOrderId = (params.get('id') || '').trim().slice(0, 32);
+      const tableNum = /^\d+$/.test(rawTable.trim()) ? rawTable.trim().padStart(2, '0') : rawTable.trim().toUpperCase();
+      // Prevent oversized query params (e.g. ?table=999999999) from breaking layout
+      const safeGiantTable = tableNum && tableNum.length <= 4 ? tableNum : '?!';
+      const safeLabelTable = tableNum && tableNum.length <= 12 ? tableNum : '';
+
+      const giantNum = document.getElementById('giant-num');
+      const giantGhost = document.getElementById('giant-num-ghost');
+      const eyebrowWrap = document.getElementById('left-eyebrow-wrap');
+      const eyebrow = document.getElementById('left-eyebrow');
+      const eyebrowDot = document.getElementById('left-eyebrow-dot');
+      const leftCaption = document.getElementById('left-caption');
+      const title = document.getElementById('error-title');
+      const desc = document.getElementById('error-desc');
+      const sweepBar = document.getElementById('sweep-bar');
+      const accentGlow = document.getElementById('accent-glow');
+      const tableRow = document.getElementById('table-info-row');
+      const tableInfoText = document.getElementById('table-info-text');
+      const inactiveInfoText = document.getElementById('inactive-info-text');
+
+      if (reason === 'inactive-table') {
+        const display = safeGiantTable === '?!' ? 'OFF' : safeGiantTable;
+        document.title = `Meja ${safeLabelTable || ''} Tidak Aktif — DORE Coffee & Pastry`;
+        giantNum.innerText = display;
+        giantGhost.innerText = display;
+        eyebrowWrap.className = 'animate-fade-r-1 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50/90 border border-amber-200/80 mb-5';
+        eyebrow.innerText = 'Meja Sedang Tidak Aktif';
+        eyebrow.className = 'font-headline font-bold text-[10px] uppercase tracking-[0.18em] text-amber-700';
+        eyebrowDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse';
+        sweepBar.className = 'absolute inset-0 bg-gradient-to-r from-amber-500 via-primary to-primary animate-line-sweep';
+        accentGlow.className = 'pointer-events-none fixed -top-40 -left-40 w-[34rem] h-[34rem] rounded-full bg-amber-200/40 blur-3xl';
+        leftCaption.innerText = 'Pemesanan QR untuk meja ini sedang dihentikan sementara. Halaman akan otomatis terbuka saat aktif kembali.';
+        title.innerText = safeLabelTable ? `Meja ${safeLabelTable} sedang tidak aktif.` : 'Meja ini sedang tidak aktif.';
+        desc.innerText = 'Meja sedang dinonaktifkan sementara untuk pemesanan mandiri. Silakan pindah ke meja aktif lain atau hubungi kasir.';
+        setGuideCards([
+          { icon: 'table_restaurant', label: 'Pindah ke<br />meja aktif' },
+          { icon: 'qr_code_scanner', label: 'Scan QR<br />meja lain' },
+          { icon: 'support_agent', label: 'Hubungi<br />kasir' },
+        ]);
+      } else if (reason === 'order-not-found') {
+        document.title = 'Pesanan Tidak Ditemukan — DORE Coffee & Pastry';
+        giantNum.innerText = '404';
+        giantGhost.innerText = '404';
+        eyebrow.innerText = 'Pesanan Tidak Ditemukan';
+        leftCaption.innerText = rawOrderId
+          ? `ID pesanan #${rawOrderId} tidak ditemukan di sistem.`
+          : 'ID pesanan tidak ditemukan atau sudah tidak berlaku.';
+        title.innerText = 'Pesanan ini tidak ada.';
+        desc.innerText = 'Tautan pelacakan pesanan yang kamu buka tidak valid atau tidak terdaftar. Pastikan kamu membuka tautan dari riwayat pesananmu atau hubungi kasir.';
+        setGuideCards([
+          { icon: 'receipt_long', label: 'Cek ID<br />pesanan' },
+          { icon: 'history', label: 'Buka menu<br />riwayat' },
+          { icon: 'support_agent', label: 'Hubungi<br />kasir' },
+        ]);
+      } else if (reason === 'server-error') {
+        document.title = 'Gangguan Server — DORE Coffee & Pastry';
+        giantNum.innerText = '500';
+        giantGhost.innerText = '500';
+        eyebrow.innerText = 'Gangguan Sistem';
+        leftCaption.innerText = 'Layanan sedang mengalami kendala sementara.';
+        title.innerText = 'Ada sedikit kendala.';
+        desc.innerText = 'Maaf, server DORE sedang mengalami gangguan sementara. Silakan tunggu beberapa saat lalu muat ulang halaman, atau pesan langsung ke kasir.';
+        setGuideCards([
+          { icon: 'schedule', label: 'Tunggu<br />sebentar' },
+          { icon: 'refresh', label: 'Muat ulang<br />halaman' },
+          { icon: 'storefront', label: 'Pesan ke<br />kasir' },
+        ]);
+      } else if (reason === 'not-found') {
+        document.title = '404 Halaman Tidak Ditemukan — DORE Coffee & Pastry';
+        giantNum.innerText = '404';
+        giantGhost.innerText = '404';
+        eyebrow.innerText = 'Halaman Tidak Ditemukan';
+        leftCaption.innerText = 'Tautan yang kamu akses tidak tersedia.';
+        title.innerText = 'Halaman ini tidak ada.';
+        desc.innerText = 'Tautan yang kamu tuju mungkin sudah berubah atau tidak tersedia. Silakan kembali memindai QR code di meja DORE.';
+        setGuideCards([
+          { icon: 'link_off', label: 'Periksa<br />alamat URL' },
+          { icon: 'qr_code_scanner', label: 'Scan ulang<br />QR meja' },
+          { icon: 'support_agent', label: 'Hubungi<br />kasir' },
+        ]);
+      } else {
+        const display = safeGiantTable;
+        document.title = safeLabelTable ? `Meja ${safeLabelTable} Tidak Terdaftar — DORE Coffee & Pastry` : 'Meja Tidak Terdaftar — DORE Coffee & Pastry';
+        giantNum.innerText = display;
+        giantGhost.innerText = display;
+        eyebrow.innerText = 'Meja Tidak Terdaftar';
+        leftCaption.innerText = 'Nomor meja tidak cocok dengan daftar meja aktif.';
+        title.innerText = safeLabelTable ? `Meja ${safeLabelTable} tidak terdaftar.` : 'Nomor meja ini tidak ditemukan.';
+        desc.innerText = 'QR code atau tautan meja yang kamu buka belum terdaftar di sistem DORE Coffee & Pastry. Pastikan kamu memindai QR resmi di atas meja.';
+      }
+
+      // Fetch all tables to display both active range and inactive tables clearly
+      async function refreshTableStatus() {
+        try {
+          const res = await fetch('/api/tables');
+          if (!res.ok) return;
+          const allTables = await res.json();
+          if (!Array.isArray(allTables) || allTables.length === 0) return;
+
+          // Auto-redirect back to menu if the inactive table gets re-activated
+          if (reason === 'inactive-table' && tableNum) {
+            const target = allTables.find((t) => t && String(t.number).toUpperCase() === tableNum.toUpperCase());
+            if (target && target.isActive !== false) {
+              window.location.replace(`/?table=${encodeURIComponent(target.number)}`);
+              return;
+            }
+          }
+
+          if (reason === 'invalid-table' || reason === 'inactive-table') {
+            const activeTables = allTables.filter((t) => t && t.isActive !== false);
+            const inactiveTables = allTables.filter((t) => t && t.isActive === false);
+            const first = allTables[0];
+            const last = allTables[allTables.length - 1];
+
+            if (inactiveTables.length > 0) {
+              tableInfoText.innerText = `${activeTables.length} dari ${allTables.length} meja aktif (${first.number}–${last.number})`;
+              const listStr = inactiveTables.map((t) => t.number).join(', ');
+              inactiveInfoText.innerText = `Sedang nonaktif: Meja ${listStr}`;
+              inactiveInfoText.classList.remove('hidden');
+            } else {
+              tableInfoText.innerText = `Meja ${first.number} – ${last.number} (${activeTables.length} meja)`;
+              inactiveInfoText.classList.add('hidden');
+            }
+            tableRow.classList.remove('hidden');
+          }
+        } catch (_) {}
+      }
+
+      await refreshTableStatus();
+      // Poll every 8s while on inactive-table so customers return automatically once re-enabled
+      if (reason === 'inactive-table' && tableNum) {
+        setInterval(refreshTableStatus, 8000);
+      }
+    })();
+  </script>
+</body>
+</html>
