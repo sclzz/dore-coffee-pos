@@ -156,9 +156,17 @@
       animation: tabTopProgress 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
       transform-origin: left center;
     }
+
+    /* Prevent horizontal bounce on mobile/tablet while keeping inner table scrolls */
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="bg-bg-canvas text-on-surface antialiased min-h-screen flex">
+<body class="bg-bg-canvas text-on-surface antialiased min-h-[100dvh] flex overflow-x-hidden">
 
   <!-- Initial Admin Boot Loader -->
   <div id="admin-boot-loader" class="fixed inset-0 z-[100] bg-bg-canvas/95 backdrop-blur-sm flex flex-col items-center justify-center transition-opacity duration-300">
@@ -175,8 +183,8 @@
   <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-20 hidden lg:hidden"></div>
 
   <!-- Left Sidebar Navigation -->
-  <aside id="admin-sidebar" class="w-64 bg-surface-card border-r border-border-subtle shrink-0 h-screen fixed lg:sticky top-0 left-0 shadow-sm z-30 transition-all duration-300 ease-in-out overflow-hidden">
-    <div class="w-64 h-full flex flex-col justify-between">
+  <aside id="admin-sidebar" class="w-64 bg-surface-card border-r border-border-subtle shrink-0 h-[100dvh] fixed lg:sticky top-0 left-0 shadow-sm z-30 transition-all duration-300 ease-in-out overflow-hidden">
+    <div class="w-64 h-full flex flex-col justify-between overflow-y-auto">
       <div class="flex flex-col">
         <!-- Brand Logo Header -->
         <div class="h-16 px-5 border-b border-border-subtle flex items-center justify-between gap-2">
@@ -279,26 +287,26 @@
   </aside>
 
   <!-- Main View Container -->
-  <div class="flex-1 flex flex-col min-w-0 h-screen overflow-y-auto">
+  <div class="flex-1 flex flex-col min-w-0 h-[100dvh] overflow-y-auto overflow-x-hidden">
 
     <!-- Top Action Header Bar -->
-    <header class="h-16 min-h-[4rem] shrink-0 bg-surface-card border-b border-border-subtle px-6 flex items-center justify-between sticky top-0 z-10 shadow-sm">
-      <div class="flex items-center gap-3 min-w-0">
+    <header class="h-14 sm:h-16 min-h-[3.5rem] sm:min-h-[4rem] shrink-0 bg-surface-card border-b border-border-subtle px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sticky top-0 z-10 shadow-sm">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
         <button onclick="toggleSidebar()" id="sidebar-toggle-btn" title="Buka / Tutup Sidebar" class="w-9 h-9 rounded-xl border border-border-subtle bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-primary flex items-center justify-center transition-colors shrink-0 cursor-pointer">
           <span id="sidebar-toggle-icon" class="material-symbols-outlined text-[20px]">menu_open</span>
         </button>
         <div class="min-w-0">
-          <h2 id="topbar-page-title" class="font-headline font-bold text-sm sm:text-[15px] text-on-surface tracking-tight truncate leading-tight">POS &amp; Live Kitchen</h2>
+          <h2 id="topbar-page-title" class="font-headline font-bold text-[13px] sm:text-[15px] text-on-surface tracking-tight truncate leading-tight">POS &amp; Live Kitchen</h2>
           <p id="topbar-page-subtitle" class="text-[11px] text-text-muted truncate hidden sm:block leading-tight">Kasir walk-in, antrean meja &amp; cetak struk</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
         <!-- Audio alert controls (preserves existing testSound + optional mute toggle) -->
         <div class="flex items-center bg-slate-100 rounded-xl p-0.5 border border-border-subtle">
-          <button type="button" onclick="testSound()" title="Coba Bunyi Notifikasi" class="text-xs text-text-muted hover:text-primary flex items-center gap-1 px-2.5 py-1 rounded-lg hover:bg-white transition-colors cursor-pointer">
+          <button type="button" onclick="testSound()" title="Coba Bunyi Notifikasi" class="text-xs text-text-muted hover:text-primary flex items-center gap-1 px-1.5 sm:px-2.5 py-1 rounded-lg hover:bg-white transition-colors cursor-pointer">
             <span class="material-symbols-outlined text-[16px]">volume_up</span>
-            <span class="hidden sm:inline font-medium">Audio Alert</span>
+            <span class="hidden md:inline font-medium">Audio Alert</span>
           </button>
           <button type="button" id="header-audio-toggle-btn" onclick="toggleAudioAlertEnabled()" title="Aktifkan / Bisukan Suara Notifikasi" class="w-7 h-7 rounded-lg flex items-center justify-center text-emerald-600 hover:bg-white transition-colors cursor-pointer">
             <span id="header-audio-toggle-icon" class="material-symbols-outlined text-[16px]">notifications_active</span>
@@ -306,21 +314,21 @@
         </div>
 
         <!-- Centralized Notification Bell with Unread Badge -->
-        <button type="button" id="notif-bell-btn" onclick="toggleNotificationDrawer()" title="Buka Pusat Notifikasi DORE POS" class="relative w-10 h-10 rounded-xl bg-slate-50 hover:bg-accent-light border border-border-subtle hover:border-blue-200 text-slate-600 hover:text-primary flex items-center justify-center transition-colors cursor-pointer shrink-0">
-          <span class="material-symbols-outlined text-[21px]">notifications</span>
+        <button type="button" id="notif-bell-btn" onclick="toggleNotificationDrawer()" title="Buka Pusat Notifikasi DORE POS" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-50 hover:bg-accent-light border border-border-subtle hover:border-blue-200 text-slate-600 hover:text-primary flex items-center justify-center transition-colors cursor-pointer shrink-0">
+          <span class="material-symbols-outlined text-[20px] sm:text-[21px]">notifications</span>
           <span id="notif-bell-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white font-headline font-bold text-[10px] ring-2 ring-white flex items-center justify-center shadow-sm">0</span>
         </button>
 
-        <span class="hidden md:block h-9 w-px bg-border-subtle"></span>
+        <span class="hidden lg:block h-9 w-px bg-border-subtle"></span>
 
         <!-- Live Clock & Date (WIB — Right-Aligned Stacked Typographic, Proportional) -->
-        <div class="hidden md:flex flex-col items-end justify-center text-right shrink-0 select-none">
+        <div class="hidden lg:flex flex-col items-end justify-center text-right shrink-0 select-none">
           <div class="flex items-baseline leading-none">
-            <span id="header-live-hm" class="font-headline font-extrabold text-[24px] tracking-tight text-on-surface tabular-nums leading-none">--:--</span>
-            <span id="header-live-sec" class="font-headline font-semibold text-[13px] text-slate-400 tabular-nums leading-none ml-0.5">:--</span>
+            <span id="header-live-hm" class="font-headline font-extrabold text-[22px] xl:text-[24px] tracking-tight text-on-surface tabular-nums leading-none">--:--</span>
+            <span id="header-live-sec" class="font-headline font-semibold text-[12px] xl:text-[13px] text-slate-400 tabular-nums leading-none ml-0.5">:--</span>
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-none ml-1.5">WIB</span>
           </div>
-          <span id="header-live-date" class="text-[13px] font-medium text-text-muted leading-none mt-1 tracking-tight">-</span>
+          <span id="header-live-date" class="text-[12px] xl:text-[13px] font-medium text-text-muted leading-none mt-1 tracking-tight">-</span>
         </div>
       </div>
 
@@ -331,7 +339,7 @@
     </header>
 
     <!-- Content-Area Tab Loading Overlay (keeps sidebar & topbar interactive) -->
-    <div id="tab-content-loader" class="hidden opacity-0 pointer-events-none fixed top-16 right-0 bottom-0 left-0 lg:left-64 z-[15] bg-bg-canvas/90 backdrop-blur-[2px] flex flex-col items-center justify-center transition-opacity duration-200 print-hide">
+    <div id="tab-content-loader" class="hidden opacity-0 pointer-events-none fixed top-14 sm:top-16 right-0 bottom-0 left-0 z-[15] bg-bg-canvas/90 backdrop-blur-[2px] flex flex-col items-center justify-center transition-opacity duration-200 print-hide">
       <div class="relative w-14 h-14 flex items-center justify-center mb-3">
         <div class="absolute inset-0 rounded-full border-2 border-primary/15"></div>
         <div class="absolute inset-0 rounded-full border-2 border-transparent border-t-primary animate-spin"></div>
@@ -342,33 +350,34 @@
     </div>
 
     <!-- Realtime Alert Banner Container -->
-    <div id="admin-toast-container" class="fixed top-20 right-6 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+    <div id="admin-toast-container" class="fixed top-16 sm:top-20 left-3 right-3 sm:left-auto sm:right-6 z-50 flex flex-col gap-2 sm:max-w-sm pointer-events-none"></div>
 
     <!-- CONTENT TABS -->
 
     <!-- TAB 1: POS & LIVE KITCHEN -->
-    <div id="view-pos" class="p-6 flex-1 flex flex-col gap-6">
+    <div id="view-pos" class="p-3 sm:p-4 lg:p-6 flex-1 flex flex-col gap-4 lg:gap-6">
       
       <!-- Dual Panel Grid -->
-      <div class="grid grid-cols-12 gap-6 flex-1 items-start">
+      <div class="grid grid-cols-12 gap-4 lg:gap-6 flex-1 items-start">
         
         <!-- LEFT PANEL: Live Table Orders Feed (Kitchen & Barista) -->
-        <div class="col-span-12 lg:col-span-6 flex flex-col gap-4">
+        <div class="col-span-12 lg:col-span-6 flex flex-col gap-3.5 sm:gap-4 min-w-0">
           <div class="bg-surface-card rounded-2xl border border-border-subtle shadow-sm overflow-hidden">
             <!-- Baris 1: Judul & Filter Status -->
-            <div class="p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-              <div class="flex items-center gap-3 min-w-0">
+            <div class="p-3.5 sm:p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-2.5 sm:gap-3">
+              <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
                   <span class="material-symbols-outlined text-[20px]">soup_kitchen</span>
                 </div>
                 <div class="min-w-0">
-                  <h3 class="font-headline font-bold text-sm text-on-surface leading-tight">Pesanan Meja Masuk</h3>
-                  <p class="text-[11px] text-text-muted leading-snug mt-0.5">Antrean Kasir &amp; Barista secara real-time</p>
+                  <h3 class="font-headline font-bold text-sm text-on-surface leading-tight truncate">Pesanan Meja Masuk</h3>
+                  <p class="text-[11px] text-text-muted leading-snug mt-0.5 truncate">Antrean Kasir &amp; Barista secara real-time</p>
                 </div>
               </div>
 
-              <!-- Filter Status Pills -->
-              <div class="flex items-center gap-0.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold text-slate-500 shrink-0 self-start xl:self-auto">
+              <!-- Filter Status Pills (Scrollable cleanly on mobile) -->
+              <div class="w-full xl:w-auto overflow-x-auto no-scrollbar -mx-0.5 px-0.5">
+              <div class="inline-flex items-center gap-0.5 bg-slate-100 p-1 rounded-xl text-xs font-semibold text-slate-500 shrink-0 min-w-max">
                 <button onclick="filterOrders('all')" id="order-filter-all" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white text-slate-700 shadow-sm font-bold whitespace-nowrap cursor-pointer">Semua</button>
                 <button onclick="filterOrders('pending')" id="order-filter-pending" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-rose-400 hover:bg-white/60 font-semibold whitespace-nowrap cursor-pointer">
                   <span>Baru</span>
@@ -382,6 +391,7 @@
                   <span>Belum Bayar</span>
                   <span id="order-badge-unpaid" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-white text-[10px] font-headline font-bold items-center justify-center leading-none tabular-nums">0</span>
                 </button>
+              </div>
               </div>
             </div>
 
@@ -465,17 +475,17 @@
               </div>
 
               <!-- Toggle Ganti Tanggal (Maks. 7 Hari Sebelumnya) -->
-              <div class="flex items-center justify-between gap-2 pt-1">
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
                 <div class="flex items-center gap-1">
-                  <button type="button" id="today-completed-prev-btn" onclick="shiftCompletedDate(-1)" title="Hari Sebelumnya" class="w-7 h-7 rounded-lg bg-white border border-border-subtle hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                  <button type="button" id="today-completed-prev-btn" onclick="shiftCompletedDate(-1)" title="Hari Sebelumnya" class="w-7 h-7 rounded-lg bg-white border border-border-subtle hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0">
                     <span class="material-symbols-outlined text-[16px]">chevron_left</span>
                   </button>
-                  <input type="date" id="today-completed-date-input" onchange="setCompletedDate(this.value)" class="h-7 px-2 bg-white border border-border-subtle rounded-lg text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"/>
-                  <button type="button" id="today-completed-next-btn" onclick="shiftCompletedDate(1)" title="Hari Berikutnya" class="w-7 h-7 rounded-lg bg-white border border-border-subtle hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+                  <input type="date" id="today-completed-date-input" onchange="setCompletedDate(this.value)" class="h-7 px-2 bg-white border border-border-subtle rounded-lg text-[11px] font-semibold text-slate-700 focus:outline-none focus:border-primary cursor-pointer min-w-[115px]"/>
+                  <button type="button" id="today-completed-next-btn" onclick="shiftCompletedDate(1)" title="Hari Berikutnya" class="w-7 h-7 rounded-lg bg-white border border-border-subtle hover:bg-slate-100 text-slate-600 flex items-center justify-center cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0">
                     <span class="material-symbols-outlined text-[16px]">chevron_right</span>
                   </button>
                 </div>
-                <div class="flex items-center gap-1.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
                   <button type="button" id="today-completed-reset-btn" onclick="setCompletedDate('today')" class="hidden h-7 px-2.5 rounded-lg bg-accent-light text-primary hover:bg-blue-100 font-headline font-bold text-[11px] cursor-pointer transition-colors">
                     Hari Ini
                   </button>
@@ -495,23 +505,23 @@
         </div>
 
         <!-- RIGHT PANEL: Walk-in POS Register (Kasir Langsung) -->
-        <div class="col-span-12 lg:col-span-6 flex flex-col gap-4">
-          <div class="bg-surface-card rounded-2xl border border-border-subtle p-4 shadow-sm">
-            <div class="flex items-center justify-between gap-2 mb-3 flex-wrap">
-              <div class="flex items-center gap-2">
-                <span class="material-symbols-outlined text-primary text-[22px]">point_of_sale</span>
-                <div>
-                  <h3 class="font-headline font-bold text-base text-on-surface leading-tight">Kasir &amp; Barista (Walk-In)</h3>
-                  <span class="text-[10px] text-text-muted block">Input pesanan langsung di meja bar</span>
+        <div class="col-span-12 lg:col-span-6 flex flex-col gap-3.5 sm:gap-4 min-w-0">
+          <div class="bg-surface-card rounded-2xl border border-border-subtle p-3.5 sm:p-4 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-3">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="material-symbols-outlined text-primary text-[22px] shrink-0">point_of_sale</span>
+                <div class="min-w-0">
+                  <h3 class="font-headline font-bold text-sm sm:text-base text-on-surface leading-tight truncate">Kasir &amp; Barista (Walk-In)</h3>
+                  <span class="text-[10px] text-text-muted block truncate">Input pesanan langsung di meja bar</span>
                 </div>
               </div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <button type="button" id="btn-cashier-printer" onclick="openPrinterModal('cashier')" title="Hubungkan Printer Thermal Kasir (Bluetooth / COM Port)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-border-subtle hover:border-primary text-[11px] font-headline font-semibold text-slate-600 hover:text-primary cursor-pointer transition-colors">
+              <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                <button type="button" id="btn-cashier-printer" onclick="openPrinterModal('cashier')" title="Hubungkan Printer Thermal Kasir (Bluetooth / COM Port)" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-border-subtle hover:border-primary text-[11px] font-headline font-semibold text-slate-600 hover:text-primary cursor-pointer transition-colors shrink-0">
                   <span id="cashier-printer-dot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
                   <span class="material-symbols-outlined text-[15px]">bluetooth</span>
-                  <span id="cashier-printer-btn-label" class="max-w-[115px] truncate">Printer Kasir</span>
+                  <span id="cashier-printer-btn-label" class="max-w-[105px] truncate">Printer Kasir</span>
                 </button>
-                <select id="pos-table-select" class="text-xs bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700">
+                <select id="pos-table-select" class="flex-1 sm:flex-none min-w-[130px] text-xs bg-slate-100 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-700">
                   <option value="Take Away">Take Away (Bungkus)</option>
                   <!-- Active tables synced dynamically from database -->
                 </select>
@@ -530,18 +540,18 @@
             </div>
 
             <!-- Compact POS Grid -->
-            <div class="grid grid-cols-3 gap-2.5 max-h-72 overflow-y-auto p-1" id="pos-products-grid">
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-2.5 max-h-80 sm:max-h-72 overflow-y-auto p-0.5 sm:p-1" id="pos-products-grid">
               <!-- Injected by JS -->
             </div>
           </div>
 
           <!-- POS Cart & Checkout Box -->
-          <div id="pos-cart-box" class="bg-surface-card rounded-2xl border border-border-subtle p-4 shadow-sm flex flex-col justify-between transition-colors">
-            <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div id="pos-cart-box" class="bg-surface-card rounded-2xl border border-border-subtle p-3.5 sm:p-4 shadow-sm flex flex-col justify-between transition-colors">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
               <h4 class="font-headline font-bold text-xs uppercase tracking-wider text-text-muted shrink-0">Keranjang Kasir</h4>
-              <div class="relative flex-1 max-w-[220px]">
+              <div class="relative w-full sm:flex-1 sm:max-w-[220px]">
                 <span class="material-symbols-outlined absolute left-2.5 top-1.5 text-slate-400 text-[16px] pointer-events-none">person</span>
-                <input type="text" id="pos-customer-name" required oninput="this.classList.remove('border-red-400','ring-1','ring-red-200')" placeholder="Nama pelanggan (wajib)..." class="w-full text-xs pl-8 pr-2.5 py-1 bg-slate-50 border border-border-subtle rounded-lg focus:outline-none focus:border-primary text-slate-800 placeholder:text-slate-400"/>
+                <input type="text" id="pos-customer-name" required oninput="this.classList.remove('border-red-400','ring-1','ring-red-200')" placeholder="Nama pelanggan (wajib)..." class="w-full text-xs pl-8 pr-2.5 py-1.5 sm:py-1 bg-slate-50 border border-border-subtle rounded-lg focus:outline-none focus:border-primary text-slate-800 placeholder:text-slate-400"/>
               </div>
             </div>
             
@@ -583,7 +593,7 @@
     </div>
 
     <!-- TAB 2: MANAJEMEN MEJA & QR -->
-    <div id="view-tables" class="p-6 flex-1 hidden flex-col gap-5">
+    <div id="view-tables" class="p-3 sm:p-4 lg:p-6 flex-1 hidden flex-col gap-4 lg:gap-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 print-hide">
         <div>
           <h2 class="font-headline font-bold text-xl text-on-surface">Manajemen Meja & QR Code</h2>
@@ -626,7 +636,7 @@
     </div>
 
     <!-- TAB 3: MANAJEMEN MENU -->
-    <div id="view-menu" class="p-6 flex-1 hidden flex-col gap-5">
+    <div id="view-menu" class="p-3 sm:p-4 lg:p-6 flex-1 hidden flex-col gap-4 lg:gap-5">
       <!-- Header & Ringkasan Stok -->
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
@@ -708,30 +718,32 @@
     </div>
 
     <!-- TAB 4: LAPORAN PENJUALAN -->
-    <div id="view-reports" class="p-6 flex-1 hidden flex-col gap-5">
+    <div id="view-reports" class="p-3 sm:p-4 lg:p-6 flex-1 hidden flex-col gap-4 lg:gap-5">
       <!-- Header & Filter Periode -->
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <h2 class="font-headline font-bold text-xl text-on-surface">Laporan & Analisis Penjualan</h2>
-          <p class="text-xs text-text-muted mt-0.5" id="rep-period-subtitle">Ringkasan performa dan transaksi DORE Coffee & Pastry.</p>
+          <h2 class="font-headline font-bold text-lg sm:text-xl text-on-surface">Laporan &amp; Analisis Penjualan</h2>
+          <p class="text-xs text-text-muted mt-0.5" id="rep-period-subtitle">Ringkasan performa dan transaksi DORE Coffee &amp; Pastry.</p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <!-- Period Preset Pills -->
-          <div class="inline-flex items-center bg-white p-1 rounded-xl border border-border-subtle shadow-xs text-xs font-semibold">
-            <button type="button" onclick="setReportPeriod('today')" id="rep-period-today" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-on-surface transition-colors cursor-pointer whitespace-nowrap">
+        <div class="flex items-center gap-2 max-w-full">
+          <!-- Period Preset Pills (scrollable on small phones) -->
+          <div class="flex-1 sm:flex-none overflow-x-auto no-scrollbar">
+          <div class="inline-flex items-center bg-white p-1 rounded-xl border border-border-subtle shadow-xs text-xs font-semibold min-w-max">
+            <button type="button" onclick="setReportPeriod('today')" id="rep-period-today" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-slate-600 hover:text-on-surface transition-colors cursor-pointer whitespace-nowrap">
               Hari Ini
             </button>
-            <button type="button" onclick="setReportPeriod('7d')" id="rep-period-7d" class="px-3 py-1.5 rounded-lg bg-primary text-white shadow-xs font-bold transition-colors cursor-pointer whitespace-nowrap">
+            <button type="button" onclick="setReportPeriod('7d')" id="rep-period-7d" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-primary text-white shadow-xs font-bold transition-colors cursor-pointer whitespace-nowrap">
               7 Hari Terakhir
             </button>
-            <button type="button" onclick="setReportPeriod('30d')" id="rep-period-30d" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-on-surface transition-colors cursor-pointer whitespace-nowrap">
+            <button type="button" onclick="setReportPeriod('30d')" id="rep-period-30d" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-slate-600 hover:text-on-surface transition-colors cursor-pointer whitespace-nowrap">
               30 Hari Terakhir
             </button>
-            <button type="button" onclick="setReportPeriod('custom')" id="rep-period-custom" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-on-surface transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1">
+            <button type="button" onclick="setReportPeriod('custom')" id="rep-period-custom" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-slate-600 hover:text-on-surface transition-colors cursor-pointer whitespace-nowrap flex items-center gap-1">
               <span class="material-symbols-outlined text-[15px]">date_range</span>
               <span>Custom</span>
             </button>
+          </div>
           </div>
 
           <button type="button" onclick="loadReports(true)" title="Muat Ulang Laporan" class="h-9 w-9 rounded-xl bg-white border border-border-subtle hover:bg-slate-50 text-slate-600 hover:text-primary flex items-center justify-center shadow-xs transition-colors cursor-pointer shrink-0">
@@ -742,16 +754,16 @@
 
       <!-- Custom Date Range Picker (tampil saat pilih Custom) -->
       <div id="rep-custom-range-bar" class="hidden bg-white p-3.5 rounded-2xl border border-border-subtle shadow-xs flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <span class="font-headline font-bold text-slate-700 flex items-center gap-1.5">
+        <div class="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto">
+          <span class="font-headline font-bold text-slate-700 flex items-center gap-1.5 w-full sm:w-auto">
             <span class="material-symbols-outlined text-[17px] text-primary">calendar_month</span>
             <span>Rentang Tanggal:</span>
           </span>
-          <input type="date" id="rep-start-date" class="h-8 px-2.5 bg-slate-50 border border-border-subtle rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"/>
+          <input type="date" id="rep-start-date" class="flex-1 sm:flex-none min-w-[125px] h-8 px-2.5 bg-slate-50 border border-border-subtle rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"/>
           <span class="text-slate-400 font-semibold">s/d</span>
-          <input type="date" id="rep-end-date" class="h-8 px-2.5 bg-slate-50 border border-border-subtle rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"/>
+          <input type="date" id="rep-end-date" class="flex-1 sm:flex-none min-w-[125px] h-8 px-2.5 bg-slate-50 border border-border-subtle rounded-lg text-xs font-semibold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"/>
         </div>
-        <button type="button" onclick="applyCustomReportRange()" class="px-3.5 py-1.5 rounded-xl bg-primary text-white font-headline font-bold text-xs shadow-xs hover:opacity-95 cursor-pointer">
+        <button type="button" onclick="applyCustomReportRange()" class="w-full sm:w-auto px-3.5 py-1.5 rounded-xl bg-primary text-white font-headline font-bold text-xs shadow-xs hover:opacity-95 cursor-pointer">
           Terapkan Periode
         </button>
       </div>
@@ -819,22 +831,22 @@
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-slate-100">
-          <div class="p-4">
+          <div class="p-3.5 sm:p-4">
             <span class="text-[11px] text-text-muted font-medium block">Omzet Penjualan (Sebelum PB1)</span>
             <span class="font-headline font-bold text-lg text-slate-800 mt-1 block tabular-nums" id="rep-net-sales">Rp 0</span>
             <span class="text-[10px] text-text-muted mt-0.5 block">Subtotal menu terjual (tanpa pajak)</span>
           </div>
-          <div class="p-4">
+          <div class="p-3.5 sm:p-4 sm:border-l lg:border-l-0 border-slate-100">
             <span class="text-[11px] text-text-muted font-medium block">Pajak PB1 (10%)</span>
             <span class="font-headline font-bold text-lg text-amber-700 mt-1 block tabular-nums" id="rep-tax-total">Rp 0</span>
             <span class="text-[10px] text-text-muted mt-0.5 block">Total pajak dari transaksi terbayar</span>
           </div>
-          <div class="p-4">
+          <div class="p-3.5 sm:p-4 sm:border-t lg:border-t-0 border-slate-100">
             <span class="text-[11px] text-text-muted font-medium block">Total Harga Modal (HPP)</span>
             <span class="font-headline font-bold text-lg text-rose-600 mt-1 block tabular-nums" id="rep-cogs-total">Rp 0</span>
             <span class="text-[10px] text-text-muted mt-0.5 block" id="rep-cogs-sub">0 dari 0 item terjual punya HPP</span>
           </div>
-          <div class="p-4 bg-emerald-50/35">
+          <div class="p-3.5 sm:p-4 bg-emerald-50/35 sm:border-t sm:border-l lg:border-t-0 lg:border-l-0 border-slate-100">
             <div class="flex items-center justify-between gap-1.5">
               <span class="text-[11px] text-emerald-900 font-semibold">Estimasi Laba Kotor</span>
               <span id="rep-gross-margin-pill" class="px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-headline font-bold tabular-nums">0%</span>
@@ -849,7 +861,7 @@
       <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
 
         <!-- Bar Chart: Tren Pendapatan Harian -->
-        <div class="bg-white rounded-2xl border border-border-subtle p-5 shadow-sm flex flex-col">
+        <div class="bg-white rounded-2xl border border-border-subtle p-3.5 sm:p-5 shadow-sm flex flex-col">
           <div class="flex items-start justify-between gap-2 mb-4">
             <div>
               <h3 class="font-headline font-bold text-sm text-on-surface" id="rep-rev-chart-title">Tren Pendapatan Harian</h3>
@@ -871,7 +883,7 @@
         </div>
 
         <!-- Donut Chart: Persentase Penjualan per Kategori Menu -->
-        <div class="bg-white rounded-2xl border border-border-subtle p-5 shadow-sm flex flex-col">
+        <div class="bg-white rounded-2xl border border-border-subtle p-3.5 sm:p-5 shadow-sm flex flex-col">
           <div class="flex items-start justify-between gap-2 mb-4">
             <div>
               <h3 class="font-headline font-bold text-sm text-on-surface">Penjualan per Kategori Menu</h3>
@@ -894,7 +906,7 @@
         </div>
 
         <!-- Line Chart: Tren Jumlah Transaksi Harian -->
-        <div class="bg-white rounded-2xl border border-border-subtle p-5 shadow-sm flex flex-col">
+        <div class="bg-white rounded-2xl border border-border-subtle p-3.5 sm:p-5 shadow-sm flex flex-col">
           <div class="flex items-start justify-between gap-2 mb-4">
             <div>
               <h3 class="font-headline font-bold text-sm text-on-surface" id="rep-tx-chart-title">Tren Jumlah Transaksi Harian</h3>
@@ -916,7 +928,7 @@
         </div>
 
         <!-- Analisis Jam Ramai -->
-        <div class="bg-white rounded-2xl border border-border-subtle p-5 shadow-sm flex flex-col">
+        <div class="bg-white rounded-2xl border border-border-subtle p-3.5 sm:p-5 shadow-sm flex flex-col">
           <div class="flex items-start justify-between gap-2 mb-4">
             <div>
               <h3 class="font-headline font-bold text-sm text-on-surface">Analisis Jam Ramai</h3>
@@ -939,19 +951,19 @@
         </div>
 
         <!-- Combo Chart: 1 Batang (HPP + Laba Kotor) + Label Omzet + Garis Margin (%) -->
-        <div class="bg-white rounded-2xl border border-border-subtle p-5 shadow-sm flex flex-col">
+        <div class="bg-white rounded-2xl border border-border-subtle p-3.5 sm:p-5 shadow-sm flex flex-col">
           <div class="flex items-start justify-between gap-2 mb-3">
-            <div>
+            <div class="min-w-0">
               <h3 class="font-headline font-bold text-sm text-on-surface" id="rep-profit-chart-title">Omzet, HPP, Laba Kotor &amp; Margin</h3>
               <p class="text-[11px] text-text-muted mt-0.5" id="rep-profit-chart-sub">Tumpukan HPP &amp; laba kotor (= omzet sebelum PB1) dengan label omzet &amp; tren margin %</p>
             </div>
             <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-headline font-bold text-[11px] shrink-0 tabular-nums" id="rep-profit-chart-badge">Margin 0%</span>
           </div>
-          <div class="flex items-center flex-wrap gap-x-4 gap-y-1.5 mb-3 text-[11px] font-semibold text-slate-600">
+          <div class="flex items-center flex-wrap gap-x-3 sm:gap-x-4 gap-y-1.5 mb-3 text-[11px] font-semibold text-slate-600">
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#E11D48] shrink-0"></span>Harga Modal (HPP)</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#059669] shrink-0"></span>Estimasi Laba Kotor</span>
             <span class="inline-flex items-center gap-1.5"><span class="w-4 border-t-2 border-dashed border-[#1E3A8A] shrink-0"></span>Margin Kotor (%)</span>
-            <span class="inline-flex items-center gap-1.5 text-[10px] font-medium text-text-muted ml-auto">Angka di atas batang = Omzet</span>
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-medium text-text-muted sm:ml-auto">Angka di atas batang = Omzet</span>
           </div>
           <div class="relative h-64 w-full">
             <canvas id="chart-profit-compare"></canvas>
@@ -963,7 +975,7 @@
         </div>
 
         <!-- Doughnut Chart: Komposisi Pendapatan Kotor (Laba, HPP, Pajak PB1) -->
-        <div class="bg-white rounded-2xl border border-border-subtle p-5 shadow-sm flex flex-col">
+        <div class="bg-white rounded-2xl border border-border-subtle p-3.5 sm:p-5 shadow-sm flex flex-col">
           <div class="flex items-start justify-between gap-2 mb-4">
             <div>
               <h3 class="font-headline font-bold text-sm text-on-surface">Komposisi Pendapatan Kotor</h3>
@@ -988,7 +1000,7 @@
       </div>
 
       <!-- 3. Perbandingan Donat: Food & Snack vs Drink & Coffee (1 Card Terpadu) -->
-      <div class="bg-white rounded-2xl border border-border-subtle p-5 shadow-sm">
+      <div class="bg-white rounded-2xl border border-border-subtle p-3.5 sm:p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
           <div>
             <h3 class="font-headline font-bold text-base text-on-surface">Perbandingan Menu per Grup</h3>
@@ -1015,7 +1027,7 @@
               <span id="rep-food-donut-badge" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 border border-amber-200/70 font-headline font-bold text-[11px] shrink-0 tabular-nums">0 pcs</span>
             </div>
             <div class="flex flex-col sm:flex-row items-center gap-5 flex-1">
-              <div class="relative w-44 h-44 shrink-0">
+              <div class="relative w-40 h-40 sm:w-44 sm:h-44 shrink-0">
                 <canvas id="chart-food-donut"></canvas>
                 <div id="chart-food-center" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
                   <span class="text-[10px] font-medium text-text-muted leading-none">Total</span>
@@ -1041,7 +1053,7 @@
               <span id="rep-drink-donut-badge" class="px-2.5 py-1 rounded-lg bg-blue-50 text-primary border border-blue-200/70 font-headline font-bold text-[11px] shrink-0 tabular-nums">0 pcs</span>
             </div>
             <div class="flex flex-col sm:flex-row items-center gap-5 flex-1">
-              <div class="relative w-44 h-44 shrink-0">
+              <div class="relative w-40 h-40 sm:w-44 sm:h-44 shrink-0">
                 <canvas id="chart-drink-donut"></canvas>
                 <div id="chart-drink-center" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
                   <span class="text-[10px] font-medium text-text-muted leading-none">Total</span>
@@ -1060,7 +1072,7 @@
       </div>
 
       <!-- 4. Menu Paling Laris dengan Toggle Qty / Omzet -->
-      <div class="bg-white rounded-2xl border border-border-subtle p-5 shadow-sm">
+      <div class="bg-white rounded-2xl border border-border-subtle p-3.5 sm:p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
           <div>
             <div class="flex items-center gap-2">
@@ -1090,23 +1102,25 @@
     </div>
 
     <!-- TAB 5: RIWAYAT PENJUALAN -->
-    <div id="view-history" class="p-6 flex-1 hidden flex-col gap-5">
+    <div id="view-history" class="p-3 sm:p-4 lg:p-6 flex-1 hidden flex-col gap-4 lg:gap-5">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
-          <h2 class="font-headline font-bold text-xl text-on-surface">Riwayat Penjualan</h2>
-          <p class="text-xs text-text-muted mt-0.5">Rekap transaksi penjualan harian seluruh meja & take away (maks. 6 bulan terakhir).</p>
+          <h2 class="font-headline font-bold text-lg sm:text-xl text-on-surface">Riwayat Penjualan</h2>
+          <p class="text-xs text-text-muted mt-0.5">Rekap transaksi penjualan harian seluruh meja &amp; take away (maks. 6 bulan terakhir).</p>
         </div>
 
         <!-- Search & Filter Controls -->
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="relative">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 w-full md:w-auto">
+          <div class="relative w-full sm:w-52">
             <span class="material-symbols-outlined absolute left-2.5 top-2 text-text-muted text-[17px]">search</span>
-            <input type="search" id="sales-history-search" oninput="renderSalesHistory()" placeholder="Cari order, meja, menu..." class="h-9 pl-8 pr-3 bg-white border border-border-subtle rounded-xl text-xs focus:outline-none focus:border-primary w-52"/>
+            <input type="search" id="sales-history-search" oninput="renderSalesHistory()" placeholder="Cari order, meja, menu..." class="h-9 pl-8 pr-3 bg-white border border-border-subtle rounded-xl text-xs focus:outline-none focus:border-primary w-full"/>
           </div>
-          <input type="date" id="sales-history-date-input" onchange="selectSalesHistoryDate(this.value || 'all')" class="h-9 px-2.5 bg-white border border-border-subtle rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"/>
-          <button type="button" onclick="selectSalesHistoryDate('all')" id="sales-history-reset-btn" class="hidden h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-primary font-headline font-bold text-xs cursor-pointer">
-            Reset Tanggal
-          </button>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <input type="date" id="sales-history-date-input" onchange="selectSalesHistoryDate(this.value || 'all')" class="flex-1 sm:flex-none h-9 px-2.5 bg-white border border-border-subtle rounded-xl text-xs font-semibold text-slate-700 focus:outline-none focus:border-primary cursor-pointer"/>
+            <button type="button" onclick="selectSalesHistoryDate('all')" id="sales-history-reset-btn" class="hidden h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-primary font-headline font-bold text-xs cursor-pointer shrink-0">
+              Reset
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1169,7 +1183,7 @@
     </div>
 
     <!-- TAB 6: KELOLA AKUN KARYAWAN (Owner & Admin Only) -->
-    <div id="view-accounts" class="p-6 flex-1 hidden flex-col gap-5">
+    <div id="view-accounts" class="p-3 sm:p-4 lg:p-6 flex-1 hidden flex-col gap-4 lg:gap-5">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h2 class="font-headline font-bold text-xl text-on-surface">Kelola Akun Karyawan</h2>
@@ -1232,7 +1246,7 @@
     </div>
 
     <!-- TAB 7: RIWAYAT AKTIVITAS KARYAWAN (Owner & Admin Only) -->
-    <div id="view-activity" class="p-6 flex-1 hidden flex-col gap-5">
+    <div id="view-activity" class="p-3 sm:p-4 lg:p-6 flex-1 hidden flex-col gap-4 lg:gap-5">
       <!-- Page Header -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
@@ -1345,18 +1359,18 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="text-[11px] font-semibold text-text-muted">Rentang Tanggal:</span>
-            <input type="date" id="act-filter-start" onchange="resetActivityPageAndLoad()" class="h-8 px-2.5 rounded-lg border border-border-subtle bg-white text-xs font-medium text-slate-700 focus:border-primary focus:outline-none"/>
+          <div class="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto">
+            <span class="text-[11px] font-semibold text-text-muted w-full sm:w-auto">Rentang Tanggal:</span>
+            <input type="date" id="act-filter-start" onchange="resetActivityPageAndLoad()" class="flex-1 sm:flex-none min-w-[125px] h-8 px-2.5 rounded-lg border border-border-subtle bg-white text-xs font-medium text-slate-700 focus:border-primary focus:outline-none"/>
             <span class="text-slate-400">s/d</span>
-            <input type="date" id="act-filter-end" onchange="resetActivityPageAndLoad()" class="h-8 px-2.5 rounded-lg border border-border-subtle bg-white text-xs font-medium text-slate-700 focus:border-primary focus:outline-none"/>
-            <select id="act-filter-status" onchange="resetActivityPageAndLoad()" class="h-8 px-2.5 rounded-lg border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+            <input type="date" id="act-filter-end" onchange="resetActivityPageAndLoad()" class="flex-1 sm:flex-none min-w-[125px] h-8 px-2.5 rounded-lg border border-border-subtle bg-white text-xs font-medium text-slate-700 focus:border-primary focus:outline-none"/>
+            <select id="act-filter-status" onchange="resetActivityPageAndLoad()" class="w-full sm:w-auto h-8 px-2.5 rounded-lg border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
               <option value="all">Semua Status</option>
               <option value="success">Berhasil</option>
               <option value="failed">Gagal</option>
             </select>
           </div>
-          <button type="button" onclick="resetActivityFilters()" class="h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors">
+          <button type="button" onclick="resetActivityFilters()" class="w-full sm:w-auto justify-center h-8 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors">
             <span class="material-symbols-outlined text-[15px]">filter_alt_off</span>
             <span>Reset Filter</span>
           </button>
@@ -1418,7 +1432,7 @@
     </div>
 
     <!-- TAB 8: RIWAYAT NOTIFIKASI DORE POS -->
-    <div id="view-notifications" class="p-6 flex-1 hidden flex-col gap-5">
+    <div id="view-notifications" class="p-3 sm:p-4 lg:p-6 flex-1 hidden flex-col gap-4 lg:gap-5">
       <!-- Page Header -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
@@ -1499,13 +1513,13 @@
       </div>
 
       <!-- Search & Filter Bar -->
-      <div class="bg-surface-card p-4 rounded-2xl border border-border-subtle shadow-sm flex flex-col lg:flex-row gap-3">
+      <div class="bg-surface-card p-3.5 sm:p-4 rounded-2xl border border-border-subtle shadow-sm flex flex-col lg:flex-row gap-2.5 sm:gap-3">
         <div class="relative flex-1">
           <span class="material-symbols-outlined text-[18px] text-slate-400 absolute left-3 top-1/2 -translate-y-1/2">search</span>
           <input type="text" id="notif-page-search" oninput="debouncedLoadNotificationsPage()" placeholder="Cari judul, ID pesanan, nama menu, atau detail notifikasi..." class="w-full h-9 pl-9 pr-3 rounded-xl border border-border-subtle bg-slate-50 focus:bg-white focus:border-primary focus:outline-none text-xs text-slate-800"/>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="notif-page-filter-cat" onchange="resetNotifPageAndLoad()" class="h-9 px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+          <select id="notif-page-filter-cat" onchange="resetNotifPageAndLoad()" class="col-span-2 sm:col-span-1 h-9 px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
             <option value="all">Semua Kategori</option>
             <option value="orders">Pesanan (Orders)</option>
             <option value="payments">Pembayaran (Payments)</option>
@@ -1516,23 +1530,23 @@
             <option value="employee_activities" data-owner-admin-only="1">Aktivitas Karyawan</option>
             <option value="security" data-owner-admin-only="1">Keamanan (Security)</option>
           </select>
-          <select id="notif-page-filter-status" onchange="resetNotifPageAndLoad()" class="h-9 px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+          <select id="notif-page-filter-status" onchange="resetNotifPageAndLoad()" class="h-9 px-2.5 sm:px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
             <option value="all">Semua Status</option>
             <option value="unread">Belum Dibaca</option>
             <option value="read">Sudah Dibaca</option>
           </select>
-          <select id="notif-page-filter-sev" onchange="resetNotifPageAndLoad()" class="h-9 px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
+          <select id="notif-page-filter-sev" onchange="resetNotifPageAndLoad()" class="h-9 px-2.5 sm:px-3 rounded-xl border border-border-subtle bg-white text-xs font-semibold text-slate-700 focus:border-primary focus:outline-none">
             <option value="all">Semua Prioritas</option>
             <option value="error">Penting / Kritis</option>
             <option value="warning">Peringatan</option>
             <option value="success">Sukses</option>
             <option value="info">Informasi</option>
           </select>
-          <label data-owner-only="1" class="hidden h-9 px-3 rounded-xl border border-purple-200 bg-purple-50 text-purple-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <label data-owner-only="1" class="hidden h-9 px-3 rounded-xl border border-purple-200 bg-purple-50 text-purple-800 text-xs font-semibold inline-flex items-center justify-center sm:justify-start gap-1.5 cursor-pointer select-none">
             <input type="checkbox" id="notif-owner-include-cleared" onchange="resetNotifPageAndLoad()" class="rounded border-purple-300 text-primary focus:ring-primary cursor-pointer"/>
             <span>Riwayat Global</span>
           </label>
-          <button type="button" onclick="resetNotificationPageFilters()" class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors">
+          <button type="button" onclick="resetNotificationPageFilters()" class="col-span-2 sm:col-span-1 justify-center h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold text-xs inline-flex items-center gap-1 cursor-pointer transition-colors">
             <span class="material-symbols-outlined text-[15px]">filter_alt_off</span>
             <span>Reset</span>
           </button>
@@ -1564,7 +1578,7 @@
     </div>
 
     <!-- TAB 9: ULASAN & KRITIK SARAN PELANGGAN (Owner & Admin Only) -->
-    <div id="view-feedback" class="p-6 flex-1 hidden flex-col gap-5">
+    <div id="view-feedback" class="p-3 sm:p-4 lg:p-6 flex-1 hidden flex-col gap-4 lg:gap-5">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div>
           <h2 class="font-headline font-bold text-xl text-on-surface">Ulasan & Kritik Saran Pelanggan</h2>
@@ -1635,7 +1649,7 @@
     </div>
 
     <!-- TAB 10: PENGATURAN TOKO (Owner & Admin Only — UC-11) -->
-    <div id="view-settings" class="p-6 flex-1 hidden flex-col gap-5">
+    <div id="view-settings" class="p-3 sm:p-4 lg:p-6 flex-1 hidden flex-col gap-4 lg:gap-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 class="font-headline font-bold text-xl text-on-surface">Pengaturan Toko</h2>
@@ -1784,7 +1798,7 @@
   </div>
 
   <!-- THERMAL PRINTER MODAL (Dual Role: Printer Kasir Struk + Printer Dapur KOT) -->
-  <div id="kitchen-printer-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeKitchenPrinterModal()">
+  <div id="kitchen-printer-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closeKitchenPrinterModal()">
     <div class="bg-surface-card w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col">
       <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
@@ -1877,7 +1891,7 @@
   </div>
 
   <!-- PAYMENT & RECEIPT MODAL -->
-  <div id="payment-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div id="payment-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-[scale_0.2s]">
       <!-- Modal Header -->
       <div class="p-4 border-b border-border-subtle flex items-center justify-between">
@@ -1985,7 +1999,7 @@
   </div>
 
   <!-- TABLE MANAGE MODAL (Tambah 1 / Tambah Massal / Edit Meja) -->
-  <div id="table-manage-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeTableManageModal()">
+  <div id="table-manage-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closeTableManageModal()">
     <div class="bg-surface-card w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
       <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
@@ -2084,8 +2098,8 @@
   </div>
 
   <!-- TABLE ORDER HISTORY MODAL -->
-  <div id="table-history-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeTableHistoryModal()">
-    <div class="bg-surface-card w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+  <div id="table-history-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closeTableHistoryModal()">
+    <div class="bg-surface-card w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
       <!-- Modal Header -->
       <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-3">
@@ -2135,8 +2149,8 @@
   </div>
 
   <!-- EDIT MENU MODAL -->
-  <div id="edit-menu-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeEditMenuModal()">
-    <div class="bg-surface-card w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
+  <div id="edit-menu-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closeEditMenuModal()">
+    <div class="bg-surface-card w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
       <!-- Modal Header -->
       <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
@@ -2349,7 +2363,7 @@
   </div>
 
   <!-- QUICK STOCK MANAGEMENT MODAL -->
-  <div id="quick-stock-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeQuickStockModal()">
+  <div id="quick-stock-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closeQuickStockModal()">
     <div class="bg-surface-card w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden flex flex-col">
       <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -2411,8 +2425,8 @@
   </div>
 
   <!-- MANAGE CATEGORIES MODAL (KELOLA KATEGORI) -->
-  <div id="manage-categories-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeManageCategoriesModal()">
-    <div class="bg-surface-card w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+  <div id="manage-categories-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closeManageCategoriesModal()">
+    <div class="bg-surface-card w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh]">
       <!-- Modal Header -->
       <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2.5">
@@ -2544,7 +2558,7 @@
   </div>
 
   <!-- PROFILE SETTINGS & CHANGE PASSWORD MODAL -->
-  <div id="profile-settings-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeProfileSettingsModal()">
+  <div id="profile-settings-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closeProfileSettingsModal()">
     <div class="bg-surface-card w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
       <!-- Modal Header -->
       <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50">
@@ -2678,7 +2692,7 @@
   </div>
 
   <!-- MODAL TAMBAH / EDIT AKUN KARYAWAN -->
-  <div id="create-account-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeAccountFormModal()">
+  <div id="create-account-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closeAccountFormModal()">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
       <div class="p-4 border-b border-border-subtle flex items-center justify-between">
         <div class="flex items-center gap-2.5">
@@ -2729,7 +2743,7 @@
   </div>
 
   <!-- MODAL KONFIRMASI LOGOUT -->
-  <div id="logout-confirm-modal" class="fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeLogoutConfirmModal()">
+  <div id="logout-confirm-modal" class="fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closeLogoutConfirmModal()">
     <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-border-subtle overflow-hidden">
       <div class="p-6 text-center">
         <div class="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center mx-auto mb-3.5">
@@ -2762,7 +2776,7 @@
   </div>
 
   <!-- MODAL RESET PASSWORD KARYAWAN -->
-  <div id="reset-password-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeResetPasswordModal()">
+  <div id="reset-password-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closeResetPasswordModal()">
     <div class="w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
       <div class="p-4 border-b border-border-subtle flex items-center justify-between">
         <div class="flex items-center gap-2">
@@ -2796,8 +2810,8 @@
   </div>
 
   <!-- MODAL DETAIL KARYAWAN (Terintegrasi dengan Tab Riwayat Aktivitas Karyawan) -->
-  <div id="account-detail-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeAccountDetailModal()">
-    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+  <div id="account-detail-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closeAccountDetailModal()">
+    <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
       <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50/70">
         <div class="flex items-center gap-3 min-w-0">
           <div id="acc-det-avatar" class="w-11 h-11 rounded-full bg-primary text-white flex items-center justify-center font-headline font-bold text-sm overflow-hidden shrink-0">A</div>
@@ -2862,8 +2876,8 @@
   </div>
 
   <!-- MODAL DETAIL AKTIVITAS (Before vs After Inspector) -->
-  <div id="activity-detail-modal" class="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeActivityDetailModal()">
-    <div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh]">
+  <div id="activity-detail-modal" class="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closeActivityDetailModal()">
+    <div class="w-full max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90dvh]">
       <div class="p-4 border-b border-border-subtle flex items-center justify-between bg-slate-50/80">
         <div class="flex items-center gap-2.5 min-w-0">
           <div id="act-det-icon-wrap" class="w-9 h-9 rounded-xl bg-blue-50 text-primary flex items-center justify-center shrink-0">
@@ -2919,7 +2933,7 @@
 
   <!-- CENTRALIZED NOTIFICATION DRAWER (Right-Side Slide-Over) -->
   <div id="notification-drawer-backdrop" onclick="closeNotificationDrawer()" class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-[1px] hidden transition-opacity"></div>
-  <aside id="notification-drawer" aria-label="Pusat Notifikasi DORE POS" class="fixed top-0 right-0 z-50 h-screen w-full max-w-md bg-white border-l border-border-subtle shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+  <aside id="notification-drawer" aria-label="Pusat Notifikasi DORE POS" class="fixed top-0 right-0 z-50 h-[100dvh] w-full max-w-md bg-white border-l border-border-subtle shadow-2xl transform translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
     <!-- Drawer Header -->
     <div class="px-5 py-4 border-b border-border-subtle bg-slate-50/80 flex items-center justify-between gap-2 shrink-0">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -3010,7 +3024,7 @@
   </aside>
 
   <!-- MODAL DETAIL ULASAN PELANGGAN (Deep-Linked from Feedback Notifications) -->
-  <div id="feedback-detail-modal" class="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closeFeedbackDetailModal()">
+  <div id="feedback-detail-modal" class="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closeFeedbackDetailModal()">
     <div class="w-full max-w-lg bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
       <div class="p-4 border-b border-border-subtle bg-slate-50/80 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -3052,7 +3066,7 @@
   </div>
 
   <!-- MODAL KUSTOMISASI MENU KASIR (Walk-In POS — Seragam dengan User Page) -->
-  <div id="pos-customize-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target === this) closePosCustomizeModal()">
+  <div id="pos-customize-modal" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-2.5 sm:p-4" onclick="if(event.target === this) closePosCustomizeModal()">
     <div class="w-full max-w-md bg-surface-card rounded-3xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-border-subtle">
       <!-- Header -->
       <div class="px-5 py-3.5 flex items-center justify-between border-b border-border-subtle bg-white shrink-0">
@@ -3311,18 +3325,22 @@
         if (icon) icon.textContent = 'menu';
         if (backdrop) backdrop.classList.add('hidden');
       }
+      if (typeof syncTabLoaderPosition === 'function') {
+        setTimeout(syncTabLoaderPosition, 50);
+      }
     }
 
     function toggleSidebar(forceState) {
       isSidebarOpen = typeof forceState === 'boolean' ? forceState : !isSidebarOpen;
-      if (window.innerWidth >= 1024) {
+      if (window.innerWidth >= 1280) {
         localStorage.setItem('dore_sidebar_collapsed', isSidebarOpen ? '0' : '1');
       }
       applySidebarState();
     }
 
     (function initSidebarState() {
-      if (window.innerWidth < 1024) {
+      if (window.innerWidth < 1280) {
+        // Default tertutup di HP, tablet, dan laptop kecil 11"–12" agar area konten lega
         isSidebarOpen = false;
       } else {
         isSidebarOpen = localStorage.getItem('dore_sidebar_collapsed') !== '1';
