@@ -132,7 +132,7 @@
       opacity: 0;
       overscroll-behavior: contain;
       touch-action: none;
-      transition: opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1);
       will-change: opacity;
     }
     .modal-backdrop.is-open {
@@ -143,14 +143,13 @@
       max-height: 92dvh;
       touch-action: auto;
       overscroll-behavior: contain;
-      transform: translateY(32px);
-      opacity: 0;
-      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-      will-change: transform, opacity;
+      transform: translate3d(0, 100%, 0);
+      transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+      will-change: transform;
     }
     .modal-backdrop.is-open .modal-sheet {
-      transform: translateY(0);
-      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
     }
     .modal-backdrop .modal-dialog {
       max-height: 92vh;
@@ -1081,15 +1080,14 @@
       lockBodyScroll();
       el.classList.remove('hidden');
       el.classList.add('flex');
-      // Force reflow on next frame so CSS transition runs smoothly
+      // Commit initial off-screen translate3d(0, 100%, 0) frame before transitioning
+      void el.offsetHeight;
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          el.classList.add('is-open');
-        });
+        el.classList.add('is-open');
       });
     }
 
-    function closeAnimatedModal(id, delayMs = 300) {
+    function closeAnimatedModal(id, delayMs = 320) {
       const el = document.getElementById(id);
       if (!el) return;
       el.classList.remove('is-open');
