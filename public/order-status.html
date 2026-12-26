@@ -110,16 +110,21 @@
       transform-origin: left center;
     }
 
-    /* Unified Smooth Motion System (GPU-accelerated: transform & opacity) */
+    /* Unified Smooth Motion System (iOS Safari GPU-ready: no display:none or blur recompositing) */
     .modal-backdrop {
+      visibility: hidden;
       opacity: 0;
+      pointer-events: none;
       overscroll-behavior: contain;
       touch-action: none;
-      transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+      transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.32s;
       will-change: opacity;
     }
     .modal-backdrop.is-open {
+      visibility: visible;
       opacity: 1;
+      pointer-events: auto;
+      transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
     }
     .modal-backdrop .modal-sheet {
       max-height: 90vh;
@@ -129,23 +134,27 @@
       transform: translate3d(0, 100%, 0);
       transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
       will-change: transform;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
     .modal-backdrop.is-open .modal-sheet {
       transform: translate3d(0, 0, 0);
-      transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+      transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
     }
     .modal-backdrop .modal-dialog {
       max-height: 92vh;
       max-height: 92dvh;
       touch-action: auto;
       overscroll-behavior: contain;
-      transform: translateY(12px) scale(0.96);
+      transform: translate3d(0, 16px, 0) scale(0.96);
       opacity: 0;
-      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.2s cubic-bezier(0.32, 0.72, 0, 1);
       will-change: transform, opacity;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
     }
     .modal-backdrop.is-open .modal-dialog {
-      transform: translateY(0) scale(1);
+      transform: translate3d(0, 0, 0) scale(1);
       opacity: 1;
     }
     .modal-scroll-body {
@@ -360,7 +369,7 @@
   </main>
 
   <!-- Modal Struk Digital Pelanggan (QRIS Instan) -->
-  <div id="digital-receipt-modal" onclick="if (event.target === this) closeDigitalReceiptModal()" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 modal-backdrop">
+  <div id="digital-receipt-modal" onclick="if (event.target === this) closeDigitalReceiptModal()" class="fixed inset-0 z-50 bg-slate-950/55 flex items-center justify-center p-4 modal-backdrop">
     <div class="w-full max-w-sm bg-white rounded-3xl p-6 shadow-2xl relative max-h-[92vh] flex flex-col modal-dialog">
       
       <!-- Close button on top right -->
@@ -443,7 +452,7 @@
   </div>
 
   <!-- Panggil Pelayan & Bantuan Modal (Bottom Sheet with Animations) -->
-  <div id="waiter-modal" onclick="if (event.target === this) closeWaiterModal()" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden flex-col justify-end modal-backdrop">
+  <div id="waiter-modal" onclick="if (event.target === this) closeWaiterModal()" class="fixed inset-0 z-50 bg-slate-950/55 flex flex-col justify-end modal-backdrop">
     <div class="w-full max-w-md mx-auto bg-surface-card rounded-t-[28px] max-h-[90vh] flex flex-col shadow-2xl modal-sheet">
       <!-- Header -->
       <div class="px-5 py-4 border-b border-border-subtle flex items-center justify-between shrink-0 bg-white rounded-t-[28px]">
@@ -598,27 +607,38 @@
         modalCloseTimers.delete(id);
       }
       openModalIds.add(id);
-      lockBodyScroll();
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-      void el.offsetHeight;
+      el.setAttribute('aria-hidden', 'false');
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
       requestAnimationFrame(() => {
         el.classList.add('is-open');
       });
+      const lockTimer = setTimeout(() => {
+        if (openModalIds.size > 0) lockBodyScroll();
+      }, 420);
+      modalCloseTimers.set(id + ':lock', lockTimer);
     }
 
     function closeAnimatedModal(id, delayMs = 320) {
       const el = document.getElementById(id);
       if (!el) return;
+      const lockTimer = modalCloseTimers.get(id + ':lock');
+      if (lockTimer) {
+        clearTimeout(lockTimer);
+        modalCloseTimers.delete(id + ':lock');
+      }
       el.classList.remove('is-open');
+      el.setAttribute('aria-hidden', 'true');
       const pendingTimer = modalCloseTimers.get(id);
       if (pendingTimer) clearTimeout(pendingTimer);
       const timer = setTimeout(() => {
-        el.classList.add('hidden');
-        el.classList.remove('flex');
         modalCloseTimers.delete(id);
         openModalIds.delete(id);
-        unlockBodyScroll();
+        if (openModalIds.size === 0) {
+          document.documentElement.style.overflow = '';
+          unlockBodyScroll();
+          document.body.style.overflow = '';
+        }
       }, delayMs);
       modalCloseTimers.set(id, timer);
     }
