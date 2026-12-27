@@ -1344,11 +1344,11 @@
     function getCustomerBadgeClass(badge) {
       const b = String(badge || '').trim().toLowerCase();
       if (!b) return '';
-      if (b === 'best seller') return 'bg-primary text-white';
-      if (b === 'new menu' || b === 'baru') return 'bg-emerald-600 text-white';
-      if (b === 'recommended' || b === 'favorit') return 'bg-indigo-600 text-white';
-      if (b === 'promo') return 'bg-rose-600 text-white';
-      return 'bg-primary text-white';
+      if (b === 'best seller') return 'bg-blue-50 text-primary border border-blue-200/80';
+      if (b === 'new menu' || b === 'baru') return 'bg-emerald-50 text-emerald-700 border border-emerald-200/80';
+      if (b === 'recommended' || b === 'favorit') return 'bg-indigo-50 text-indigo-700 border border-indigo-200/80';
+      if (b === 'promo') return 'bg-rose-50 text-rose-700 border border-rose-200/80';
+      return 'bg-blue-50 text-primary border border-blue-200/80';
     }
 
     function isProductOrderable(p) {
@@ -1405,11 +1405,6 @@
         }">
           <div class="relative w-full aspect-square overflow-hidden bg-slate-100">
             <img src="${p.image}" alt="${p.name}" loading="lazy" onerror="this.src='/logo-dore.png?v=2'" class="w-full h-full object-cover ${orderable ? 'group-hover:scale-105 transition-transform duration-300' : 'grayscale-[40%]'}"/>
-            ${p.badge ? `
-              <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full font-headline font-bold text-[10px] shadow-sm ${getCustomerBadgeClass(p.badge)}">
-                ${p.badge}
-              </span>
-            ` : ''}
             ${isLow ? `
               <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-amber-50/95 text-amber-800 border border-amber-200 font-headline font-bold text-[9px] shadow-xs">
                 Sisa ${stock}
@@ -1425,7 +1420,14 @@
           </div>
           <div class="p-3 flex flex-col flex-1 justify-between">
             <div>
-              <span class="text-[10px] font-bold text-text-muted uppercase tracking-wider block">${getCustomerCategoryName(p.category)}</span>
+              <div class="flex items-center flex-wrap gap-x-1.5 gap-y-1 min-w-0 mb-1">
+                <span class="text-[10px] font-bold text-text-muted uppercase tracking-wider truncate">${getCustomerCategoryName(p.category)}</span>
+                ${p.badge ? `
+                  <span class="inline-flex items-center px-1.5 py-0.5 rounded-md font-headline font-bold text-[9px] leading-none shrink-0 whitespace-nowrap ${getCustomerBadgeClass(p.badge)}">
+                    ${p.badge}
+                  </span>
+                ` : ''}
+              </div>
               <h3 class="font-headline font-bold text-sm text-on-surface mt-0.5 leading-snug">${p.name}</h3>
               <p class="text-[11px] text-text-muted mt-0.5 leading-snug">${p.description || ''}</p>
             </div>

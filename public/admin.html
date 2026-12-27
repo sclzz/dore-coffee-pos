@@ -1028,8 +1028,8 @@
             </div>
             <div class="flex flex-col sm:flex-row items-center gap-5 flex-1">
               <div class="relative w-40 h-40 sm:w-44 sm:h-44 shrink-0">
-                <canvas id="chart-food-donut"></canvas>
-                <div id="chart-food-center" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                <canvas id="chart-food-donut" class="relative z-10"></canvas>
+                <div id="chart-food-center" class="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-3">
                   <span class="text-[10px] font-medium text-text-muted leading-none">Total</span>
                   <span class="font-headline font-extrabold text-sm text-on-surface mt-1 tabular-nums leading-tight" id="rep-food-center-val">0 pcs</span>
                 </div>
@@ -1054,8 +1054,8 @@
             </div>
             <div class="flex flex-col sm:flex-row items-center gap-5 flex-1">
               <div class="relative w-40 h-40 sm:w-44 sm:h-44 shrink-0">
-                <canvas id="chart-drink-donut"></canvas>
-                <div id="chart-drink-center" class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                <canvas id="chart-drink-donut" class="relative z-10"></canvas>
+                <div id="chart-drink-center" class="pointer-events-none absolute inset-0 z-0 flex flex-col items-center justify-center text-center px-3">
                   <span class="text-[10px] font-medium text-text-muted leading-none">Total</span>
                   <span class="font-headline font-extrabold text-sm text-on-surface mt-1 tabular-nums leading-tight" id="rep-drink-center-val">0 pcs</span>
                 </div>
@@ -9470,6 +9470,19 @@
       '#94A3B8'  // Lainnya (Slate)
     ];
 
+    function getGroupDonutTooltipEl() {
+      let el = document.getElementById('dore-donut-tooltip');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'dore-donut-tooltip';
+        el.className = 'fixed z-[80] pointer-events-none bg-slate-900 text-white rounded-xl px-3 py-2 shadow-xl text-[11px] leading-snug transition-opacity duration-100 opacity-0';
+        el.style.maxWidth = '240px';
+        el.style.transform = 'translate(-50%, calc(-100% - 10px))';
+        document.body.appendChild(el);
+      }
+      return el;
+    }
+
     function renderSingleGroupDonut({ chartKey, canvasId, emptyId, centerId, centerValId, badgeId, legendId, items, palette, metric }) {
       const canvas = document.getElementById(canvasId);
       const emptyEl = document.getElementById(emptyId);
@@ -9482,6 +9495,8 @@
         reportCharts[chartKey].destroy();
         reportCharts[chartKey] = null;
       }
+      const oldTip = document.getElementById('dore-donut-tooltip');
+      if (oldTip) oldTip.style.opacity = '0';
 
       const sorted = [...items].sort((a, b) =>
         metric === 'revenue'
@@ -9552,25 +9567,46 @@
             plugins: {
               legend: { display: false },
               tooltip: {
-                backgroundColor: '#0F172A',
-                padding: 10,
-                cornerRadius: 10,
-                callbacks: {
-                  label: c => {
-                    const s = displaySlices[c.dataIndex];
-                    if (!s) return '';
-                    const pct = ((s.value / totalVal) * 100).toFixed(1).replace(/\.0$/, '');
-                    return metric === 'revenue'
-                      ? ` ${s.label}: ${formatRupiah(s.revenue)} (${pct}%)`
-                      : ` ${s.label}: ${s.qty} pcs (${pct}%)`;
-                  },
-                  afterLabel: c => {
-                    const s = displaySlices[c.dataIndex];
-                    if (!s) return '';
-                    return metric === 'revenue'
-                      ? ` Terjual: ${s.qty} pcs`
-                      : ` Omzet: ${formatRupiah(s.revenue)}`;
+                enabled: false,
+                external: (context) => {
+                  const tooltipEl = getGroupDonutTooltipEl();
+                  const { chart, tooltip } = context;
+                  if (tooltip.opacity === 0 || !tooltip.dataPoints?.length) {
+                    tooltipEl.style.opacity = '0';
+                    return;
                   }
+                  const idx = tooltip.dataPoints[0].dataIndex;
+                  const s = displaySlices[idx];
+                  if (!s) {
+                    tooltipEl.style.opacity = '0';
+                    return;
+                  }
+                  const color = sliceColors[idx] || '#3B82F6';
+                  const pct = ((s.value / totalVal) * 100).toFixed(1).replace(/\.0$/, '');
+                  const mainLine = metric === 'revenue'
+                    ? `${formatRupiah(s.revenue)} <span class="text-slate-300 font-normal">(${pct}%)</span>`
+                    : `${s.qty} pcs <span class="text-slate-300 font-normal">(${pct}%)</span>`;
+                  const subLine = metric === 'revenue'
+                    ? `Terjual: ${s.qty} pcs`
+                    : `Omzet: ${formatRupiah(s.revenue)}`;
+
+                  tooltipEl.innerHTML = `
+                    <div class="flex items-center gap-1.5 font-headline font-bold text-white mb-1">
+                      <span class="w-2.5 h-2.5 rounded-sm shrink-0 border border-white/60" style="background:${color}"></span>
+                      <span class="truncate">${escapeHtml(s.label)}</span>
+                    </div>
+                    <div class="font-semibold tabular-nums">${mainLine}</div>
+                    <div class="text-slate-300 text-[10px] tabular-nums mt-0.5">${subLine}</div>
+                  `;
+
+                  const rect = chart.canvas.getBoundingClientRect();
+                  const rawX = rect.left + tooltip.caretX;
+                  const rawY = rect.top + tooltip.caretY;
+                  const clampedX = Math.max(120, Math.min(window.innerWidth - 120, rawX));
+                  const clampedY = Math.max(78, rawY);
+                  tooltipEl.style.left = clampedX + 'px';
+                  tooltipEl.style.top = clampedY + 'px';
+                  tooltipEl.style.opacity = '1';
                 }
               }
             }
