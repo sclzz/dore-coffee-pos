@@ -134,14 +134,14 @@
       pointer-events: none;
       overscroll-behavior: contain;
       touch-action: none;
-      transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.32s;
+      transition: opacity 0.38s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.44s;
       will-change: opacity;
     }
     .modal-backdrop.is-open {
       visibility: visible;
       opacity: 1;
       pointer-events: auto;
-      transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
+      transition: opacity 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
     }
     .modal-backdrop .modal-sheet {
       max-height: 92vh;
@@ -149,14 +149,14 @@
       touch-action: auto;
       overscroll-behavior: contain;
       transform: translate3d(0, 100%, 0);
-      transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+      transition: transform 0.42s cubic-bezier(0.4, 0, 0.2, 1);
       will-change: transform;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
     }
     .modal-backdrop.is-open .modal-sheet {
       transform: translate3d(0, 0, 0);
-      transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+      transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
     }
     .modal-backdrop .modal-dialog {
       max-height: 92vh;
@@ -221,13 +221,28 @@
       will-change: transform, opacity;
     }
 
+    .table-confirm-screen {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition: opacity 0.34s cubic-bezier(0.4, 0, 0.2, 1), transform 0.38s cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: opacity, transform;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .table-confirm-screen.is-dismissing {
+      opacity: 0;
+      transform: translate3d(0, -18px, 0);
+      pointer-events: none;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .modal-backdrop,
       .modal-backdrop .modal-sheet,
       .modal-backdrop .modal-dialog,
       .floating-cart-wrap,
       .category-btn,
-      .menu-card-in {
+      .menu-card-in,
+      .table-confirm-screen {
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
       }
@@ -245,6 +260,54 @@
     </div>
     <p class="font-headline font-bold text-sm text-primary tracking-tight">DORE Coffee &amp; Pastry</p>
     <p id="app-boot-status" class="text-[11px] text-text-muted mt-0.5 transition-opacity duration-150">Memuat info toko...</p>
+  </div>
+
+  <!-- Table Confirmation Welcome Screen (Shown once per table per session) -->
+  <div id="table-confirm-screen" class="hidden table-confirm-screen fixed inset-0 z-[90] bg-bg-canvas flex-col items-center justify-center px-5 py-8" aria-hidden="true">
+    <div class="w-full max-w-sm flex flex-col items-center">
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center mb-7">
+        <img src="/logo-dore.png?v=2" alt="DORE Coffee &amp; Pastry" class="w-20 h-20 object-contain mb-3"/>
+        <span class="font-headline font-bold text-primary text-xl tracking-tight leading-none">DORE</span>
+        <span class="text-[10px] text-text-muted tracking-[0.22em] font-semibold uppercase mt-1">Coffee &amp; Pastry</span>
+      </div>
+
+      <!-- Confirmation Card -->
+      <div class="w-full bg-surface-card rounded-2xl border border-border-subtle shadow-sm p-6 text-center space-y-5">
+        <div class="space-y-2">
+          <div>
+            <h1 id="confirm-table-number" class="font-headline font-extrabold text-3xl text-on-surface tracking-tight leading-none">Meja 01</h1>
+            <p id="confirm-table-area" class="hidden text-xs font-semibold text-primary mt-1.5"></p>
+          </div>
+
+          <p class="text-xs text-text-muted leading-relaxed pt-1">
+            Pastikan nomor meja di atas sudah sesuai dengan tempat dudukmu sebelum memesan.
+          </p>
+        </div>
+
+        <!-- Subtle Store Hours Info -->
+        <div class="bg-bg-canvas border border-border-subtle rounded-xl px-3.5 py-2.5 space-y-1 text-[11px]">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-text-muted">Senin – Jumat</span>
+            <span id="confirm-hours-weekday" class="font-semibold text-on-surface tabular-nums">06:30 – 22:00</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-text-muted">Weekend &amp; Libur</span>
+            <span id="confirm-hours-weekend" class="font-semibold text-on-surface tabular-nums">06:30 – 03:00</span>
+          </div>
+        </div>
+
+        <!-- Primary Action -->
+        <button type="button" id="btn-confirm-enter-menu" onclick="confirmTableAndEnterMenu()" class="w-full h-12 rounded-xl bg-primary hover:bg-blue-900 active:scale-[0.98] text-white font-headline font-bold text-sm shadow-sm flex items-center justify-center transition-all">
+          <span>Lihat Menu</span>
+        </button>
+      </div>
+
+      <!-- Subtle Helper Footer -->
+      <p class="text-[11px] text-text-muted text-center mt-5 leading-relaxed">
+        Salah nomor meja? Pindai ulang kode QR yang ada di mejamu.
+      </p>
+    </div>
   </div>
 
   <!-- Toast Notification Container (Always above modals) -->
@@ -1100,7 +1163,7 @@
       modalCloseTimers.set(id + ':lock', lockTimer);
     }
 
-    function closeAnimatedModal(id, delayMs = 320) {
+    function closeAnimatedModal(id, delayMs = 440) {
       const el = document.getElementById(id);
       if (!el) return;
       const lockTimer = modalCloseTimers.get(id + ':lock');
@@ -1126,18 +1189,39 @@
 
     // Loading UX Helpers (Boot Loader + Indeterminate Top Bar + Button Spinners)
     let activeTopProgressCount = 0;
+    let bootLoaderHideTimer = null;
 
     function setBootStatus(text) {
       const el = document.getElementById('app-boot-status');
       if (el) el.textContent = text;
     }
 
+    function showBootLoader(text) {
+      const loader = document.getElementById('app-boot-loader');
+      if (!loader) return;
+      if (bootLoaderHideTimer) {
+        clearTimeout(bootLoaderHideTimer);
+        bootLoaderHideTimer = null;
+      }
+      if (text) setBootStatus(text);
+      delete loader.dataset.hidden;
+      loader.classList.remove('hidden', 'pointer-events-none');
+      void loader.offsetHeight;
+      requestAnimationFrame(() => {
+        loader.classList.remove('opacity-0');
+      });
+    }
+
     function hideBootLoader() {
       const loader = document.getElementById('app-boot-loader');
       if (!loader || loader.dataset.hidden === '1') return;
       loader.dataset.hidden = '1';
+      if (bootLoaderHideTimer) clearTimeout(bootLoaderHideTimer);
       loader.classList.add('opacity-0', 'pointer-events-none');
-      setTimeout(() => loader.classList.add('hidden'), 300);
+      bootLoaderHideTimer = setTimeout(() => {
+        loader.classList.add('hidden');
+        bootLoaderHideTimer = null;
+      }, 300);
     }
 
     function startTopProgress() {
@@ -1216,6 +1300,7 @@
         }
 
         isCurrentTableInvalid = false;
+        currentTableLabel = found.label || '';
         const displayLabel = found.label ? `Meja ${found.number} • ${found.label}` : `Meja ${found.number}`;
         const labelEl = document.getElementById('current-table-label');
         const welcomeEl = document.getElementById('welcome-table-label');
@@ -1223,6 +1308,7 @@
         if (labelEl) labelEl.innerText = displayLabel;
         if (welcomeEl) welcomeEl.innerText = displayLabel;
         if (cartSubEl) cartSubEl.innerText = displayLabel;
+        syncTableConfirmScreenData();
 
         isCurrentTableInactive = found.isActive === false;
 
@@ -1627,7 +1713,7 @@
 
     function closeCustomizeModal() {
       editingCartIndex = null;
-      closeAnimatedModal('customize-modal', 300);
+      closeAnimatedModal('customize-modal', 440);
     }
 
     function selectTemp(temp) {
@@ -1931,7 +2017,7 @@
     }
 
     function closeCartDrawer() {
-      closeAnimatedModal('cart-drawer', 300);
+      closeAnimatedModal('cart-drawer', 440);
     }
 
     function changeCartQty(idx, delta) {
@@ -2422,7 +2508,7 @@
     }
 
     function closeTableOrdersModal() {
-      closeAnimatedModal('table-orders-modal', 300);
+      closeAnimatedModal('table-orders-modal', 440);
     }
 
     // Help & Feedback Functions
@@ -2435,7 +2521,7 @@
     }
 
     function closeHelpModal() {
-      closeAnimatedModal('help-modal', 300);
+      closeAnimatedModal('help-modal', 440);
     }
 
     function callWaiter() {
@@ -2605,6 +2691,104 @@
       }
     });
 
+    // Table Confirmation Welcome Gate (shown once per table per session)
+    let currentTableLabel = '';
+
+    function getTableConfirmStorageKey(tableNum) {
+      return `dore_confirmed_table_${String(tableNum || currentTable).trim().toUpperCase()}`;
+    }
+
+    function isTableConfirmedInSession(tableNum) {
+      try {
+        return sessionStorage.getItem(getTableConfirmStorageKey(tableNum)) === '1';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function syncTableConfirmScreenData() {
+      const numEl = document.getElementById('confirm-table-number');
+      const areaEl = document.getElementById('confirm-table-area');
+      const wkEl = document.getElementById('confirm-hours-weekday');
+      const weEl = document.getElementById('confirm-hours-weekend');
+      if (numEl) numEl.textContent = `Meja ${currentTable}`;
+      if (areaEl) {
+        if (currentTableLabel) {
+          areaEl.textContent = currentTableLabel;
+          areaEl.classList.remove('hidden');
+        } else {
+          areaEl.classList.add('hidden');
+        }
+      }
+      if (wkEl) wkEl.textContent = storeSettings.hoursWeekday || '06:30 – 22:00';
+      if (weEl) weEl.textContent = storeSettings.hoursWeekend || '06:30 – 03:00';
+    }
+
+    function showTableConfirmScreen() {
+      const screen = document.getElementById('table-confirm-screen');
+      if (!screen) return;
+      syncTableConfirmScreenData();
+      screen.classList.remove('hidden', 'is-dismissing');
+      screen.classList.add('flex');
+      screen.setAttribute('aria-hidden', 'false');
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+    }
+
+    let initialMenuPromise = null;
+
+    function preloadTopMenuImages(limit = 6) {
+      const urls = (allProducts || [])
+        .slice(0, limit)
+        .map(p => p && p.image)
+        .filter(Boolean);
+      if (!urls.length) return Promise.resolve();
+      const tasks = urls.map(src => new Promise(resolve => {
+        const img = new Image();
+        img.onload = resolve;
+        img.onerror = resolve;
+        img.src = src;
+      }));
+      return Promise.all(tasks);
+    }
+
+    async function confirmTableAndEnterMenu() {
+      const btn = document.getElementById('btn-confirm-enter-menu');
+      const screen = document.getElementById('table-confirm-screen');
+      if (btn && btn.disabled) return;
+      if (btn) btn.disabled = true;
+
+      try {
+        sessionStorage.setItem(getTableConfirmStorageKey(currentTable), '1');
+      } catch (_) {}
+
+      // Show branded DORE loading screen for at least 1 second while ensuring menu & top images are ready
+      showBootLoader('Menyiapkan daftar menu...');
+
+      const minDelay = new Promise(resolve => setTimeout(resolve, 1000));
+      const menuReady = initialMenuPromise ? initialMenuPromise.catch(() => {}) : Promise.resolve();
+      const imagesReady = menuReady.then(() =>
+        Promise.race([
+          preloadTopMenuImages(6),
+          new Promise(resolve => setTimeout(resolve, 1500))
+        ])
+      );
+
+      await Promise.all([minDelay, menuReady, imagesReady]);
+
+      if (screen) {
+        screen.classList.add('hidden');
+        screen.classList.remove('flex', 'is-dismissing');
+        screen.setAttribute('aria-hidden', 'true');
+      }
+      if (openModalIds.size === 0) {
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+      }
+      if (btn) btn.disabled = false;
+      hideBootLoader();
+    }
+
     // Startup (parallel fetches with dynamic boot status — no artificial delay)
     async function bootCustomerApp() {
       initTable();
@@ -2620,9 +2804,15 @@
         menuDone = true;
         if (!tableDone) setBootStatus('Menyiapkan tampilan...');
       });
+      initialMenuPromise = menuPromise;
 
       await Promise.allSettled([tablePromise, menuPromise]);
       setBootStatus('Menyiapkan tampilan...');
+
+      if (!isCurrentTableInvalid && !isCurrentTableInactive && !isTableConfirmedInSession(currentTable)) {
+        showTableConfirmScreen();
+      }
+
       hideBootLoader();
       checkActiveTableOrders();
       setInterval(checkActiveTableOrders, 5000);

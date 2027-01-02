@@ -1660,7 +1660,14 @@ app.delete('/api/products/:id', requireAdmin, requireOwnerOrAdmin, async (req, r
       .from('products')
       .delete()
       .eq('id', productId);
-    if (error) throw error;
+    if (error) {
+      if (error.code === '23503') {
+        return res.status(409).json({
+          error: 'Menu ini sudah pernah dipesan dan terikat ke riwayat transaksi. Sebaiknya nonaktifkan saja agar data laporan tetap aman.'
+        });
+      }
+      throw error;
+    }
 
     broadcastEvent('menu_updated', { reason: 'product_deleted', productId });
 

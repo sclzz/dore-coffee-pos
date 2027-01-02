@@ -117,14 +117,14 @@
       pointer-events: none;
       overscroll-behavior: contain;
       touch-action: none;
-      transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0.32s;
+      transition: opacity 0.38s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0.44s;
       will-change: opacity;
     }
     .modal-backdrop.is-open {
       visibility: visible;
       opacity: 1;
       pointer-events: auto;
-      transition: opacity 0.28s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
+      transition: opacity 0.3s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s linear 0s;
     }
     .modal-backdrop .modal-sheet {
       max-height: 90vh;
@@ -132,14 +132,14 @@
       touch-action: auto;
       overscroll-behavior: contain;
       transform: translate3d(0, 100%, 0);
-      transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+      transition: transform 0.42s cubic-bezier(0.4, 0, 0.2, 1);
       will-change: transform;
       backface-visibility: hidden;
       -webkit-backface-visibility: hidden;
     }
     .modal-backdrop.is-open .modal-sheet {
       transform: translate3d(0, 0, 0);
-      transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+      transition: transform 0.42s cubic-bezier(0.32, 0.72, 0, 1);
     }
     .modal-backdrop .modal-dialog {
       max-height: 92vh;
@@ -619,7 +619,7 @@
       modalCloseTimers.set(id + ':lock', lockTimer);
     }
 
-    function closeAnimatedModal(id, delayMs = 320) {
+    function closeAnimatedModal(id, delayMs = 440) {
       const el = document.getElementById(id);
       if (!el) return;
       const lockTimer = modalCloseTimers.get(id + ':lock');
@@ -949,7 +949,7 @@
     }
 
     function closeWaiterModal() {
-      closeAnimatedModal('waiter-modal', 300);
+      closeAnimatedModal('waiter-modal', 440);
     }
 
     async function sendWaiterRequest(serviceType) {
